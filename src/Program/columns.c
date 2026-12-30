@@ -10,6 +10,9 @@ change the columns:
   left button on a heading      click = sort by it (again = reverse order), drag = move the column
   right button                  menu: show / hide columns, default columns
 
+Both listers always have the same columns: a change in one of them is copied to the other. Only the sort order
+belongs to one lister.
+
 The columns are remembered in the variable DirectoryOpus_Columns (ENV: and ENVARC:), independent of the
 configuration file. The headings can be switched off: lister.header = no in DirectoryOpus.opts.
 */
@@ -82,20 +85,34 @@ void col_fix_auto(void)
             if (col_auto[win][id]) config->displaylength[win][id] = col_auto[win][id];
 }
 
-/* The columns of both listers as text: version, then for each lister: number, columns, widths of all columns. */
+/* The columns of lister WIN as text: number, columns, widths of all columns. */
+static void col_wintext(int win, char *buf)
+{
+    int id, a, n, ids[16];
+
+    n = col_list(win, ids);
+    lsprintf(buf, " %ld", (long)n);
+    for (a = 0; a < n; a++) lsprintf(buf + strlen(buf), " %ld", (long)ids[a]);
+    for (id = 0; id < COLS; id++)
+        lsprintf(buf + strlen(buf), " %ld",
+                 (long)(col_is_auto(id) ? col_auto[win][id] : config->displaylength[win][id]));
+}
+
+/* The columns of both listers as text, with the version in front. */
 static void col_text(char *buf)
 {
-    int win, id, a, n, ids[16];
-
     lsprintf(buf, "%ld", (long)COLVARV);
-    for (win = 0; win < 2; win++) {
-        n = col_list(win, ids);
-        lsprintf(buf + strlen(buf), " %ld", (long)n);
-        for (a = 0; a < n; a++) lsprintf(buf + strlen(buf), " %ld", (long)ids[a]);
-        for (id = 0; id < COLS; id++)
-            lsprintf(buf + strlen(buf), " %ld",
-                     (long)(col_is_auto(id) ? col_auto[win][id] : config->displaylength[win][id]));
-    }
+    col_wintext(0, buf + strlen(buf));
+    col_wintext(1, buf + strlen(buf));
+}
+
+/* Give the other lister the columns of lister WIN. */
+static void col_mirror(int win)
+{
+    CopyMem((char *)config->displaypos[win], (char *)config->displaypos[1 - win], sizeof(config->displaypos[0]));
+    CopyMem((char *)config->displaylength[win], (char *)config->displaylength[1 - win],
+            sizeof(config->displaylength[0]));
+    CopyMem((char *)col_auto[win], (char *)col_auto[1 - win], sizeof(col_auto[0]));
 }
 
 static void col_save(void)
@@ -160,13 +177,22 @@ static void col_load(void)
  */
 void col_setup(void)
 {
+    char left[128];
+    int len;
+
     if (!col_loaded) {
         col_loaded = 1;
         col_load();
+        col_mirror(0);
         col_text(col_saved);
     }
-    else
+    else {
+        /* Changed only on the right: that is the new setting for both. */
+        col_wintext(0, left);
+        len = strlen(left);
+        col_mirror((!strncmp(col_saved + 1, left, len) && col_saved[1 + len] == ' ') ? 1 : 0);
         col_save();
+    }
     col_fix_auto();
 }
 
@@ -298,8 +324,10 @@ static void col_line(int win, int x)
 /* Show the changed columns and remember them. */
 static void col_changed(int win)
 {
+    col_mirror(win);
     col_save();
     refreshwindow(win, 1);
+    refreshwindow(1 - win, 1);
 }
 
 /* Sort lister WIN by column ID, or reverse the order if it is sorted by it already. */
@@ -451,8 +479,9 @@ static void col_toggle(int win, int id)
     col_store(win, ids, n);
     col_changed(win);
     /* These are only looked up while a directory is read, and only if their column is shown. */
-    if (b && (id == DISPLAY_FILETYPE || id == DISPLAY_OWNER || id == DISPLAY_GROUP) && dopus_curwin[win]->firstentry)
-        rereadlister(win, 0);
+    if (b && (id == DISPLAY_FILETYPE || id == DISPLAY_OWNER || id == DISPLAY_GROUP))
+        for (win = 0; win < 2; win++)
+            if (dopus_curwin[win]->firstentry && col_active(win)) rereadlister(win, 0);
 }
 
 /* The menu's lines: column numbers, then COLRESET. */
