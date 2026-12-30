@@ -475,3 +475,11 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
 - The classic pages are still in the program: AmigaOS 3.0/3.1, low stack, `SetEnv DOpusNoReAction 1`.
 - The pages fit on a screen of 640x256. If there is only just enough room, the window has no size gadget (ra/ra.c ra_open).
 - Few nested layouts on purpose: clicks are handled on the small stack of input.device, deep nesting crashed there.
+
+## ReAction edition, step 4b
+
+- German catalogs for all modules (src/catalogs/deutsch, based on the translation by Christoph Gutjahr, 2001; about 190
+  new texts, some old ones corrected). `tools/catalogs/ct2catalog.py OUTDIR` builds the .catalog files and checks them.
+- Catalogs are read from Catalogs/<language> next to DirectoryOpus, also by dopus.library and by a module that was started
+  alone. Only version 4 is accepted: two texts of the 4.16 catalogs have %-formats that do not fit any more.
+- German help file from 4.16, four functions added. The icons are those of 4.16, with the tool types of 4.22.

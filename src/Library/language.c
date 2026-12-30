@@ -97,15 +97,41 @@ void initstrings(void)
 }
 
 /*
+ * Open the catalog NAME for the user's language. Only version 4 fits: the catalogs of 4.16 (version 1) have other
+ * %-formats in some texts. A module that was not started by DirectoryOpus has PROGDIR: = Modules, then Catalogs is one
+ * level up.
+ */
+static struct Catalog *open_catalog(struct Library *LocaleBase, char *name)
+{
+    struct TagItem tags[2] = { { OC_Version, 4 }, { TAG_END, 0 } };
+    struct Catalog *cat;
+    BPTR home, up;
+
+    if (!(cat = OpenCatalogA(NULL, name, tags)) && (home = GetProgramDir()) && (up = ParentDir(home))) {
+        SetProgramDir(up);
+        cat = OpenCatalogA(NULL, name, tags);
+        SetProgramDir(home);
+        UnLock(up);
+    }
+    return (cat);
+}
+
+/*
  * Read a locale catalog FILENAME for STRINGDATA (via locale.library); missing strings keep the built-in English
  * text. Returns 0 on failure (out of memory).
  */
 int __saveds DoReadStringFile(register struct StringData *stringdata __asm("a0"), register char *filename __asm("a1"))
 {
+    extern struct StringData stringdata_lib __asm("_stringdata"); /* the library's own texts */
     int a;
     struct DefaultString *defstr;
 
     if (!stringdata) return (0);
+    /* The library is loaded by ramlib, which has no PROGDIR:. Now we are in a program and find its catalog. */
+    if (stringdata != &stringdata_lib && stringdata_lib.string_table && !stringdata_lib.catalog) {
+        DoReadStringFile(&stringdata_lib, "dopus4_lib.catalog");
+        initstrings();
+    }
     if (!stringdata->string_table) {
         if (!(stringdata->string_table = AllocMem(stringdata->string_count * 4, MEMF_CLEAR))) return (0);
     }
@@ -192,9 +218,14 @@ int __saveds DoReadStringFile(register struct StringData *stringdata __asm("a0")
 */
     if (filename)
         if (filename[0])
-            if (stringdata->LocaleBase = OpenLibrary("locale.library", 38)) {
+            if (stringdata->LocaleBase || (stringdata->LocaleBase = OpenLibrary("locale.library", 38))) {
                 struct Library *LocaleBase = stringdata->LocaleBase;
-                if (stringdata->catalog = OpenCatalogA(NULL, filename, NULL /*OC_Language,NULL,TAG_END*/)) {
+                struct Catalog *old = stringdata->catalog;
+
+                /* Read again: an old catalog of another language stays open, because gadgets still use its texts. */
+                stringdata->catalog = open_catalog(LocaleBase, filename);
+                if (old && old == stringdata->catalog) CloseCatalog(old);
+                if (stringdata->catalog) {
                     for (a = 0; a < stringdata->string_count; a++) {
                         if (!defstr[a].string) break;
                         stringdata->string_table[defstr[a].string_id] =
