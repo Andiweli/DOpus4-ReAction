@@ -534,3 +534,23 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
 - Symbols of the messages: new drawing with 13 tones that are mixed with the background colour of the window (Library/ra_lib.c
   ra_symbol(), tools/symbols/mksymbols.py). Without similar free pens the edge is hard.
 - Not changed on purpose: the file requester has always been that of asl.library; the picture and font displays have no controls.
+
+## ReAction edition, step 6
+
+- **Message symbols are transparent** (Library/ra_lib.c, ra/ra.c ra_picture()): bitmap.image with a mask plane instead of
+  label.image with a filled square, so the background pattern of the ReAction preferences is seen around the symbol. The
+  colours of its smooth edge are mixed with the background that is really there after the window has opened.
+- **Icon Info** (DOpus_Icon/raicon.c): the icon is at the left with its texts below, twice as large if it is small and there
+  is room, and without its background colour. The window title of a disk icon is the name of the volume.
+- **Grid in the listers** (Program/columns.c grid_...): none, dotted, dashed or thin lines, between the columns and/or the
+  rows. ConfigOpus / Operation / "List grid". Config byte `listgrid` (was pad4, always 0; old text files are understood).
+- **Headings** (FLAG_HEADING = 65536 in the `which` field of buttons and drives): the button shows its name, but it cannot be
+  pressed and does nothing, neither with the right button nor with its key. Set in the editor of the button or drive.
+- **A drive button without a path does nothing** (Program/main6.c isvaliddrive()). It used to open the directory of
+  DirectoryOpus.
+- **ConfigOpus: 9 buttons instead of 11.** Options is a page of System, File colours is a page of File types (ReAction
+  windows only). DirectoryOpus.opts is written only if something was changed.
+- **The scroll bars of the listers are gadgets of ReAction** (Program/scrollers.c): one scroller.gadget with arrows for each
+  slider and its two arrow buttons. The main window stays an ordinary Intuition window, the new position comes with
+  IDCMP_IDCMPUPDATE. ConfigOpus / Screen / General "Classic scroll bars in the lists" (bit 64 of generalscreenflags) brings
+  the former ones back; they are also used without ReAction and with the classes of AROS.

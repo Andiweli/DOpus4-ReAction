@@ -14,14 +14,16 @@ An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter
 ### What is new compared with DOpus4NG 4.22?
 
 - Messages, questions, the progress display and almost all dialogs are ReAction windows.
-- All pages of the settings are ReAction windows.
+- All pages of the settings are ReAction windows, on nine buttons instead of eleven.
 - So are Format, DiskCopy, Install, Icon Info, Disk Info, Print, Print directory and "print picture".
 - The text viewer has a ReAction scroller, status line and buttons.
 - The file lists have column headings: sort, move, resize, hide and show.
 - A button next to the headings reads the directory of that side again.
+- The file lists have ReAction scroll bars and, if you like, a dotted, dashed or thin grid.
+- Buttons and drives can be headings: they show their name and do nothing.
 - German catalogs and German help are included.
 
-Still drawn by the program itself: the main window (ReAction lists would be much slower) and the picture and font displays, which have no controls.
+Still drawn by the program itself: the file lists and buttons of the main window (ReAction lists would be much slower) and the picture and font displays, which have no controls.
 The file requester is the one of the system (asl.library).
 
 ### Requirements
@@ -69,14 +71,16 @@ Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL).
 ### Was ist neu gegenüber DOpus4NG 4.22?
 
 - Meldungen, Rückfragen, Fortschrittsanzeige und fast alle Dialoge sind ReAction-Fenster.
-- Alle Seiten der Einstellungen sind ReAction-Fenster.
+- Alle Seiten der Einstellungen sind ReAction-Fenster, mit neun Knöpfen statt elf.
 - Formatieren, DiskCopy, Install, Icon-Info, Laufwerks-Info, Drucken, Verzeichnis drucken und "Bild drucken" ebenso.
 - Die Textanzeige hat Rollbalken, Statuszeile und Knöpfe von ReAction.
 - Dateilisten haben Spaltenüberschriften: sortieren, verschieben, Breite ändern, ein- und ausblenden.
 - Neben den Überschriften liest ein Knopf das Verzeichnis der jeweiligen Seite neu ein.
+- Die Dateilisten haben Rollbalken von ReAction und auf Wunsch ein Raster: gepunktet, gestrichelt oder dünne Linien.
+- Knöpfe und Laufwerke können Überschriften sein: Sie zeigen nur ihren Namen und lösen nichts aus.
 - Deutsche Kataloge und deutsche Hilfe liegen bei.
 
-Weiterhin selbst gezeichnet sind das Hauptfenster (Listen von ReAction wären deutlich langsamer) sowie Bild- und Schriftanzeige, die keine Bedienelemente haben.
+Weiterhin selbst gezeichnet sind die Dateilisten und Knöpfe im Hauptfenster (Listen von ReAction wären deutlich langsamer) sowie Bild- und Schriftanzeige, die keine Bedienelemente haben.
 Die Dateiauswahl kommt vom System (asl.library).
 
 ### Voraussetzungen
