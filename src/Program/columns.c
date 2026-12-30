@@ -10,6 +10,8 @@ change the columns:
   left button on a heading      click = sort by it (again = reverse order), drag = move the column
   right button                  menu: show / hide columns, default columns
 
+Above the vertical slider of each lister, beside the headings, is a button that reads the lister again.
+
 Both listers always have the same columns: a change in one of them is copied to the other. Only the sort order
 belongs to one lister.
 
@@ -210,6 +212,10 @@ static int col_left(int win)
     return (scrdata_dirwin_xpos[win] - dopus_curwin[win]->hoffset + 1);
 }
 
+/* The headings begin and end where the frame of the lister does (do3dbox() in drawscreen()). */
+#define COL_MINX(win) (scrdata_dispwin_xpos[win])
+#define COL_MAXX(win) (scrdata_dispwin_xpos[win] + scrdata_dispwin_width[win] + 3)
+
 /* One heading: a raised box with its text, for the sort column a small arrow. A box that does not fit ends at RIGHT. */
 static void col_box(struct RastPort *rp, int win, int id, int x, int w, int right)
 {
@@ -254,19 +260,107 @@ static void col_box(struct RastPort *rp, int win, int id, int x, int w, int righ
     }
 }
 
+/* The button "read again" of lister WIN; it is as wide as the frame of the vertical slider below it. */
+static void col_reloadbutton(int win, int pressed)
+{
+    static const UWORD small[7] = { 0x3c80, 0x4380, 0x8380, 0x8000, 0x8080, 0x4100, 0x3e00 };
+    static const UWORD large[11] = { 0x0f88, 0x3068, 0x4018, 0x4078, 0x8000, 0x8000, 0x8008, 0x4010, 0x4010, 0x3060, 0x0f80 };
+    const UWORD *icon = small;
+    struct RastPort rp = dir_rp[win];
+    int x = vert_propgad[win].LeftEdge - 4, x1 = x + config->sliderwidth + 7, y = colhead_ypos;
+    int y1 = y + colhead_height - 2, w = 9, h = 7, a, b;
+
+    if (x1 - x - 3 >= 13 && y1 - y - 1 >= 13) {
+        icon = large;
+        w = 13;
+        h = 11;
+    }
+    SetDrMd(&rp, JAM1);
+    SetAPen(&rp, screen_pens[0].pen);
+    RectFill(&rp, x, y, x1, y1);
+    SetAPen(&rp, screen_pens[pressed ? config->gadgetbotcol : config->gadgettopcol].pen);
+    Move(&rp, x, y1);
+    Draw(&rp, x, y);
+    Draw(&rp, x1 - 1, y);
+    SetAPen(&rp, screen_pens[pressed ? config->gadgettopcol : config->gadgetbotcol].pen);
+    Move(&rp, x1, y);
+    Draw(&rp, x1, y1);
+    Draw(&rp, x + 1, y1);
+    if (x1 - x - 1 < w || y1 - y - 1 < h) return; /* no room for the picture */
+
+    SetAPen(&rp, screen_pens[1].pen);
+    x += (x1 - x + 1 - w) / 2;
+    y += (y1 - y + 1 - h) / 2;
+    for (b = 0; b < h; b++)
+        for (a = 0; a < w; a++)
+            if (icon[b] & (0x8000 >> a)) WritePixel(&rp, x + a, y + b);
+}
+
+/* The lister whose button "read again" contains X,Y, or -1. */
+int colhead_reloadhit(int x, int y)
+{
+    int win;
+
+    if (!colhead_height || y < colhead_ypos || y >= colhead_ypos + colhead_height - 1) return (-1);
+    for (win = 0; win < 2; win++)
+        if (x >= vert_propgad[win].LeftEdge - 4 && x <= vert_propgad[win].LeftEdge + config->sliderwidth + 3) return (win);
+    return (-1);
+}
+
+/* Left button on "read again" of lister WIN: wait until it is released, then read the directory or the device list. */
+void colhead_reload(int win)
+{
+    int done = 0, in = 1, now;
+    ULONG class;
+    USHORT code;
+    struct Directory *first;
+
+    col_reloadbutton(win, 1);
+    Window->Flags |= WFLG_REPORTMOUSE;
+    while (!done) {
+        Wait(1 << Window->UserPort->mp_SigBit);
+        while (!done && getintuimsg()) {
+            class = IMsg->Class;
+            code = IMsg->Code;
+            now = (colhead_reloadhit(IMsg->MouseX, IMsg->MouseY) == win);
+            ReplyMsg((struct Message *)IMsg);
+            if (class == IDCMP_MOUSEBUTTONS && code == SELECTUP)
+                done = 1;
+            else if ((class == IDCMP_MOUSEBUTTONS && code == MENUDOWN) || class == IDCMP_INACTIVEWINDOW)
+                done = -1;
+            if (now != in) col_reloadbutton(win, in = now);
+        }
+    }
+    Window->Flags &= ~WFLG_REPORTMOUSE;
+    col_reloadbutton(win, 0);
+    if (done < 0 || !in) return;
+
+    first = dopus_curwin[win]->firstentry;
+    if (first && ENTRYTYPE(first->type) == ENTRY_CUSTOM) return; /* the list of buffers or of an ARexx script */
+    if (!(first && ENTRYTYPE(first->type) == ENTRY_DEVICE) && !str_pathbuffer[win][0]) return; /* nothing is shown yet */
+    busy();
+    status_justabort = 0;
+    if (first && ENTRYTYPE(first->type) == ENTRY_DEVICE)
+        dodevicelist(win);
+    else
+        rereadlister(win, 0);
+    unbusy();
+}
+
 /* Draw the headings of lister WIN. */
 void colhead_draw(int win)
 {
     struct RastPort rp;
     struct Region *newreg, *oldreg;
     struct Rectangle rect;
-    int ids[16], a, n, x;
+    int ids[16], a, b, n, x;
 
     if (!colhead_height || win < 0 || status_iconified || !Window) return;
+    col_reloadbutton(win, 0);
 
-    rect.MinX = scrdata_dispwin_xpos[win] + 1;
+    rect.MinX = COL_MINX(win);
     rect.MinY = colhead_ypos;
-    rect.MaxX = rect.MinX + scrdata_dispwin_width[win] + 1;
+    rect.MaxX = COL_MAXX(win);
     rect.MaxY = colhead_ypos + colhead_height - 2;
     if (!(newreg = NewRegion())) return;
     if (!OrRectRegion(newreg, &rect)) {
@@ -282,12 +376,9 @@ void colhead_draw(int win)
     if (col_active(win)) {
         n = col_list(win, ids);
         for (a = 0, x = col_left(win); a < n; a++) {
-            col_box(&rp, win, ids[a], x, col_width(win, ids[a]), rect.MaxX);
+            b = a ? 0 : col_left(win) + dopus_curwin[win]->hoffset - rect.MinX; /* the first one has the frame's pixels too */
+            col_box(&rp, win, ids[a], x - b, col_width(win, ids[a]) + b, rect.MaxX);
             x += col_width(win, ids[a]);
-        }
-        if (col_left(win) > rect.MinX) { /* the few pixels left of the first column */
-            SetAPen(&rp, screen_pens[0].pen);
-            RectFill(&rp, rect.MinX, rect.MinY, col_left(win) - 1, rect.MaxY);
         }
     }
     if (x <= rect.MaxX) col_box(&rp, win, -1, x, rect.MaxX - x + 1, rect.MaxX);
@@ -303,7 +394,7 @@ int colhead_hit(int x, int y)
 
     if (!colhead_height || y < colhead_ypos || y >= colhead_ypos + colhead_height - 1) return (-1);
     for (win = 0; win < 2; win++)
-        if (x > scrdata_dispwin_xpos[win] && x <= scrdata_dispwin_xpos[win] + scrdata_dispwin_width[win] + 2)
+        if (x >= COL_MINX(win) && x <= COL_MAXX(win))
             return (win);
     return (-1);
 }
@@ -369,7 +460,7 @@ void colhead_select(int win, int x)
     }
     if (edge < 0) {
         for (a = 0; a < n; a++)
-            if (x >= left[a] && x < left[a + 1]) col = a;
+            if ((x >= left[a] || !a) && x < left[a + 1]) col = a;
         if (col < 0) return;
     }
 

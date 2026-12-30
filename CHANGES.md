@@ -494,3 +494,10 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
   versions. New flags SRF_WARNING and SRF_ERROR. The symbols are drawn by us (tools/symbols/mksymbols.py -> Library/ra_symbols.h).
   AROS shows no symbol: its label.image hangs with an ordinary image.
   The first 4c used requester.class V47 of AmigaOS 3.2 for this: that ended in alert 0100000F (bad FreeMem) and is gone.
+
+## ReAction edition, step 4e
+
+- Messages: lines longer than 38 characters are broken at a blank (Library/ra_lib.c, RASR_LINELEN); not for texts with four or more
+  lines of their own, and a long name stays in one piece.
+- The column headings are exactly as wide as the frame of the lister below them. New button above each vertical slider: reads that lister
+  again (or the device list), without making it the active one. File: Program/columns.c.

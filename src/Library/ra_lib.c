@@ -10,17 +10,18 @@
 #define RASR_MAXGADS 16
 
 /*
- * Copy TEXT to BUF with a line break wherever a line gets wider than WIDTH pixels, at a blank if there is one.
+ * Copy TEXT to BUF with a line break wherever a line gets wider than WIDTH pixels, at a blank if there is one, or longer
+ * than CHARS characters (only at a blank: a long name stays in one piece).
  * BUF needs strlen(TEXT) * 2 + 1 bytes. Returns the number of lines.
  */
-static int ra_wrap(struct RastPort *rp, char *text, char *buf, int width)
+static int ra_wrap(struct RastPort *rp, char *text, char *buf, int width, int chars)
 {
     int lines = 1, len, brk;
 
     while (*text) {
         for (len = 0, brk = 0; text[len] && text[len] != '\n'; len++) {
             if (text[len] == ' ') brk = len;
-            if (TextLength(rp, text, len + 1) > width) break;
+            if ((len >= chars && brk) || TextLength(rp, text, len + 1) > width) break;
         }
         if (text[len] && text[len] != '\n') {
             if (brk)
@@ -83,6 +84,8 @@ static void ra_glass(struct RaGui *g, Object *string, int flags, int max)
     }
     ra_busy(g, 0);
 }
+
+#define RASR_LINELEN 38 /* characters in a line of a message */
 
 /* The symbol of a message: number in ra_symbol32[], and the pens it was drawn with */
 struct RaSymbol {
@@ -182,7 +185,13 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
     if (!(buf = ra_alloc(g, strlen(simple->text) * 2 + 2))) goto end;
     InitRastPort(&rp);
     SetFont(&rp, g->dri->dri_Font);
-    lines = ra_wrap(&rp, simple->text, buf, screen->Width * 3 / 4);
+    /* Short lines read better. Not for a text that has its own lines, as the list of versions, and only if it fits. */
+    for (a = lines = 0; simple->text[a]; a++)
+        if (simple->text[a] == '\n') ++lines;
+    a = screen->Width * 3 / 4;
+    if (lines < 3) lines = ra_wrap(&rp, simple->text, buf, a, RASR_LINELEN);
+    else lines = 100;
+    if ((lines + 7) * g->dri->dri_Font->tf_YSize + 50 > screen->Height) lines = ra_wrap(&rp, simple->text, buf, a, 1000);
     if ((lines + 7) * g->dri->dri_Font->tf_YSize + 50 > screen->Height) goto end; /* classic one shows it in pages */
 
     /* Rows of buttons: "\n" starts a new row, "" is only a gap in the classic requester. */

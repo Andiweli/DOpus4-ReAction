@@ -80,6 +80,8 @@ void col_setup(void);
 void col_fix_auto(void);
 void colhead_draw(int);
 int colhead_hit(int, int);
+int colhead_reloadhit(int, int);
+void colhead_reload(int);
 void colhead_select(int, int);
 void colhead_menu(int, int, int);
 int hilite_guess(const char *, const char *, int);

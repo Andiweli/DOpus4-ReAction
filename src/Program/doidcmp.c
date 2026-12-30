@@ -954,6 +954,8 @@ void doidcmp()
                     if (code == SELECTDOWN) {
                         if ((a = colhead_hit(x, y)) >= 0) // column headings
                             colhead_select(a, x);
+                        else if ((a = colhead_reloadhit(x, y)) >= 0) // read the lister again
+                            colhead_reload(a);
                         else if (y >= scrdata_diskname_ypos &&
                             y < scrdata_diskname_ypos + scrdata_diskname_height) { // disk name bar
                             a = (x < scrdata_dispwin_center) ? 0 : 1;
