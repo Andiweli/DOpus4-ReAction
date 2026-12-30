@@ -39,6 +39,7 @@
 #include <utility/hooks.h>
 #include <images/label.h>
 #include <images/bevel.h>
+#include <images/bitmap.h>
 
 enum {
     RA_WINDOW, /* the first four and the label are needed by every requester */
@@ -53,6 +54,7 @@ enum {
     RA_SLIDER,
     RA_SPACE,
     RA_SCROLLER,
+    RA_BITMAP, /* opened by ra_picture() */
     RA_NUMCLASSES,
     RA_PAGE = RA_NUMCLASSES /* comes with layout.gadget */
 };
@@ -64,6 +66,13 @@ enum {
 #define RA_MAXMEM   24
 #define RA_MAXLISTS 6
 #endif
+
+/* A picture with a transparent background (ra_picture()): planes and mask are one block of chip memory. */
+struct RaPicture {
+    struct BitMap bitmap;
+    PLANEPTR mask;
+    int width, height;
+};
 
 /* "not done with ReAction, use the classic requester" */
 #define RA_FAILED ((int)0x80000001)
@@ -128,6 +137,9 @@ Object *ra_text(struct RaGui *g, char *text, int center);
 struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object *root);
 ULONG ra_poll(struct RaGui *g, int *code);
 ULONG ra_wait(struct RaGui *g, int *code);
+int ra_picalloc(struct RaGui *g, struct RaPicture *p, int width, int height, int depth);
+void ra_picpixels(struct RaPicture *p, UBYTE *pens, UBYTE *mask);
+Object *ra_picture(struct RaGui *g, struct RaPicture *p, struct RaPicture *select);
 void ra_set(struct RaGui *g, Object *gad, ...);
 void ra_choose(struct RaGui *g, Object *gad, int selected);
 ULONG ra_get(Object *obj, ULONG attr);

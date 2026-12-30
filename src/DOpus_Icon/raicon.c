@@ -36,6 +36,94 @@ static void info_number(char *buf, char *text, long value)
     info_line(buf, text, num);
 }
 
+/* Double the size of a picture of W x H pixels. Slanted edges are followed (Scale2x), so that no new colours are needed. */
+static void icon_double(UWORD *from, UWORD *to, int w, int h)
+{
+    int x, y, w2 = w * 2;
+    UWORD c, up, down, left, right;
+
+    for (y = 0; y < h; y++, to += w2) {
+        for (x = 0; x < w; x++, from++, to += 2) {
+            c = *from;
+            up = y ? from[-w] : c;
+            down = (y < h - 1) ? from[w] : c;
+            left = x ? from[-1] : c;
+            right = (x < w - 1) ? from[1] : c;
+            to[0] = to[1] = to[w2] = to[w2 + 1] = c;
+            if (up == down || left == right) continue;
+            if (left == up) to[0] = left;
+            if (up == right) to[1] = right;
+            if (left == down) to[w2] = left;
+            if (down == right) to[w2 + 1] = right;
+        }
+    }
+}
+
+/*
+ * Picture P shows IMAGE, SCALE = 1 or 2 times as large. MASK = the mask of icon.library or NULL: then the pixels with
+ * the colour of the background that touch the edge are the ones around the icon.
+ */
+static int icon_picture(struct RaGui *g, struct RaPicture *p, struct Image *image, PLANEPTR mask, int scale)
+{
+    struct RastPort rp;
+    struct BitMap *bm;
+    UWORD *pix, *all; /* pen + 256 * mask */
+    UBYTE *pens, *masks;
+    int w = image->Width, h = image->Height, depth = g->dri->dri_Depth, x, y, a, b, row = ((w + 15) >> 4) * 2, num = w * h, more;
+
+    if (depth > 8) depth = 8;
+    if (!p->mask && !ra_picalloc(g, p, w * scale, h * scale, depth)) return (0);
+    if (!(all = AllocVec(num * 5 * sizeof(UWORD) + num * 8, MEMF_ANY | MEMF_CLEAR))) return (0);
+    if (!(bm = AllocBitMap(w, h, depth, BMF_CLEAR, NULL))) {
+        FreeVec(all);
+        return (0);
+    }
+    InitRastPort(&rp);
+    rp.BitMap = bm;
+    DrawImage(&rp, image, -image->LeftEdge, -image->TopEdge);
+    WaitBlit();
+    if (mask) { /* AROS: the masks of old icons are (nearly) empty */
+        for (a = b = 0; a < row * h; a++)
+            for (x = mask[a]; x; x &= x - 1) b++;
+        if (b < num / 8) mask = NULL;
+    }
+    for (y = 0, pix = all; y < h; y++) {
+        for (x = 0; x < w; x++, pix++) {
+            for (a = b = 0; a < depth; a++)
+                if (bm->Planes[a][y * bm->BytesPerRow + (x >> 3)] & (0x80 >> (x & 7))) b |= 1 << a;
+            if (!mask || (mask[y * row + (x >> 3)] & (0x80 >> (x & 7)))) b |= 256;
+            *pix = b;
+        }
+    }
+    FreeBitMap(bm);
+    for (more = !mask; more;) {
+        for (y = more = 0, pix = all; y < h; y++) {
+            for (x = 0; x < w; x++, pix++) {
+                if (*pix != 256 + g->dri->dri_Pens[BACKGROUNDPEN]) continue;
+                if (x && x < w - 1 && y && y < h - 1 && (pix[-1] & 256) && (pix[1] & 256) && (pix[-w] & 256) && (pix[w] & 256))
+                    continue;
+                *pix = 0;
+                more = 1;
+            }
+        }
+    }
+    pix = all;
+    if (scale > 1) {
+        icon_double(all, all + num, w, h);
+        pix += num;
+        num *= 4;
+    }
+    pens = (UBYTE *)(all + w * h * 5);
+    masks = pens + num;
+    for (a = 0; a < num; a++) {
+        pens[a] = pix[a];
+        masks[a] = pix[a] >> 8;
+    }
+    ra_picpixels(p, pens, masks);
+    FreeVec(all);
+    return (1);
+}
+
 /*
  * Show and edit icon DOBJ of file NAME (shown as TITLE). FIB is the file's data or NULL if there is only the icon,
  * INFO the disk's data (disk icons), DATE the text of its date. Returns -1 = cancel, 0 = skip, 1 = saved,
@@ -52,11 +140,13 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
     struct Image *image1 = (struct Image *)dobj->do_Gadget.GadgetRender, *image2 = NULL;
     struct DOpusRemember *key = NULL;
     struct RaGui *g;
+    struct RaPicture pic1, pic2;
+    PLANEPTR mask1 = NULL, mask2 = NULL;
     Object *bit[6], *bits = NULL, *image, *stack = NULL, *comment = NULL, *tool = NULL, *list = NULL, *tt = NULL,
-        *del = NULL, *types = NULL, *left, *right, *upper, *fields = NULL, *root;
+        *del = NULL, *types = NULL, *left, *right, *upper, *fields = NULL, *root, *picture = NULL;
     char **ttarray = NULL, **oldtt = dobj->do_ToolTypes, *oldtool = dobj->do_DefaultTool, *text = NULL, *ptr;
     char infotext[512], wintitle[120], namebuf[256];
-    int a, b, id, code, event, ret = 2, ttcount = 0, ttmax = 0, cur = -1, type = dobj->do_Type, commit, hasbits;
+    int a, b, id, code, event, ret = 2, ttcount = 0, ttmax = 0, cur = -1, type = dobj->do_Type, commit, hasbits, scale;
 
     if (vis->vi_screen) {
         if (vis->vi_flags & VISF_WINDOW)
@@ -66,6 +156,7 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
     }
     if (!image1 || !(g = ra_dialogon(ref, screen, RAF(RA_STRING) | RAF(RA_CHECKBOX) | RAF(RA_LISTBROWSER))))
         return (RA_FAILED);
+    g->compact = (g->screen->Height < 320);
 
     if (dobj->do_Gadget.Flags & GFLG_GADGHIMAGE) image2 = (struct Image *)dobj->do_Gadget.SelectRender;
     hasbits = (fib && type != WBDISK);
@@ -74,7 +165,7 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
     wintitle[80] = 0;
     lsprintf(wintitle + strlen(wintitle), " (%s)", icon_type_names[type - 1]);
 
-    /* left: what cannot be changed */
+    /* what cannot be changed */
     infotext[0] = 0;
     if (type == WBDISK) {
         info_number(infotext, specific_gadtext[0][0], info->id_NumBlocks);
@@ -102,17 +193,34 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
 
     if (type == WBTOOL || type == WBPROJECT)
         stack = ra_number(g, RID_STACK, dobj->do_StackSize < 4096 ? 4096 : dobj->do_StackSize, 99999999);
-    left = ra_new(g, RA_LAYOUT, VGROUP, ADD(ra_textlines(g, infotext, LALIGN_TOP)),
-                  stack ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)stack, stack ? CHILD_WeightedHeight : TAG_IGNORE, 0,
-                  stack ? CHILD_Label : TAG_IGNORE, stack ? (ULONG)ra_label(g, string_table[STR_STACK]) : 0, TAG_END);
 
-    /* middle: the image. The button stays pressed after a click and shows the second image then. */
+    /*
+     * left: the image and the texts below it. It is a button that stays pressed after a click and shows the second image
+     * then. Around the icon the background of the window is seen. Small icons are shown twice as large if there is room.
+     */
+    memset(&pic1, 0, sizeof(pic1));
+    memset(&pic2, 0, sizeof(pic2));
+    if (IconBase->lib_Version >= 44)
+        IconControl(dobj, ICONCTRLA_GetImageMask1, (ULONG)&mask1, ICONCTRLA_GetImageMask2, (ULONG)&mask2, TAG_END);
     a = image1->Width;
     b = image1->Height;
     if (image2 && image2->Width > a) a = image2->Width;
     if (image2 && image2->Height > b) b = image2->Height;
-    image = ra_new(g, RA_BUTTON, GA_ID, RID_IMAGE, GA_RelVerify, TRUE, BUTTON_PushButton, TRUE, BUTTON_RenderImage,
-                   (ULONG)image1, image2 ? BUTTON_SelectImage : TAG_IGNORE, (ULONG)image2, TAG_END);
+    scale = (a <= 100 && b <= 100 && b * 2 + 280 < g->screen->Height && a * 2 + 280 < g->screen->Width) ? 2 : 1;
+    if (icon_picture(g, &pic1, image1, mask1, scale) && (!image2 || icon_picture(g, &pic2, image2, mask2, scale)))
+        picture = ra_picture(g, &pic1, image2 ? &pic2 : NULL);
+    if (picture)
+        image = ra_new(g, RA_BUTTON, GA_ID, RID_IMAGE, GA_RelVerify, TRUE, BUTTON_PushButton, TRUE, BUTTON_Transparent, TRUE,
+                       BUTTON_RenderImage, (ULONG)picture, image2 ? BUTTON_SelectImage : TAG_IGNORE, (ULONG)picture, TAG_END);
+    else {
+        scale = 1;
+        image = ra_new(g, RA_BUTTON, GA_ID, RID_IMAGE, GA_RelVerify, TRUE, BUTTON_PushButton, TRUE, BUTTON_RenderImage,
+                       (ULONG)image1, image2 ? BUTTON_SelectImage : TAG_IGNORE, (ULONG)image2, TAG_END);
+    }
+    left = ra_new(g, RA_LAYOUT, VGROUP, ADD(image), CHILD_MinWidth, a * scale + 16, CHILD_MinHeight, b * scale + 12,
+                  ADD(ra_textlines(g, infotext, LALIGN_TOP)), CHILD_WeightedHeight, 0,
+                  stack ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)stack, stack ? CHILD_WeightedHeight : TAG_IGNORE, 0,
+                  stack ? CHILD_Label : TAG_IGNORE, stack ? (ULONG)ra_label(g, string_table[STR_STACK]) : 0, TAG_END);
 
     if (hasbits) {
         for (a = 0; a < 6; a++) {
@@ -123,10 +231,11 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
         bits = ra_new(g, RA_LAYOUT, VGROUP, ADD(bit[0]), ADD(bit[1]), ADD(bit[2]), ADD(bit[3]), ADD(bit[4]),
                       ADD(bit[5]), TAG_END);
     }
+    /* right: the protection bits */
     right = ra_new(g, RA_LAYOUT, VGROUP, bits ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)bits,
+                   bits ? CHILD_WeightedHeight : TAG_IGNORE, 0,
                    ADD(ra_button(g, RID_REMAP, string_table[STR_REMAP_COLORS])), CHILD_WeightedHeight, 0, TAG_END);
-    upper = ra_new(g, RA_LAYOUT, HGROUP, FRAME, ADD(left), ADD(image), CHILD_MinWidth, image1->Width + 16,
-                   CHILD_MinHeight, image1->Height + 12, ADD(right), CHILD_WeightedWidth, 0, TAG_END);
+    upper = ra_new(g, RA_LAYOUT, HGROUP, FRAME, ADD(left), ADD(right), CHILD_WeightedWidth, 0, TAG_END);
 
     if (hasbits) comment = ra_string(g, RID_COMMENT, fib->fib_Comment, 80, 40);
     if (type == WBDISK || type == WBPROJECT) tool = ra_string(g, RID_TOOL, oldtool ? oldtool : "", 257, 40);
@@ -148,7 +257,7 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
         tt = ra_string(g, RID_TT, "", TT_SIZE, 34);
         del = ra_button(g, RID_DELETE, string_table[STR_DELETE]);
         types = ra_new(g, RA_LAYOUT, VGROUP, LAYOUT_AddImage, (ULONG)ra_text(g, string_table[STR_TOOLTYPES], 0),
-                       CHILD_WeightedHeight, 0, ADD(list), CHILD_MinHeight, g->dri->dri_Font->tf_YSize * 6,
+                       CHILD_WeightedHeight, 0, ADD(list), CHILD_MinHeight, g->dri->dri_Font->tf_YSize * (g->compact ? 4 : 6),
                        ADD(ra_new(g, RA_LAYOUT, HGROUP, ADD(ra_button(g, RID_NEW, string_table[STR_NEW])),
                                   CHILD_WeightedWidth, 0, ADD(del), CHILD_WeightedWidth, 0, ADD(tt), TAG_END)),
                        CHILD_WeightedHeight, 0, TAG_END);
@@ -209,6 +318,10 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
             case RID_REMAP:
                 remapimage(image1);
                 if (image2) remapimage(image2);
+                if (picture) {
+                    icon_picture(g, &pic1, image1, mask1, scale);
+                    if (image2) icon_picture(g, &pic2, image2, mask2, scale);
+                }
                 RefreshGList((struct Gadget *)root, g->win, NULL, 1);
                 break;
 

@@ -26,7 +26,8 @@ static const char *const ra_classname[RA_NUMCLASSES] = {
     "window.class",           "gadgets/layout.gadget",      "gadgets/button.gadget",
     "images/label.image",     "gadgets/string.gadget",      "gadgets/checkbox.gadget",
     "gadgets/chooser.gadget", "gadgets/listbrowser.gadget", "gadgets/fuelgauge.gadget",
-    "gadgets/slider.gadget",  "gadgets/space.gadget",       "gadgets/scroller.gadget"
+    "gadgets/slider.gadget",  "gadgets/space.gadget",       "gadgets/scroller.gadget",
+    "images/bitmap.image"
 };
 
 #ifdef RA_DEBUG
@@ -54,6 +55,10 @@ static void ra_log(char *text, long a, long b)
 #endif
 
 static int ra_missing; /* window.class is not installed: do not search the disk again for every requester */
+
+#ifdef RA_TESTFILL
+#include "testfill.h"
+#endif
 
 /* Every class library returns its class with its first function (offset -30). */
 static Class *ra_class(struct Library *base)
@@ -287,6 +292,61 @@ Object *ra_string(struct RaGui *g, int id, char *value, int size, int visible)
     return (ra_new(g, RA_STRING, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, STRINGA_Buffer, (ULONG)buf,
                    STRINGA_WorkBuffer, (ULONG)(buf + max), STRINGA_UndoBuffer, (ULONG)(buf + max * 2),
                    STRINGA_MaxChars, size, STRINGA_MinVisible, visible, STRINGA_TextVal, (ULONG)value, TAG_END));
+}
+
+/* Memory for a picture of WIDTH x HEIGHT pixels in DEPTH planes and its mask; it lives until ra_end(). */
+int ra_picalloc(struct RaGui *g, struct RaPicture *p, int width, int height, int depth)
+{
+    ULONG size;
+    UBYTE *mem;
+    int a;
+
+    if (depth > 8) depth = 8;
+    p->width = width;
+    p->height = height;
+    InitBitMap(&p->bitmap, depth, width, height);
+    size = p->bitmap.BytesPerRow * height;
+    if (g->nummem == RA_MAXMEM || !(mem = AllocVec(size * (depth + 1), MEMF_CHIP | MEMF_CLEAR))) return (0);
+    g->mem[g->nummem++] = mem;
+    for (a = 0; a < depth; a++, mem += size) p->bitmap.Planes[a] = mem;
+    p->mask = mem;
+    return (1);
+}
+
+/* Fill the picture: PENS = the pen of each pixel, MASK = 0 where the background shall be seen. */
+void ra_picpixels(struct RaPicture *p, UBYTE *pens, UBYTE *mask)
+{
+    int x, y, a, off = 0, bit;
+
+    for (y = 0; y < p->height; y++, off += p->bitmap.BytesPerRow) {
+        for (x = 0; x < p->width; x++, pens++, mask++) {
+            bit = 0x80 >> (x & 7);
+            for (a = 0; a < p->bitmap.Depth; a++) {
+                if (*mask && (*pens & (1 << a)))
+                    p->bitmap.Planes[a][off + (x >> 3)] |= bit;
+                else
+                    p->bitmap.Planes[a][off + (x >> 3)] &= ~bit;
+            }
+            if (*mask)
+                p->mask[off + (x >> 3)] |= bit;
+            else
+                p->mask[off + (x >> 3)] &= ~bit;
+        }
+    }
+}
+
+/*
+ * The picture as an image object: the background of the window is seen where its mask is empty. SELECT (or NULL) is shown
+ * by a button that is pressed. Returns NULL without bitmap.image, that is no error.
+ */
+Object *ra_picture(struct RaGui *g, struct RaPicture *p, struct RaPicture *select)
+{
+    if (!g->base[RA_BITMAP] && !(g->base[RA_BITMAP] = OpenLibrary((char *)ra_classname[RA_BITMAP], RA_VERSION))) return (NULL);
+    return (ra_new(g, RA_BITMAP, BITMAP_Screen, (ULONG)g->screen, BITMAP_Masking, TRUE, BITMAP_BitMap, (ULONG)&p->bitmap,
+                   BITMAP_Width, p->width, BITMAP_Height, p->height, BITMAP_MaskPlane, (ULONG)p->mask,
+                   select ? BITMAP_SelectBitMap : TAG_END, select ? (ULONG)&select->bitmap : 0, BITMAP_SelectWidth,
+                   select ? select->width : 0, BITMAP_SelectHeight, select ? select->height : 0, BITMAP_SelectMaskPlane,
+                   select ? (ULONG)select->mask : 0, TAG_END));
 }
 
 /* Start a new node list of g; CLASS says how its nodes are freed. */
@@ -630,6 +690,9 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     g->winobj = ra_new(g, RA_WINDOW, g->borderless ? TAG_IGNORE : WA_Title, (ULONG)title, WA_DragBar,
                        !g->borderless, WA_DepthGadget, !g->borderless, WA_CloseGadget, !g->borderless,
                        WA_Borderless, g->borderless ? TRUE : FALSE, WA_SizeGadget, sizing,
+#ifdef RA_TESTFILL
+                       WA_BackFill, (ULONG)ra_testfill(),
+#endif
                        g->box ? WA_SmartRefresh : TAG_IGNORE, TRUE, /* the program draws into it */
                        g->box ? WA_Width : TAG_IGNORE, g->box ? g->box->Width : 0,
                        g->box ? WA_Height : TAG_IGNORE, g->box ? g->box->Height : 0, WA_Activate, TRUE, WA_RMBTrap, TRUE,

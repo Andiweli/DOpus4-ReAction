@@ -89,11 +89,13 @@ static void ra_glass(struct RaGui *g, Object *string, int flags, int max)
 
 #define RASY_TONES 13
 
-/* The symbol of a message: its image and the pens it was drawn with, one for each tone (ra_symbols.h) */
+/* The symbol of a message: its picture and the pens it was drawn with, one for each tone (ra_symbols.h) */
 struct RaSymbol {
-    struct Image image;
-    int pen[RASY_TONES];
-    LONG got[RASY_TONES]; /* to be given back; -1 = none */
+    struct RaPicture pic;
+    int num;                /* which one */
+    int mat[4][3];          /* red, green, blue of the background, rim, colour and sign */
+    int pen[RASY_TONES];    /* tone 0 = the background: transparent */
+    LONG got[RASY_TONES];   /* to be given back; -1 = none */
 };
 
 /* A pen for the colour RGB (red, green, blue). Returns how far the colour of the screen is away from it. */
@@ -114,10 +116,54 @@ static ULONG ra_getpen(struct ColorMap *cm, int *rgb, int *pen, LONG *got)
     return (err);
 }
 
+/* Give the pens FIRST and all after it back. */
+static void ra_freesymbol(struct ColorMap *cm, struct RaSymbol *s, int first)
+{
+    int a;
+
+    for (a = first; a < RASY_TONES; a++) {
+        if (s->got[a] >= 0) ReleasePen(cm, s->got[a]);
+        s->got[a] = -1;
+    }
+}
+
+/* Mix the tones and draw the symbol with them. */
+static void ra_drawsymbol(struct ColorMap *cm, struct RaSymbol *s)
+{
+    ULONG *data, bits, mask;
+    const ULONG *src;
+    int a, b, p, y, w, h = s->pic.height, mix[3];
+
+    /* without a similar colour an edge is as hard as the pixels are */
+    for (a = 4; a < RASY_TONES; a++) {
+        w = ra_tones[a][2];
+        for (b = 0; b < 3; b++)
+            mix[b] = (s->mat[ra_tones[a][0]][b] * (16 - w) + s->mat[ra_tones[a][1]][b] * w) / 16;
+        if (ra_getpen(cm, mix, &s->pen[a], &s->got[a]) > 3 * 24 * 24)
+            s->pen[a] = s->pen[ra_tones[a][(w < 8) ? 0 : 1]];
+    }
+
+    src = (h == 16) ? &ra_symbol16[s->num][0][0] : &ra_symbol32[s->num][0][0];
+    for (p = 0; p <= s->pic.bitmap.Depth; p++) { /* the last one is the mask */
+        data = (ULONG *)((p < s->pic.bitmap.Depth) ? s->pic.bitmap.Planes[p] : s->pic.mask);
+        for (y = 0; y < h; y++) {
+            bits = 0;
+            for (a = 1; a < RASY_TONES; a++) {
+                if (s->pen[a] < 0 || (p < s->pic.bitmap.Depth && !(s->pen[a] & (1 << p)))) continue;
+                mask = 0xffffffff;
+                for (b = 0; b < 4; b++) mask &= (a & (1 << b)) ? src[b * h + y] : ~src[b * h + y];
+                bits |= mask;
+            }
+            *data++ = bits;
+        }
+    }
+}
+
 /*
- * Symbol NUM as an ordinary image in the depth of the screen (requester.class V47 has symbols too, but on a real Amiga
- * it ended in alert 0100000F, a bad FreeMem()). Its edges are smooth: they use colours between the symbol and the
- * background, if the screen has them or has pens free for them. Returns a label with it or NULL: then there is no symbol.
+ * Symbol NUM as a picture in the depth of the screen (requester.class V47 has symbols too, but on a real Amiga it ended
+ * in alert 0100000F, a bad FreeMem()). Around it the background of the window is seen, whatever it looks like. Its edges
+ * are smooth: they use colours between the symbol and the background, if the screen has them or has pens free for them.
+ * Returns NULL if there is no symbol.
  */
 static Object *ra_symbol(struct RaGui *g, struct RaSymbol *s, int num)
 {
@@ -128,63 +174,56 @@ static Object *ra_symbol(struct RaGui *g, struct RaSymbol *s, int num)
                                             { { 0x80, 0x00, 0x00 }, { 0xdc, 0x18, 0x18 }, { 0xff, 0xff, 0xff } }
     };
     struct ColorMap *cm = g->screen->ViewPort.ColorMap;
-    ULONG *data, bits, mask, back[3];
-    const ULONG *src;
-    int a, b, p, y, h, w, depth = g->dri->dri_Depth, mat[4][3], mix[3];
+    ULONG rgb[3];
+    int a, b;
 
-    if (g->nummem == RA_MAXMEM || g->aros) return (NULL); /* AROS: its label.image hangs with an ordinary image */
-    if (depth > 8) depth = 8;
     /* high pixels, as with 640 x 256: half the lines */
-    h = (g->dri->dri_Resolution.Y * 2 >= g->dri->dri_Resolution.X * 3) ? 16 : 32;
-    src = (h == 16) ? &ra_symbol16[num][0][0] : &ra_symbol32[num][0][0];
-    if (!(data = AllocVec(depth * h * 4, MEMF_CHIP | MEMF_CLEAR))) return (NULL);
-    g->mem[g->nummem++] = data;
+    a = (g->dri->dri_Resolution.Y * 2 >= g->dri->dri_Resolution.X * 3) ? 16 : 32;
+    if (!ra_picalloc(g, &s->pic, 32, a, g->dri->dri_Depth)) return (NULL);
 
-    /* the background of the window, then the three colours of the symbol */
-    s->pen[0] = g->dri->dri_Pens[BACKGROUNDPEN];
-    GetRGB32(cm, s->pen[0], 1, back);
-    for (b = 0; b < 3; b++) mat[0][b] = back[b] >> 24;
+    s->num = num;
+    s->pen[0] = -1;
+    GetRGB32(cm, g->dri->dri_Pens[BACKGROUNDPEN], 1, rgb);
+    for (b = 0; b < 3; b++) s->mat[0][b] = rgb[b] >> 24;
     for (a = 1; a < 4; a++) {
-        for (b = 0; b < 3; b++) mat[a][b] = colours[num][a - 1][b];
-        ra_getpen(cm, mat[a], &s->pen[a], &s->got[a]);
-        GetRGB32(cm, s->pen[a], 1, back); /* mix with what the screen really shows */
-        for (b = 0; b < 3; b++) mat[a][b] = back[b] >> 24;
+        for (b = 0; b < 3; b++) s->mat[a][b] = colours[num][a - 1][b];
+        ra_getpen(cm, s->mat[a], &s->pen[a], &s->got[a]);
+        GetRGB32(cm, s->pen[a], 1, rgb); /* mix with what the screen really shows */
+        for (b = 0; b < 3; b++) s->mat[a][b] = rgb[b] >> 24;
     }
-    /* the mixes; without a similar colour an edge is as hard as the pixels are */
-    for (a = 4; a < RASY_TONES; a++) {
-        w = ra_tones[a][2];
-        for (b = 0; b < 3; b++) mix[b] = (mat[ra_tones[a][0]][b] * (16 - w) + mat[ra_tones[a][1]][b] * w) / 16;
-        if (ra_getpen(cm, mix, &s->pen[a], &s->got[a]) > 3 * 24 * 24)
-            s->pen[a] = s->pen[ra_tones[a][(w < 8) ? 0 : 1]];
-    }
-
-    for (p = 0; p < depth; p++) {
-        for (y = 0; y < h; y++) {
-            bits = 0;
-            for (a = 0; a < RASY_TONES; a++) {
-                if (!(s->pen[a] & (1 << p))) continue;
-                mask = 0xffffffff;
-                for (b = 0; b < 4; b++) mask &= (a & (1 << b)) ? src[b * h + y] : ~src[b * h + y];
-                bits |= mask;
-            }
-            *data++ = bits;
-        }
-    }
-    s->image.Width = 32;
-    s->image.Height = h;
-    s->image.Depth = depth;
-    s->image.ImageData = (UWORD *)g->mem[g->nummem - 1];
-    s->image.PlanePick = (1 << depth) - 1;
-    return (ra_new(g, RA_LABEL, LABEL_DrawInfo, (ULONG)g->dri, LABEL_Image, (ULONG)&s->image, TAG_END));
+    ra_drawsymbol(cm, s);
+    return (ra_picture(g, &s->pic, NULL));
 }
 
-/* Give the pens back. */
-static void ra_freesymbol(struct Screen *screen, struct RaSymbol *s)
+/*
+ * The user can choose a pattern or a picture as the background of all ReAction windows. If its colours are other ones than
+ * the pen for backgrounds, the edges of the symbol are mixed with them: look at the margin of the open window.
+ */
+static void ra_matchsymbol(struct RaGui *g, struct RaSymbol *s, Object *root)
 {
-    int a;
+    struct ColorMap *cm = g->screen->ViewPort.ColorMap;
+    struct Window *win = g->win;
+    ULONG rgb[3];
+    int a, b, sum[3], num = 0, pen, diff = 0;
 
-    for (a = 1; a < RASY_TONES; a++)
-        if (s->got[a] >= 0) ReleasePen(screen->ViewPort.ColorMap, s->got[a]);
+    if (GetBitMapAttr(win->RPort->BitMap, BMA_DEPTH) > 8) return; /* no pens to be read */
+    sum[0] = sum[1] = sum[2] = 0;
+    for (a = win->BorderLeft + 1; a < win->Width - win->BorderRight - 1; a += 5, num++) {
+        pen = ReadPixel(win->RPort, a, win->BorderTop + (num & 1));
+        if (pen < 0 || pen > 255) return;
+        GetRGB32(cm, pen, 1, rgb);
+        for (b = 0; b < 3; b++) sum[b] += rgb[b] >> 24;
+    }
+    if (!num) return;
+    for (b = 0; b < 3; b++) {
+        sum[b] /= num;
+        diff += abs(sum[b] - s->mat[0][b]);
+        s->mat[0][b] = sum[b];
+    }
+    if (diff < 48) return;
+    ra_freesymbol(cm, s, 4);
+    ra_drawsymbol(cm, s);
+    RefreshGList((struct Gadget *)root, win, NULL, 1);
 }
 
 /*
@@ -274,6 +313,7 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
     if (!ra_open(g, ((simple->flags & SRF_BORDERS) && simple->title) ? simple->title : "Directory Opus", window, root))
         goto end;
     if (string) ra_activate(g, root, string);
+    if (icon) ra_matchsymbol(g, &symbol, root);
 
     while (!done) {
         event = ra_wait(g, &code);
@@ -322,7 +362,7 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
     if (ret && simple->strbuf) ra_getstring(string, simple->strbuf, simple->strlen + 1);
 
 end:
-    ra_freesymbol(screen, &symbol);
+    ra_freesymbol(screen->ViewPort.ColorMap, &symbol, 1);
     ra_end(g);
     FreeVec(g);
     return (ret);
