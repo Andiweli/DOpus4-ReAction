@@ -566,6 +566,13 @@ int line;
         else
             kb_opt_view_hilite = v;
     }
+    else if (!stricmp(key, "lister.header")) {
+        v = choose(val, "no|yes");
+        if (v < 0)
+            kb_error(line, "expected yes|no:", val);
+        else
+            kb_opt_lister_header = v;
+    }
     else if (!stricmp(key, "cursor.show")) {
         v = choose(val, "auto|always|never");
         if (v < 0)
@@ -603,6 +610,7 @@ void kb_init(void)
     kb_opt_path_tab = 0;
     kb_opt_path_esc = 0;
     kb_opt_view_hilite = 1;
+    kb_opt_lister_header = 1;
     kb_opt_cursor_show = CS_AUTO;
     profile_commander = 0;
     ncolrule = 0; /* defaults (also when re-read) */

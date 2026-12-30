@@ -23,6 +23,22 @@
 - ConfigOpus ended silently if its own screen was too low for the window (higher title bar): the screen is made higher now.
 - A ReAction window that opened on another screen would be invisible: it is closed and the classic window is used (ra/ra.c ra_open).
 
+## ReAction edition, step 3
+
+- **ConfigOpus opens on its main screen again** (Config/main.c, main9.c, gadgets.c), as in 4.16: one button per page plus
+  Save / Use / Cancel. The pages that are new since 4.16 (Options, Keys, File colours) have buttons in a second column.
+  The menu layout of 4.22 is still there: `SetEnv SAVE DirectoryOpus_ConfigUI menu`.
+- **Column headings in the listers** (Program/columns.c (new), main.c, main2.c, doidcmp.c). Left click = sort by the
+  column, again = reverse order; drag a border = width; drag a heading = move the column; right button = menu to show and
+  hide columns, or back to the default columns. Buffer and device lists have an empty heading.
+- The columns are remembered at once in `ENVARC:DirectoryOpus_Columns`; they win over the columns in the configuration
+  file at start-up. A change made with ConfigOpus / List format is taken over there too. A damaged variable is ignored.
+  The sort order is part of the configuration (ConfigOpus: Save).
+- Size, protection and date are now clipped when their column is narrow. A size changes to 378K form, then to `*`: a
+  number with missing digits would mislead.
+- `lister.header = no` (DirectoryOpus.opts, section [options]) switches the headings off. On a very low screen they are
+  left out before the number of button rows is reduced.
+
 ## Rename never destroys a non-empty directory  (Program/main22.c, FUNC_RENAME)
 Renaming onto an existing *non-empty directory* used to delete that directory recursively (Bugs.txt: "needs fixing ASAP"; fixed in
 the OS4 line, 4.17.36 / 4.18.18). Now: error "object exists" through the normal Retry/Skip/Abort requester; nothing is deleted.

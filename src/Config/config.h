@@ -487,7 +487,7 @@ struct ColourSel {
 
 extern struct ColourSel coloursel[];
 
-extern char *mainmenugads[14], *optionsgads[14], *keysgadtxt[6], *fcolgadtxt[7], *listviewgads[3], *listviewgads2[4],
+extern char *mainmenugads[17], *optionsgads[14], *keysgadtxt[6], *fcolgadtxt[7], *listviewgads[3], *listviewgads2[4],
     *operationgads[14], *systemgads[14], *gadgetgads[11], *functypelist[], ftype_funcmap[], *functypestr[],
     *editfuncgads[6], *editfuncgads2[16], *gadflaglist[17], *editclassgads[10], *menugadgets[11], *drivegadgets[11],
     *drivegadgets2[5], *screengadgets[14],

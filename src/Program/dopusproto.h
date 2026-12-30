@@ -74,6 +74,14 @@ int kb_name_colour(char *);
 long kb_rule_rgb(int);
 void refresh_rule_pens(void);
 extern int kb_opt_view_hilite;
+/* columns.c */
+extern int kb_opt_lister_header, colhead_height, colhead_ypos;
+void col_setup(void);
+void col_fix_auto(void);
+void colhead_draw(int);
+int colhead_hit(int, int);
+void colhead_select(int, int);
+void colhead_menu(int, int, int);
 int hilite_guess(const char *, const char *, int);
 long hilite_run(const char *, long, int, char **);
 void hilite_fit_pens(char *, long, struct Screen *);

@@ -443,6 +443,7 @@ static const struct DefaultString default_strings[] = {
     { STR_CRC_WHICH, "CRC: select one or more files" },
     { STR_CRC_TITLE, "Checksum..." },
     { STR_CRC_RESULT, "%s: CRC32 %s" },
+    { STR_DEFAULT_COLUMNS, "Default columns" },
     { STR_STRING_COUNT, NULL }
 };
 

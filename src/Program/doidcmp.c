@@ -952,7 +952,9 @@ void doidcmp()
                         stringgd = 0;
                     }
                     if (code == SELECTDOWN) {
-                        if (y >= scrdata_diskname_ypos &&
+                        if ((a = colhead_hit(x, y)) >= 0) // column headings
+                            colhead_select(a, x);
+                        else if (y >= scrdata_diskname_ypos &&
                             y < scrdata_diskname_ypos + scrdata_diskname_height) { // disk name bar
                             a = (x < scrdata_dispwin_center) ? 0 : 1;
                             if (data_active_window == 1 - a) {
@@ -1027,6 +1029,9 @@ void doidcmp()
                         else if (y < scrdata_diskname_ypos || y > scrdata_yoffset + scrdata_height ||
                                  x < scrdata_xoffset || x > scrdata_xoffset + scrdata_width) // window frame
                             quickfixmenus();
+
+                        else if ((a = colhead_hit(x, y)) >= 0) // column headings
+                            colhead_menu(a, x, y);
 
                         else if (y >= scrdata_diskname_ypos && y <= scrdata_dispwin_ypos) { /* diskname bar */
                             if (x < scrdata_dispwin_center)

@@ -58,6 +58,8 @@ the existing commercial status of Directory Opus 5.
 
 #include "dopus.h"
 
+#define max(a, b) ((a) > (b) ? (a) : (b))
+
 #ifdef DISPTRACE
 /* debug aid: one text line per event, appended to OUT:dopus_disp.log (file opened/closed each time) */
 /*
@@ -766,6 +768,7 @@ int win;
     struct Rectangle rect;
 
     if (win < 0 || status_iconified || lister_hold[win]) return;
+    if (dopus_curwin[win]->oldoff == -1) colhead_draw(win);
     cursor_validate(win);
     l = dopus_curwin[win]->oldoff - dopus_curwin[win]->offset;
     entry = dopus_curwin[win]->firstentry;
@@ -1144,6 +1147,7 @@ int win;
     int fg, bg;
     char *sptr, *c;
     int a, b, w, l, w1;
+    unsigned long long dsz = 0;
     struct TextExtent te;
     //D(char *dbg=sbuf;)
 
@@ -1248,8 +1252,9 @@ int win;
 
                 if (display->type < ENTRY_DEVICE || (display->type > ENTRY_DEVICE && display->size >= 0)) {
                     int kmg = config->listerdisplayflags[win] & SIZE_KMG;
-                    unsigned long long dsz = ((long long)display->size < 0) ? (unsigned long long)(ULONG)display->size
-                                                                            : (unsigned long long)display->size;
+
+                    dsz = ((long long)display->size < 0) ? (unsigned long long)(ULONG)display->size
+                                                         : (unsigned long long)display->size;
 
                 /* hybrid size display: the exact number of bytes up to 9,999,999 (7 digits); above that the leading digits are what
            matters and the number would not fit the size column, so use the compact form with a unit (K/M/G style) */
@@ -1308,19 +1313,40 @@ int win;
                             sptr = sizebuf;
                             w = TextLength(&dir_rp[win], sptr, b = strlen(sptr)) + scrdata_font_xsize;
                             l = config->displaylength[win][DISPLAY_SIZE] - w;
-                            if (l < 0) {
-                                PUTCODE(&sbuf, TEXT_MOVE, l - scrdata_font_xsize /*TextLength(&dir_rp[win]," ",1)*/);
+                            if (l < 0 && sizebuf[0] && dsz > 9999) { /* narrow column: the short form */
+                                buildkmgstring(sizebuf, dsz, 1);
+                                w = TextLength(&dir_rp[win], sptr, b = strlen(sptr)) + scrdata_font_xsize;
+                                l = config->displaylength[win][DISPLAY_SIZE] - w;
                             }
-                            else
-                                PUTCODE(&sbuf, TEXT_MOVE, l);
+                            if (l < 0 && sizebuf[0] && dsz > 9999) { /* and without decimals */
+                                ULONG v = (ULONG)((dsz + 512) >> 10);
+
+                                for (c = "KMGT"; v > 999 && c[1]; c++) v = (v + 512) >> 10;
+                                lsprintf(sizebuf, "%ld%lc", (long)v, (long)*c);
+                                w = TextLength(&dir_rp[win], sptr, b = strlen(sptr)) + scrdata_font_xsize;
+                                l = config->displaylength[win][DISPLAY_SIZE] - w;
+                            }
+                            if (l < 0 && !sizebuf[0])
+                                l = 0;
+                            else if (l < 0) { /* still too long: a mark, because a number with missing digits misleads */
+                                sptr = "*";
+                                w = TextLength(&dir_rp[win], sptr, b = 1) + scrdata_font_xsize;
+                                l = max(config->displaylength[win][DISPLAY_SIZE] - w, 0);
+                            }
+                            PUTCODE(&sbuf, TEXT_MOVE, l);
                             for (; *sptr && b; b--) *sbuf++ = *sptr++;
                             PUTCODE(&sbuf, TEXT_MOVE, scrdata_font_xsize);
                             break;
                         case DISPLAY_PROTECT:
                             w = 0;
                             if ((sptr = display->protbuf)) {
-                                w = TextLength(&dir_rp[win], sptr, b = 8 /*strlen(sptr)*/);
-                                for (; *sptr /* && b*/; /*b--*/) *sbuf++ = *sptr++;
+                                w = TextLength(&dir_rp[win], sptr, b = strlen(sptr));
+                                if (w > config->displaylength[win][DISPLAY_PROTECT]) {
+                                    b = TextFit(&dir_rp[win], sptr, b, &te, NULL, 1,
+                                                config->displaylength[win][DISPLAY_PROTECT], 0x7FFF);
+                                    w = b ? TextLength(&dir_rp[win], sptr, b) : 0;
+                                }
+                                for (; *sptr && b; b--) *sbuf++ = *sptr++;
                             }
                             PUTCODE(&sbuf, TEXT_MOVE,
                                     config->displaylength[win][DISPLAY_PROTECT] - w + scrdata_font_xsize);
@@ -1330,11 +1356,21 @@ int win;
                                 for (c = sptr; *c; c++)
                                     if (*c == ' ') break;
                                 w = TextLength(&dir_rp[win], sptr, b = (int)c - (int)sptr) + scrdata_font_xsize;
-                                for (; *sptr && b; b--) *sbuf++ = *sptr++;
-                                //            if (w < column[3])
-                                {
-                                    for (sptr = c; *sptr; sptr++)
-                                        if (*sptr != ' ') break;
+                                for (; *c == ' '; c++);
+                                if (w + TextLength(&dir_rp[win], c, strlen(c)) > config->displaylength[win][DISPLAY_DATE]) {
+                                    /* narrow column: only the date, cut off if necessary */
+                                    w -= scrdata_font_xsize;
+                                    if (w > config->displaylength[win][DISPLAY_DATE]) {
+                                        b = TextFit(&dir_rp[win], sptr, b, &te, NULL, 1,
+                                                    config->displaylength[win][DISPLAY_DATE], 0x7FFF);
+                                        w = b ? TextLength(&dir_rp[win], sptr, b) : 0;
+                                    }
+                                    for (; *sptr && b; b--) *sbuf++ = *sptr++;
+                                    PUTCODE(&sbuf, TEXT_MOVE, config->displaylength[win][DISPLAY_DATE] - w);
+                                }
+                                else {
+                                    for (; *sptr && b; b--) *sbuf++ = *sptr++;
+                                    sptr = c;
                                     w1 = config->displaylength[win][DISPLAY_DATE] - w;
                                     w = TextLength(&dir_rp[win], sptr, b = strlen(sptr));
                                     PUTCODE(&sbuf, TEXT_MOVE, w1 - w + scrdata_font_xsize);
@@ -1508,6 +1544,7 @@ void setsizedisplen(struct RastPort *rp)
 
     config->displaylength[0][DISPLAY_SIZE] = (config->listerdisplayflags[0] & SIZE_KMG) ? a : b;
     config->displaylength[1][DISPLAY_SIZE] = (config->listerdisplayflags[1] & SIZE_KMG) ? a : b;
+    col_fix_auto(); /* widths set with the mouse */
 
     D(bug("SizeL: %ld px\n", config->displaylength[0][DISPLAY_SIZE]));
     D(bug("SizeR: %ld px\n", config->displaylength[1][DISPLAY_SIZE]));

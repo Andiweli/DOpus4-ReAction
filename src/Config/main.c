@@ -69,6 +69,11 @@ void chkabort(void)
 
 int onworkbench = 0;
 
+/* Main screen: gadget numbers of the second column (the first one: CFG_GADGET..CFG_CANCEL) */
+#define MAINGAD_OPTIONS 11
+#define MAINGAD_KEYS    12
+#define MAINGAD_FCOL    13
+
 static int cfg_noask; /* the close gadget has already asked what to do with the changes */
 static struct ConfigUndo *g_undo;
 static char g_oldconfigname[256];
@@ -267,6 +272,21 @@ static void classic_loop()
                             if (dosystemconfig()) lchanged = 1;
                             if (cfg_goto != CFG_SWITCH) showconfigscreen(CFG_MAINMENU);
                             break;
+                        case MAINGAD_OPTIONS:
+                            curoperation = CFG_OPTIONS;
+                            if (dooptionsconfig()) lchanged = 1;
+                            if (cfg_goto != CFG_SWITCH) showconfigscreen(CFG_MAINMENU);
+                            break;
+                        case MAINGAD_KEYS:
+                            curoperation = CFG_KEYS;
+                            if (dokeysconfig()) lchanged = 1;
+                            if (cfg_goto != CFG_SWITCH) showconfigscreen(CFG_MAINMENU);
+                            break;
+                        case MAINGAD_FCOL:
+                            curoperation = CFG_FCOL;
+                            if (dofcolconfig()) lchanged = 1;
+                            if (cfg_goto != CFG_SWITCH) showconfigscreen(CFG_MAINMENU);
+                            break;
                         case CFG_SAVE:
                             dosave(0);
                             lchanged = 2;
@@ -414,10 +434,10 @@ char *argv[];
     read_strings();
     load_clips();
     readhelp();
-    { /* layout flag before the screen/menus are built */
+    { /* the layout: ENV variable DirectoryOpus_ConfigUI = classic | menu (default classic, the main screen of 4.16) */
         char uibuf[16];
         cfg_classic =
-            (GetVar("DirectoryOpus_ConfigUI", uibuf, sizeof(uibuf), GVF_GLOBAL_ONLY) > 0 && !stricmp(uibuf, "classic"));
+            !(GetVar("DirectoryOpus_ConfigUI", uibuf, sizeof(uibuf), GVF_GLOBAL_ONLY) > 0 && !stricmp(uibuf, "menu"));
         if (GetVar("DirectoryOpus_ConfigShift", uibuf, sizeof(uibuf), GVF_GLOBAL_ONLY) >
             0) { /* how far the pages move left: 0..100 */
             int v = atoi(uibuf);
@@ -435,12 +455,6 @@ char *argv[];
     giveconfig();
     g_undo = undo;
     strcpy(g_oldconfigname, oldconfigname);
-    cfg_classic = 0;
-    { /* the layout: ENV variable DirectoryOpus_ConfigUI = classic | menu (default menu) */
-        char uibuf[16];
-        if (GetVar("DirectoryOpus_ConfigUI", uibuf, sizeof(uibuf), GVF_GLOBAL_ONLY) > 0 && !stricmp(uibuf, "classic"))
-            cfg_classic = 1;
-    }
     FOREVER
     {
         if (cfg_classic)
@@ -836,8 +850,13 @@ int toggle, vert;
             }
             ++gnum;
         }
-        if (vert)
+        if (vert) {
             y += (h + 2);
+            if (gads == mainmenugads && a == 12) { /* main screen: the rest goes into a second column */
+                x += w + 16;
+                y = y_off + 4;
+            }
+        }
         else {
             x += (w + 16);
             if (x > (Window->Width - 10 - w)) {

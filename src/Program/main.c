@@ -902,6 +902,9 @@ tryfonts:
     scrdata_scr_height = scrdata_height;
     scrdata_gadget_height = scr_font[FONT_GADGETS]->tf_YSize + 2;
 
+    kb_init(); /* key bindings + options file (keys.c); lister.header is needed here */
+    colhead_height = kb_opt_lister_header ? scr_font[FONT_DIRS]->tf_YSize + 4 : 0; /* columns.c */
+
     /*
      * FOREVER is a macro from intuition/intuition.h: "for(;;)", an endless loop left with break. The loop
      * removes button rows until the lister area is big enough.
@@ -909,15 +912,19 @@ tryfonts:
     FOREVER
     {
         other_offset = (scrdata_diskname_ypos - scrdata_yoffset) + scrdata_diskname_height + scrdata_string_height +
-                       config->sliderheight + (scr_gadget_rows * scrdata_gadget_height) + scrdata_clock_height + 9;
+                       config->sliderheight + (scr_gadget_rows * scrdata_gadget_height) + scrdata_clock_height + 9 +
+                       colhead_height;
 
-        scrdata_dispwin_ypos = scrdata_diskname_ypos + scrdata_diskname_height;
+        colhead_ypos = scrdata_diskname_ypos + scrdata_diskname_height - 1;
+        scrdata_dispwin_ypos = scrdata_diskname_ypos + scrdata_diskname_height + colhead_height;
 
         scrdata_dispwin_height = scrdata_scr_height - other_offset; /*+scrdata_yoffset;*/
 
         if (((config->arrowsize[0] * 2) + 8 + scrdata_font_ysize) > scrdata_dispwin_height ||
             (other_offset > scrdata_scr_height - (config->sliderheight + 32))) {
-            if (scr_gadget_rows == 6)
+            if (colhead_height)
+                colhead_height = 0; /* a very low screen: rather no headings than fewer buttons */
+            else if (scr_gadget_rows == 6)
                 scr_gadget_rows = 3;
             else if (scr_gadget_rows > 0)
                 --scr_gadget_rows;
@@ -965,12 +972,12 @@ tryfonts:
 
     SetFont(&testrastport, scr_font[FONT_DIRS]);
     getprotdatelengths(&testrastport);
+    col_setup(); /* columns.c */
 
     string_extend.Font = scr_font[FONT_STRING];
     if (config->stringfgcol == config->stringbgcol) ++config->stringfgcol;
     if (config->stringselfgcol == config->stringselbgcol) ++config->stringselfgcol;
     init_path_edithook(); /* Esc in the path gadgets */
-    kb_init();            /* key bindings + options file (keys.c) */
     path_stringinfo[0].Extension = &string_extend;
     path_stringinfo[1].Extension = &string_extend;
 

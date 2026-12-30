@@ -55,7 +55,7 @@ the existing commercial status of Directory Opus 5.
 #include "config.h"
 
 char
-    *mainmenugads[14],
+    *mainmenugads[17],
     *optionsgads[14],
     *listviewgads[3],
     *listviewgads2[4],

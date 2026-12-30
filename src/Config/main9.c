@@ -398,7 +398,10 @@ void init_strings()
     mainmenugads[10] = cfg_string[STR_MENU_SAVE];
     mainmenugads[11] = cfg_string[STR_USE];
     mainmenugads[12] = cfg_string[STR_CANCEL];
-    mainmenugads[13] = NULL;
+    mainmenugads[13] = cfg_string[STR_OPTIONS_PAGE]; /* the pages added since 4.17, in a second column */
+    mainmenugads[14] = cfg_string[STR_KEYS_PAGE];
+    mainmenugads[15] = cfg_string[STR_FCOL_PAGE];
+    mainmenugads[16] = NULL;
 
     for (a = 0; a < 11; a++)
         optionsgads[a] = ""; /* Options page: only Okay / Cancel, at the bottom like the other pages */
