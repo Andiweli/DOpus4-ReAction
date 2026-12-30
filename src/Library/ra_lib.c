@@ -2,13 +2,8 @@
 
 #include "dopuslib.h"
 #include <dopus/filereq.h>
-#include <classes/requester.h>
 #include "../ra/ra.c"
-
-/* requester.class of AmigaOS 3.2. The ones before it do not know Return, Esc and the symbols. */
-#ifndef RA_REQVERSION
-#define RA_REQVERSION 47
-#endif
+#include "ra_symbols.h"
 
 #define RASR_STRING 100
 #define RASR_GLASS  101
@@ -89,53 +84,71 @@ static void ra_glass(struct RaGui *g, Object *string, int flags, int max)
     ra_busy(g, 0);
 }
 
-/*
- * A message with TEXT and one row of NUM buttons as the system shows it, with a symbol (requester.class). Returns the
- * number of the button from 0, or -1 if it cannot be done. The class returns 0 for the last button and also if it
- * could not open its window: so it is only used if the last button is the one that does nothing.
- */
-static int ra_message(struct RaGui *g, struct Window *window, struct DOpusSimpleRequest *simple, char *text, int num)
-{
-    struct orRequest msg;
-    struct TagItem tags[6];
-    Object *req;
-    char *gads;
-    int a, len = 0;
-    ULONG r;
+/* The symbol of a message: number in ra_symbol32[], and the pens it was drawn with */
+struct RaSymbol {
+    struct Image image;
+    long pen[4], got[4];
+};
 
-    if (simple->strbuf || (num > 1 && simple->rets[num - 1]) || strchr(text, '%') || strchr(text, 27)) return (-1);
-    for (a = 0; a < num; a++) {
-        if (!simple->gads[a][0] || simple->gads[a][0] == '\n' || strchr(simple->gads[a], '|')) return (-1); /* rows */
-        len += strlen(simple->gads[a]) + 1;
+/*
+ * Symbol NUM as an ordinary image in the depth of the screen (requester.class V47 has symbols too, but on a real Amiga
+ * it ended in alert 0100000F, a bad FreeMem()). Returns a label with it or NULL: then there is no symbol.
+ */
+static Object *ra_symbol(struct RaGui *g, struct RaSymbol *s, int num)
+{
+    static const UBYTE rgb[4][3] = { { 0x50, 0x80, 0xff }, { 0x50, 0x80, 0xff }, { 0xff, 0xdc, 0x00 }, { 0xdc, 0x00, 0x00 } };
+    struct ColorMap *cm = g->screen->ViewPort.ColorMap;
+    struct Library *aros;
+    ULONG *data, bits, col;
+    const ULONG *src;
+    int a, p, y, h, depth = g->dri->dri_Depth;
+
+    if (g->nummem == RA_MAXMEM) return (NULL);
+#ifndef RA_TESTSYMBOL /* AROS with the ClassAct classes */
+    if ((aros = OpenLibrary("aros.library", 0))) { /* its label.image hangs with an ordinary image */
+        CloseLibrary(aros);
+        return (NULL);
     }
-    if (!(g->base[RA_REQUESTER] = OpenLibrary("requester.class", RA_REQVERSION)) || !(gads = ra_alloc(g, len + 1)))
-        return (-1);
-    for (a = 0; a < num; a++) {
-        if (a) strcat(gads, "|");
-        strcat(gads, simple->gads[a]);
+#endif
+    if (depth > 8) depth = 8;
+    /* high pixels, as with 640 x 256: half the lines */
+    h = (g->dri->dri_Resolution.Y * 2 >= g->dri->dri_Resolution.X * 3) ? 16 : 32;
+    src = (h == 16) ? &ra_symbol16[num][0][0] : &ra_symbol32[num][0][0];
+    if (!(data = AllocVec(depth * h * 4, MEMF_CHIP | MEMF_CLEAR))) return (NULL);
+    g->mem[g->nummem++] = data;
+
+    s->pen[0] = g->dri->dri_Pens[BACKGROUNDPEN];
+    for (a = 1; a < 4; a++) {
+        col = (a == 1) ? 0 : (a == 2) ? (rgb[num][0] << 16) | (rgb[num][1] << 8) | rgb[num][2] : 0xffffff;
+#define RA_C32(n) ((((col) >> (n)) & 0xff) * 0x01010101)
+        s->got[a] = ObtainBestPen(cm, RA_C32(16), RA_C32(8), RA_C32(0), OBP_FailIfBad, FALSE, TAG_END);
+        s->pen[a] = (s->got[a] >= 0) ? s->got[a] : FindColor(cm, RA_C32(16), RA_C32(8), RA_C32(0), -1);
     }
-    tags[0].ti_Tag = REQ_Type;
-    tags[0].ti_Data = REQTYPE_INFO;
-    tags[1].ti_Tag = REQ_TitleText;
-    tags[1].ti_Data = (ULONG)(((simple->flags & SRF_BORDERS) && simple->title) ? simple->title : "Directory Opus");
-    tags[2].ti_Tag = REQ_BodyText;
-    tags[2].ti_Data = (ULONG)text;
-    tags[3].ti_Tag = REQ_GadgetText;
-    tags[3].ti_Data = (ULONG)gads;
-    tags[4].ti_Tag = REQ_Image;
-    tags[4].ti_Data = (simple->flags & SRF_ERROR) ? REQIMAGE_ERROR
-                      : (simple->flags & SRF_WARNING) ? REQIMAGE_WARNING
-                      : (num > 1) ? REQIMAGE_QUESTION : REQIMAGE_INFO;
-    tags[5].ti_Tag = TAG_END;
-    if (!(req = ra_newa(g, RA_REQUESTER, tags))) return (-1);
-    msg.MethodID = RM_OPENREQ;
-    msg.or_Attrs = tags;
-    msg.or_Window = window;
-    msg.or_Screen = g->screen;
-    ra_log("message", num, simple->flags);
-    r = ra_method(req, &msg);
-    ra_log("answer", r, 0);
-    return ((r >= 1 && r < num) ? r - 1 : num - 1);
+    for (p = 0; p < depth; p++) {
+        for (y = 0; y < h; y++) {
+            bits = 0;
+            if (s->pen[0] & (1 << p)) bits |= ~src[y] & ~src[h + y];
+            if (s->pen[1] & (1 << p)) bits |= src[y] & ~src[h + y];
+            if (s->pen[2] & (1 << p)) bits |= ~src[y] & src[h + y];
+            if (s->pen[3] & (1 << p)) bits |= src[y] & src[h + y];
+            *data++ = bits;
+        }
+    }
+    s->image.Width = 32;
+    s->image.Height = h;
+    s->image.Depth = depth;
+    s->image.ImageData = (UWORD *)g->mem[g->nummem - 1];
+    s->image.PlanePick = (1 << depth) - 1;
+    return (ra_new(g, RA_LABEL, LABEL_DrawInfo, (ULONG)g->dri, LABEL_Image, (ULONG)&s->image, TAG_END));
+}
+
+/* Give the pens back. */
+static void ra_freesymbol(struct Screen *screen, struct RaSymbol *s)
+{
+    int a;
+
+    for (a = 1; a < 4; a++)
+        if (s->got[a] >= 0) ReleasePen(screen->ViewPort.ColorMap, s->got[a]);
 }
 
 /*
@@ -147,7 +160,8 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
     struct RaGui *g;
     struct RastPort rp;
     struct Screen *screen;
-    Object *root = NULL, *rows, *row, *string = NULL, *glass = NULL;
+    Object *root = NULL, *rows, *row, *string = NULL, *glass = NULL, *icon = NULL;
+    struct RaSymbol symbol;
     char *buf, *texts[RASR_MAXGADS];
     int a, num, lines, code, ret = RA_FAILED, done = 0, id, rowgads;
     ULONG event;
@@ -157,6 +171,8 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
         if (simple->gads[a][0] && simple->gads[a][0] != '\n') ++num;
     if (!num || num > RASR_MAXGADS) return (RA_FAILED); /* no buttons: a message that closes on a mouse click */
 
+    memset(&symbol, 0, sizeof(symbol));
+    symbol.got[1] = symbol.got[2] = symbol.got[3] = -1;
     screen = window ? window->WScreen : IntuitionBase->FirstScreen;
 
     /* not on the stack: struct RaGui is large */
@@ -168,12 +184,6 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
     SetFont(&rp, g->dri->dri_Font);
     lines = ra_wrap(&rp, simple->text, buf, screen->Width * 3 / 4);
     if ((lines + 7) * g->dri->dri_Font->tf_YSize + 50 > screen->Height) goto end; /* classic one shows it in pages */
-
-    if ((a = ra_message(g, window, simple, buf, num)) >= 0) {
-        ret = simple->rets[a];
-        goto end;
-    }
-    g->failed = 0;
 
     /* Rows of buttons: "\n" starts a new row, "" is only a gap in the classic requester. */
     rows = NULL;
@@ -207,8 +217,11 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
         Object *text = ra_text(g, buf, !(simple->flags & SRF_NOCENTER));
         Object *field = root;
 
-        text = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_BevelStyle, BVS_GROUP,
-                      LAYOUT_SpaceOuter, TRUE, LAYOUT_AddImage, (ULONG)text, TAG_END);
+        if (!string)
+            icon = ra_symbol(g, &symbol, (simple->flags & SRF_ERROR) ? 3 : (simple->flags & SRF_WARNING) ? 2 : (num > 1) ? 1 : 0);
+        text = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ, LAYOUT_BevelStyle, BVS_GROUP,
+                      LAYOUT_SpaceOuter, TRUE, LAYOUT_VertAlignment, LALIGN_CENTER, icon ? LAYOUT_AddImage : TAG_IGNORE,
+                      (ULONG)icon, icon ? CHILD_WeightedWidth : TAG_IGNORE, 0, LAYOUT_AddImage, (ULONG)text, TAG_END);
         root = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_SpaceOuter, TRUE, LAYOUT_DeferLayout,
                       TRUE, LAYOUT_AddChild, (ULONG)text, string ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)field,
                       string ? CHILD_WeightedHeight : TAG_IGNORE, 0, LAYOUT_AddChild, (ULONG)rows, CHILD_WeightedHeight,
@@ -266,6 +279,7 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
     if (ret && simple->strbuf) ra_getstring(string, simple->strbuf, simple->strlen + 1);
 
 end:
+    ra_freesymbol(screen, &symbol);
     ra_end(g);
     FreeVec(g);
     return (ret);

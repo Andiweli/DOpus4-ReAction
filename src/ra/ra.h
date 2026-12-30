@@ -49,7 +49,6 @@ enum {
     RA_LISTBROWSER,
     RA_FUELGAUGE,
     RA_SLIDER,
-    RA_REQUESTER, /* only opened by ra_message() */
     RA_NUMCLASSES,
     RA_PAGE = RA_NUMCLASSES /* comes with layout.gadget */
 };
