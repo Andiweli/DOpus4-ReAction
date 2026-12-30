@@ -26,6 +26,8 @@ struct BtnPage {
     int bank, right;           /* number of the bank or menu; the buttons for the right mouse button are shown */
     struct newdopusfunction *first; /* the first one to copy or swap */
     struct CraColours fg, bg;
+    struct TextFont *font;     /* of the buttons: the one DOpus shows them in */
+    struct TextAttr attr;
 };
 
 /* ---------------------------------------------------------------- access */
@@ -95,17 +97,55 @@ static void item_clear(struct BtnPage *p, struct newdopusfunction *f)
 
 /* ---------------------------------------------------------------- display */
 
+/* Width of TEXT on a button of the grid. */
+static int name_width(struct BtnPage *p, char *text)
+{
+    struct RastPort trp;
+
+    if (!p->font) return (cra_width(p->g, text));
+    InitRastPort(&trp);
+    SetFont(&trp, p->font);
+    return (TextLength(&trp, text, strlen(text)));
+}
+
+/* The buttons get the font that DOpus uses for them. Without it they have the one of the screen. */
+static void openfont(struct BtnPage *p)
+{
+    p->attr.ta_Name = (STRPTR)config->fontbufs[FONT_GADGETS];
+    p->attr.ta_YSize = config->fontsizes[FONT_GADGETS];
+    if (p->attr.ta_Name[0] && p->attr.ta_YSize && DiskfontBase) p->font = OpenDiskFont(&p->attr);
+}
+
+/* Width of the widest name, so that the page is not wider than it has to be. */
+static int cellwidth(struct BtnPage *p)
+{
+    struct dopusgadgetbanks *b;
+    int a, w, max = name_width(p, "MMMMMM");
+
+    if (p->type == CFG_DRIVE) {
+        for (a = 0; a < USEDRIVECOUNT; a++)
+            if ((w = name_width(p, config->drive[a].name)) > max) max = w;
+    }
+    else {
+        for (b = firstbank; b; b = b->next)
+            for (a = 0; a < GADCOUNT; a++)
+                if (b->gadgets[a].name && (w = name_width(p, b->gadgets[a].name)) > max) max = w;
+    }
+    return (max + 14);
+}
+
 /* The name as it fits into its button. */
 static void cutname(struct BtnPage *p, int a, char *name, int mark)
 {
     char *t = p->text[a];
-    int n;
+    int n, w = p->cell;
 
+    if (p->g->win && ((struct Gadget *)p->gad[a])->Width > w) w = ((struct Gadget *)p->gad[a])->Width;
     t[0] = 0;
     if (mark) strcpy(t, "> ");
     LStrnCpy(t + strlen(t), name, NAMELEN - 4);
     t[NAMELEN - 1] = 0;
-    for (n = strlen(t); n && cra_width(p->g, t) > p->cell - 10; t[--n] = 0);
+    for (n = strlen(t); n && name_width(p, t) > w - 10; t[--n] = 0);
 }
 
 static void showitem(struct BtnPage *p, int a)
@@ -529,7 +569,7 @@ static Object *makegrid(struct BtnPage *p)
                 continue;
             }
             p->gad[a] = ra_new(g, RA_BUTTON, GA_ID, BP_GRID + a, GA_RelVerify, TRUE, GA_Underscore, 0, GA_Text,
-                               (ULONG)p->text[a], TAG_END);
+                               (ULONG)p->text[a], p->font ? GA_TextAttr : TAG_IGNORE, (ULONG)&p->attr, TAG_END);
             cra_tag(&line, LAYOUT_AddChild, (ULONG)p->gad[a]);
             cra_tag(&line, CHILD_MinWidth, p->cell);
         }
@@ -554,7 +594,8 @@ static int btnpage(int type)
     struct CraTags t;
     Object *top, *right = NULL, *rows = NULL, *row, *colours, *body;
     char *labels[7], *text[5], *rowtext[6];
-    int a, b, id, code, r = RA_FAILED;
+    struct TextFont *font;
+    int a, b, id, code, r = RA_FAILED, narrow;
 
     if (!(g = cra_begin(RAF(RA_CHOOSER) | RAF(RA_CHECKBOX)))) return (RA_FAILED);
     if (!(p = ra_alloc(g, sizeof(struct BtnPage)))) {
@@ -573,6 +614,11 @@ static int btnpage(int type)
     p->cell = (g->screen->Width - 50) / p->cols;
     a = 16 * g->dri->dri_Font->tf_XSize + 12;
     if (p->cell > a) p->cell = a;
+    if (type != CFG_MENU) {
+        openfont(p);
+        if (p->cell > (a = cellwidth(p))) p->cell = a;
+    }
+    narrow = (type != CFG_MENU && !g->compact); /* there is room for more lines, so that the window gets narrow */
     p->info = ra_infobox(g);
 
     if (type == CFG_GADGET) {
@@ -582,7 +628,9 @@ static int btnpage(int type)
         top = ra_new(g, RA_LAYOUT, HGROUP, ADD(ra_button(g, BP_PREV, cfg_string[STR_RA_PREV])), CHILD_WeightedWidth, 0,
                      ADD(p->banktext), CHILD_MinWidth, cra_width(g, "Bank 100 of 100") + 20,
                      ADD(ra_button(g, BP_NEXT, cfg_string[STR_RA_NEXT])), CHILD_WeightedWidth, 0,
-                     ADD(ra_buttonrow(g, BP_NEW, text, 2)), CHILD_WeightedWidth, 0, TAG_END);
+                     ADD(narrow ? (right = ra_check(g, BP_RIGHT, cfg_string[STR_RA_SHOWRIGHT], 0))
+                                : ra_buttonrow(g, BP_NEW, text, 2)),
+                     CHILD_WeightedWidth, 0, TAG_END);
     }
     else if (type == CFG_MENU) {
         t.n = 0;
@@ -608,14 +656,15 @@ static int btnpage(int type)
         }
         rowtext[a] = NULL;
         rows = ra_chooser(g, BP_ROWS, rowtext, b);
-        right = ra_check(g, BP_RIGHT, cfg_string[STR_RA_SHOWRIGHT], 0);
+        if (!right) right = ra_check(g, BP_RIGHT, cfg_string[STR_RA_SHOWRIGHT], 0);
     }
-    colours = ra_new(g, RA_LAYOUT, HGROUP, ADD(cra_colours(g, &p->fg, BP_FG, 1)), CHILD_Label,
+    colours = ra_new(g, RA_LAYOUT, LAYOUT_Orientation,
+                     (narrow && screen_depth > 3) ? LAYOUT_ORIENT_VERT : LAYOUT_ORIENT_HORIZ, ADD(cra_colours(g, &p->fg, BP_FG, 1)), CHILD_Label,
                      (ULONG)ra_label(g, cfg_string[STR_RA_TEXTCOLOUR]),
                      ADD(cra_colours(g, &p->bg, BP_BG, (type == CFG_MENU) ? 2 : 0)), CHILD_Label,
                      (ULONG)ra_label(g, cfg_string[STR_RA_BACKCOLOUR]), TAG_END);
     row = ra_new(g, RA_LAYOUT, HGROUP, ADD(p->mode), CHILD_WeightedWidth, 0, CHILD_Label,
-                 (ULONG)ra_label(g, cfg_string[STR_RA_CLICKMODE]), ADD(right ? right : p->info),
+                 (ULONG)ra_label(g, cfg_string[STR_RA_CLICKMODE]), ADD(narrow ? cra_filler(g) : (right ? right : p->info)),
                  rows ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)rows, rows ? CHILD_WeightedWidth : TAG_IGNORE, 0, TAG_END);
     t.n = 0;
     cra_tag(&t, LAYOUT_Orientation, LAYOUT_ORIENT_VERT);
@@ -624,7 +673,7 @@ static int btnpage(int type)
         cra_tag(&t, CHILD_WeightedHeight, 0);
     }
     cra_tag(&t, LAYOUT_AddChild, (ULONG)makegrid(p));
-    if (type == CFG_GADGET) {
+    if (type == CFG_GADGET || narrow) {
         cra_tag(&t, LAYOUT_AddChild, (ULONG)p->info);
         cra_tag(&t, CHILD_WeightedHeight, 0);
     }
@@ -641,7 +690,18 @@ static int btnpage(int type)
         body = ra_new(g, RA_LAYOUT, HGROUP, ADD(ra_buttonrow(g, BP_COPYBANK, text, 4)),
                       ADD(ra_button(g, BP_TITLE, cfg_string[STR_RA_RENAME])), CHILD_WeightedWidth, 0, TAG_END);
     else
-        body = ra_buttonrow(g, BP_COPYBANK, text, (type == CFG_DRIVE) ? 5 : 3);
+        body = ra_buttonrow(g, BP_COPYBANK, text, (type == CFG_DRIVE && !narrow) ? 5 : 3);
+    if (narrow) { /* the others in a line of their own */
+        cra_tag(&t, LAYOUT_AddChild, (ULONG)body);
+        cra_tag(&t, CHILD_WeightedHeight, 0);
+        if (type == CFG_DRIVE)
+            body = ra_buttonrow(g, BP_SORT, text + 3, 2);
+        else {
+            text[0] = cfg_string[STR_NEW_BANK];
+            text[1] = cfg_string[STR_INSERT_BANK];
+            body = ra_buttonrow(g, BP_NEW, text, 2);
+        }
+    }
     cra_tag(&t, LAYOUT_AddChild, (ULONG)body);
     cra_tag(&t, CHILD_WeightedHeight, 0);
 
@@ -729,7 +789,9 @@ static int btnpage(int type)
         }
         if (r && rows) config->gadgetrows = rowtrans[ra_get(rows, CHOOSER_Selected) % 5];
     }
+    font = p->font; /* P is gone after cra_end() */
     cra_end(g);
+    if (font) CloseFont(font);
     if (r != 1) doundo(undo, undotype);
     doundo(undo, 0);
     return (r);

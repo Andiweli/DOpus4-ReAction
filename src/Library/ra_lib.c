@@ -2,7 +2,13 @@
 
 #include "dopuslib.h"
 #include <dopus/filereq.h>
+#include <classes/requester.h>
 #include "../ra/ra.c"
+
+/* requester.class of AmigaOS 3.2. The ones before it do not know Return, Esc and the symbols. */
+#ifndef RA_REQVERSION
+#define RA_REQVERSION 47
+#endif
 
 #define RASR_STRING 100
 #define RASR_GLASS  101
@@ -84,6 +90,55 @@ static void ra_glass(struct RaGui *g, Object *string, int flags, int max)
 }
 
 /*
+ * A message with TEXT and one row of NUM buttons as the system shows it, with a symbol (requester.class). Returns the
+ * number of the button from 0, or -1 if it cannot be done. The class returns 0 for the last button and also if it
+ * could not open its window: so it is only used if the last button is the one that does nothing.
+ */
+static int ra_message(struct RaGui *g, struct Window *window, struct DOpusSimpleRequest *simple, char *text, int num)
+{
+    struct orRequest msg;
+    struct TagItem tags[6];
+    Object *req;
+    char *gads;
+    int a, len = 0;
+    ULONG r;
+
+    if (simple->strbuf || (num > 1 && simple->rets[num - 1]) || strchr(text, '%') || strchr(text, 27)) return (-1);
+    for (a = 0; a < num; a++) {
+        if (!simple->gads[a][0] || simple->gads[a][0] == '\n' || strchr(simple->gads[a], '|')) return (-1); /* rows */
+        len += strlen(simple->gads[a]) + 1;
+    }
+    if (!(g->base[RA_REQUESTER] = OpenLibrary("requester.class", RA_REQVERSION)) || !(gads = ra_alloc(g, len + 1)))
+        return (-1);
+    for (a = 0; a < num; a++) {
+        if (a) strcat(gads, "|");
+        strcat(gads, simple->gads[a]);
+    }
+    tags[0].ti_Tag = REQ_Type;
+    tags[0].ti_Data = REQTYPE_INFO;
+    tags[1].ti_Tag = REQ_TitleText;
+    tags[1].ti_Data = (ULONG)(((simple->flags & SRF_BORDERS) && simple->title) ? simple->title : "Directory Opus");
+    tags[2].ti_Tag = REQ_BodyText;
+    tags[2].ti_Data = (ULONG)text;
+    tags[3].ti_Tag = REQ_GadgetText;
+    tags[3].ti_Data = (ULONG)gads;
+    tags[4].ti_Tag = REQ_Image;
+    tags[4].ti_Data = (simple->flags & SRF_ERROR) ? REQIMAGE_ERROR
+                      : (simple->flags & SRF_WARNING) ? REQIMAGE_WARNING
+                      : (num > 1) ? REQIMAGE_QUESTION : REQIMAGE_INFO;
+    tags[5].ti_Tag = TAG_END;
+    if (!(req = ra_newa(g, RA_REQUESTER, tags))) return (-1);
+    msg.MethodID = RM_OPENREQ;
+    msg.or_Attrs = tags;
+    msg.or_Window = window;
+    msg.or_Screen = g->screen;
+    ra_log("message", num, simple->flags);
+    r = ra_method(req, &msg);
+    ra_log("answer", r, 0);
+    return ((r >= 1 && r < num) ? r - 1 : num - 1);
+}
+
+/*
  * ReAction version of DoDoSimpleRequest(): same structure, same result. Returns RA_FAILED if the classic
  * requester must be used.
  */
@@ -113,6 +168,12 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
     SetFont(&rp, g->dri->dri_Font);
     lines = ra_wrap(&rp, simple->text, buf, screen->Width * 3 / 4);
     if ((lines + 7) * g->dri->dri_Font->tf_YSize + 50 > screen->Height) goto end; /* classic one shows it in pages */
+
+    if ((a = ra_message(g, window, simple, buf, num)) >= 0) {
+        ret = simple->rets[a];
+        goto end;
+    }
+    g->failed = 0;
 
     /* Rows of buttons: "\n" starts a new row, "" is only a gap in the classic requester. */
     rows = NULL;
@@ -146,8 +207,10 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
         Object *text = ra_text(g, buf, !(simple->flags & SRF_NOCENTER));
         Object *field = root;
 
+        text = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_BevelStyle, BVS_GROUP,
+                      LAYOUT_SpaceOuter, TRUE, LAYOUT_AddImage, (ULONG)text, TAG_END);
         root = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_SpaceOuter, TRUE, LAYOUT_DeferLayout,
-                      TRUE, LAYOUT_AddImage, (ULONG)text, string ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)field,
+                      TRUE, LAYOUT_AddChild, (ULONG)text, string ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)field,
                       string ? CHILD_WeightedHeight : TAG_IGNORE, 0, LAYOUT_AddChild, (ULONG)rows, CHILD_WeightedHeight,
                       0, TAG_END);
     }

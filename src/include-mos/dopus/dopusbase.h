@@ -232,6 +232,9 @@ struct DOpusSimpleRequest {
 #define SRF_NOCENTER  (1<<SRB_NOCENTER)
 #define SRF_RECESSHI  (1<<SRB_RECESSHI)
 #define SRF_EXTEND    (1<<SRB_EXTEND)
+/* The symbol of a ReAction message; without it: "i" with one button, "?" with several */
+#define SRF_WARNING   (1 << 9)
+#define SRF_ERROR     (1 << 10)
 
 #define SYSFILE_COMMAND    0
 #define SYSFILE_DATA       1

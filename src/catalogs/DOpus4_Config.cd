@@ -123,10 +123,10 @@ STR_GADGET_DELETED (//)
 Button deleted.
 ;
 STR_SELECT_GADGET_TO_COPY (//)
-Select the button position to copy the original button to.
+Now click the place for the copy.
 ;
 STR_SELECT_GADGET_TO_SWAP (//)
-Select the button to swap with the first button.
+Now click the button to swap it with.
 ;
 STR_SELECT_A_GADGET_TO_COPY (//)
 Select a button to copy.
@@ -294,10 +294,10 @@ STR_DRIVE_GADGET_DELETED (//)
 Drive button deleted.
 ;
 STR_SELECT_DRIVE_TO_COPY_TO (//)
-Select the drive position to copy the original drive button to.
+Now click the place for the drive's copy.
 ;
 STR_SELECT_DRIVE_TO_SWAP_WITH_FIRST (//)
-Select the drive button to swap with the first button.
+Now click the drive to swap it with.
 ;
 STR_SELECT_DRIVE_BANK_TO_COPY_TO (//)
 Select a drive button in the bank to copy the original bank to.

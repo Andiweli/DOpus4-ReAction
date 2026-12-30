@@ -483,3 +483,13 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
 - Catalogs are read from Catalogs/<language> next to DirectoryOpus, also by dopus.library and by a module that was started
   alone. Only version 4 is accepted: two texts of the 4.16 catalogs have %-formats that do not fit any more.
 - German help file from 4.16, four functions added. The icons are those of 4.16, with the tool types of 4.22.
+
+## ReAction edition, step 4c
+
+- Settings, Buttons and Drives: the buttons have the font that DirectoryOpus uses for them (Screen > Fonts > Buttons), and
+  the page is only as wide as the longest name needs. On screens of 320 lines and more the other gadgets have more lines, so the window
+  gets narrower. Files: Config/rabuttons.c, racfg.c.
+- Function editor with 16 colours was wider than a screen of 640 pixels (Config/rafunc.c).
+- Messages use requester.class V47 (AmigaOS 3.2) and have a symbol: information, question, warning (delete, replace, not empty disk) or
+  error (Try again). New flags SRF_WARNING and SRF_ERROR. With older classes, or if text is to be typed in, the window of
+  step 1 is used, now with a frame around the text. File: Library/ra_lib.c.

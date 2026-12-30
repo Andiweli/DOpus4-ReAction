@@ -26,7 +26,7 @@ static const char *const ra_classname[RA_NUMCLASSES] = {
     "window.class",           "gadgets/layout.gadget",      "gadgets/button.gadget",
     "images/label.image",     "gadgets/string.gadget",      "gadgets/checkbox.gadget",
     "gadgets/chooser.gadget", "gadgets/listbrowser.gadget", "gadgets/fuelgauge.gadget",
-    "gadgets/slider.gadget"
+    "gadgets/slider.gadget",  "requester.class"
 };
 
 #ifdef RA_DEBUG

@@ -123,19 +123,19 @@ Knopf-Definition gelöscht.
 ;#DEF Button deleted.
 ;
 STR_SELECT_GADGET_TO_COPY
-Wähle den Zielknopf für die Kopie aus!
-;#DEF Select the button position to copy the original button to.
+Jetzt das Ziel der Kopie anklicken.
+;#DEF Now click the place for the copy.
 ;
 STR_SELECT_GADGET_TO_SWAP
-Wähle den zweiten Knopf für die Vertauschung!
-;#DEF Select the button to swap with the first button.
+Jetzt den zweiten Knopf anklicken.
+;#DEF Now click the button to swap it with.
 ;
 STR_SELECT_A_GADGET_TO_COPY
-Wähle einen Knopf der kopiert werden soll!
+Den Knopf zum Kopieren anklicken.
 ;#DEF Select a button to copy.
 ;
 STR_SELECT_FIRST_GADGET_TO_SWAP
-Wähle den ersten Knopf für die Vertauschung!
+Den ersten Knopf zum Tauschen anklicken.
 ;#DEF Select the first button to swap.
 ;
 STR_GADGET_EDIT_SCREEN
@@ -179,7 +179,7 @@ Die Knopfbank wurde gelöscht.
 ;#DEF Button bank deleted.
 ;
 STR_SELECT_GADGET_TO_DELETE
-Bitte einen Knopf angeben, der gelöscht werden soll.
+Den Knopf zum Löschen anklicken.
 ;#DEF Select a button to delete.
 ;
 STR_GADGET_BANK_NUMBER
@@ -319,7 +319,7 @@ Neue Laufwerksbänke wurden geladen.
 ;#DEF New drive banks loaded.
 ;
 STR_DEFAULT_DRIVE_BANKS_RESET
-Laufwerksbänke wurden auf Standardwerte gesetzt.
+Laufwerke auf Standard gesetzt.
 ;#DEF Default drive banks reset.
 ;
 STR_DRIVE_GADGET_DELETED
@@ -327,12 +327,12 @@ Der Laufwerksknopf wurde gelöscht.
 ;#DEF Drive button deleted.
 ;
 STR_SELECT_DRIVE_TO_COPY_TO
-Bitte Ziel für die Kopie des Knopfes anwählen!
-;#DEF Select the drive position to copy the original drive button to.
+Jetzt das Ziel der Kopie anklicken.
+;#DEF Now click the place for the drive's copy.
 ;
 STR_SELECT_DRIVE_TO_SWAP_WITH_FIRST
-Wähle den zweiten Knopf für die Vertauschung!
-;#DEF Select the drive button to swap with the first button.
+Jetzt das zweite Laufwerk anklicken.
+;#DEF Now click the drive to swap it with.
 ;
 STR_SELECT_DRIVE_BANK_TO_COPY_TO
 Bitte Ziel für die Kopie der Bank angeben.
@@ -351,7 +351,7 @@ _Pfad
 ;#DEF _Path
 ;
 STR_SYSTEM_DEVICES_LISTED
-Liste der Systemlaufwerke wurde eingelesen.
+Laufwerke des Systems eingelesen.
 ;#DEF System devices listed.
 ;
 STR_SELECT_DRIVE_BANK_TO_COPY
@@ -371,15 +371,15 @@ Wähle eine Bank, die sortiert werden soll.
 ;#DEF Select a drive button in the bank to sort.
 ;
 STR_SELECT_DRIVE_GADGET_TO_COPY
-Wähle einen Knopf der kopiert werden soll!
+Das Laufwerk zum Kopieren anklicken.
 ;#DEF Select a drive button to copy.
 ;
 STR_SELECT_DRIVE_GADGET_TO_SWAP
-Wähle den ersten Knopf für die Vertauschung!
+Das erste Laufwerk zum Tauschen anklicken.
 ;#DEF Select the first drive button to swap.
 ;
 STR_SELECT_DRIVE_GADGET_TO_DELETE
-Wähle einen Knopf der gelöscht werden soll!
+Das Laufwerk zum Löschen anklicken.
 ;#DEF Select a drive button to delete.
 ;
 STR_NEW_FILETYPES_MERGED
@@ -2823,7 +2823,7 @@ Titel...
 ;#DEF Title...
 ;
 STR_RA_CLICKCOLOUR
-Knöpfe anklicken, die diese Farben bekommen.
+Knöpfe anklicken, die diese Farben haben sollen.
 ;#DEF Click the buttons that shall get these colours.
 ;
 STR_RA_VALUE

@@ -276,6 +276,7 @@ int gadtxt;
     req.strbuf = NULL;
     req.flags = SRF_RECESSHI;
     if (reqbase->rb_flags & RBF_BORDERS) req.flags |= SRF_BORDERS;
+    if (gadtxt == STR_PROCEED) req.flags |= SRF_WARNING; /* the disk is not empty */
     req.font = reqbase->rb_font;
     req.title = "DOpus_Disk";
     return (DoSimpleRequest(reqbase->rb_window, &req));

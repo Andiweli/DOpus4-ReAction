@@ -508,7 +508,7 @@ Object *cra_colours(struct RaGui *g, struct CraColours *c, int id, int sel)
         c->gad[a] = ra_new(g, RA_BUTTON, GA_ID, id + a, GA_RelVerify, TRUE, GA_Text, (ULONG)((a == sel) ? "X" : " "),
                            BUTTON_BackgroundPen, cra_pen(a), BUTTON_TextPen, cra_pen(cra_contrast(a)), TAG_END);
         cra_tag(&t, LAYOUT_AddChild, (ULONG)c->gad[a]);
-        cra_tag(&t, CHILD_MinWidth, cra_width(g, "X") + 10);
+        cra_tag(&t, CHILD_MinWidth, cra_width(g, "X") + ((c->num > 8) ? 5 : 10));
     }
     cra_tag(&t, LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ);
     cra_tag(&t, LAYOUT_EvenSize, TRUE);

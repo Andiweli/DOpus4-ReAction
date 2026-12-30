@@ -211,6 +211,12 @@ int simplerequest(char *txt, ...)
 
     request.strbuf = NULL;
     request.flags = 0;
+    /* the symbol: something will be lost, or an operation failed */
+    if (gads[0] == globstring[STR_DELETE] || gads[0] == globstring[STR_REMOVE] || gads[0] == globstring[STR_REPLACE] ||
+        gads[0] == globstring[STR_UNPROTECT] || gads[0] == globstring[STR_CLOSE])
+        request.flags = SRF_WARNING;
+    else if (cancelgad && gads[0] == globstring[STR_TRY_AGAIN])
+        request.flags = SRF_ERROR;
     return (dorequest(&request, txt, gads, rets, NULL));
 }
 

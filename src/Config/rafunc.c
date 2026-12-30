@@ -334,6 +334,7 @@ int ra_editfunction(struct dopusfunction *func, int type, APTR data)
     struct fileclass fclass;
     Object *root, *row, *buttons;
     char *text[5], *title, *types[7];
+    int tall = 0;
     int a, id, code, r = 0, event = 0, done = 0;
 
     if (!(g = cra_begin(RAF(RA_STRING) | RAF(RA_CHOOSER) | RAF(RA_LISTBROWSER)))) return (0);
@@ -405,21 +406,33 @@ int ra_editfunction(struct dopusfunction *func, int type, APTR data)
         fe_keytext(f);
         f->key = ra_button(g, FE_KEY, f->keytext);
         ra_set(g, f->key, GA_Underscore, 0, TAG_END);
+        if (!hotkey)
+            f->preview = ra_new(g, RA_BUTTON, GA_ID, FE_SAMPLE, GA_ReadOnly, TRUE, GA_Underscore, 0, GA_Text,
+                                (ULONG)((screen_depth > 3) ? "MMMMM" : "MMMMMMMMMMMM"), TAG_END);
+        /* 16 colours: a line for each and one for the sample, or on a low screen the sample next to the name */
+        tall = (screen_depth > 3 && !g->compact);
+        a = (screen_depth > 3 && g->compact && f->preview);
         row = ra_new(g, RA_LAYOUT, HGROUP, ADD(f->name), CHILD_Label, (ULONG)ra_label(g, cfg_string[STR_EDIT_NAME]),
                      ADD(f->key), CHILD_Label,
-                     (ULONG)ra_label(g, cfg_string[hotkey ? STR_HOTKEY_USCORE : STR_SHORTCUT_KEY]), TAG_END);
+                     (ULONG)ra_label(g, cfg_string[hotkey ? STR_HOTKEY_USCORE : STR_SHORTCUT_KEY]),
+                     a ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)f->preview, a ? CHILD_WeightedWidth : TAG_IGNORE, 0,
+                     TAG_END);
         cra_tag(&t, LAYOUT_AddChild, (ULONG)row);
         cra_tag(&t, CHILD_WeightedHeight, 0);
         if (!hotkey) {
-            f->preview = ra_new(g, RA_BUTTON, GA_ID, FE_SAMPLE, GA_ReadOnly, TRUE, GA_Underscore, 0, GA_Text,
-                                (ULONG)"MMMMMMMMMMMM", TAG_END);
-            row = ra_new(g, RA_LAYOUT, HGROUP, ADD(cra_colours(g, &f->fg, FE_FG, f->func.fpen)), CHILD_Label,
+            a = (screen_depth > 3);
+            row = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, tall ? LAYOUT_ORIENT_VERT : LAYOUT_ORIENT_HORIZ,
+                         ADD(cra_colours(g, &f->fg, FE_FG, f->func.fpen)), CHILD_Label,
                          (ULONG)ra_label(g, cfg_string[STR_RA_TEXTCOLOUR]),
                          ADD(cra_colours(g, &f->bg, FE_BG, f->func.bpen)), CHILD_Label,
-                         (ULONG)ra_label(g, cfg_string[STR_RA_BACKCOLOUR]), ADD(f->preview), CHILD_WeightedWidth, 0,
-                         TAG_END);
+                         (ULONG)ra_label(g, cfg_string[STR_RA_BACKCOLOUR]), a ? TAG_IGNORE : LAYOUT_AddChild,
+                         (ULONG)f->preview, a ? TAG_IGNORE : CHILD_WeightedWidth, 0, TAG_END);
             cra_tag(&t, LAYOUT_AddChild, (ULONG)row);
             cra_tag(&t, CHILD_WeightedHeight, 0);
+            if (tall) {
+                cra_tag(&t, LAYOUT_AddChild, (ULONG)f->preview);
+                cra_tag(&t, CHILD_WeightedHeight, 0);
+            }
         }
     }
 
