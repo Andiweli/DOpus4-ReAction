@@ -369,7 +369,7 @@ char *source, *dest;
     else {
         if (function >= DRIVE1 && function <= DRIVE6) {
             a = (function - DRIVE1) + data_drive_offset;
-            if (config->drive[a].name[0] && config->drive[a].function) {
+            if (isvaliddrive(a)) {
                 strcpy(str_pathbuffer[data_active_window], config->drive[a].function);
                 startgetdir(data_active_window, SGDFLAGS_CANMOVEEMPTY | SGDFLAGS_CANCHECKBUFS);
             }

@@ -63,10 +63,8 @@ void fixdrivegadgets()
             Move(main_rp, scrdata_gadget_offset + ((scrdata_drive_width - l) / 2), (i * scrdata_gadget_height) + ty);
             Text(main_rp, config->drive[b].name, len);
         }
-        drive_gadgets[i].Flags = (config->drive[b].name && config->drive[b].name[0] && config->drive[b].function &&
-                                  config->drive[b].function[0])
-                                     ? ((drive_unsel_border) ? GFLG_GADGHIMAGE : GFLG_GADGHCOMP)
-                                     : GFLG_GADGHNONE;
+        drive_gadgets[i].Flags = isvaliddrive(b) ? ((drive_unsel_border) ? GFLG_GADGHIMAGE : GFLG_GADGHCOMP)
+                                                 : GFLG_GADGHNONE;
     }
     SetFont(main_rp, scr_font[FONT_GENERAL]);
 }
@@ -87,7 +85,9 @@ void nextdrives()
             if (data_drive_offset >= USEDRIVECOUNT || data_drive_offset < 0) data_drive_offset = 0;
             a = data_drive_offset + scr_gadget_rows;
             for (b = data_drive_offset; b < a; b++)
-                if (config->drive[b].name[0] && config->drive[b].function && config->drive[b].function[0]) break;
+                if (config->drive[b].name[0] &&
+                    ((config->drive[b].function && config->drive[b].function[0]) || config->drive[b].which & FLAG_HEADING))
+                    break;
             if (b < a || data_drive_offset == old) break;
         }
         if (config->generalscreenflags & SCR_GENERAL_GADSLIDERS) {
@@ -253,7 +253,7 @@ int addgads, bankoffset;
                     main_gadgets[num].Activation &= ~GACT_BOOLEXTEND;
                     main_gadgets[num].SpecialInfo = NULL;
                     if (config->generalscreenflags & SCR_GENERAL_INDICATERMB && !bankoffset &&
-                        isvalidgad(&dopus_curgadbank->gadgets[a + (GADCOUNT / 2)])) {
+                        isvalidrmb(a + (GADCOUNT / 2))) {
                         drawgadgetcorner(main_rp, x1, y1);
                         fix_gadget_highlight(&dopus_curgadbank->gadgets[a], &main_gadgets[num], 1);
                     }
@@ -281,7 +281,7 @@ int addgads, bankoffset;
 
                 if (dopus_curgadbank) {
                     if (config->generalscreenflags & SCR_GENERAL_INDICATERMB && !bankoffset &&
-                        isvalidgad(&dopus_curgadbank->gadgets[b + (GADCOUNT / 2)])) {
+                        isvalidrmb(b + (GADCOUNT / 2))) {
                         fix_gadget_highlight(&dopus_curgadbank->gadgets[b], &main_gadgets[num], 1);
                     }
                     else
@@ -294,11 +294,9 @@ int addgads, bankoffset;
         AddGList(Window, main_gadgets, -1, num, NULL);
         if (scrdata_drive_width) {
             for (y = 0; y < scr_gadget_rows; y++) {
-                drive_gadgets[y].Flags =
-                    (config->drive[y + data_drive_offset].name[0] && config->drive[y + data_drive_offset].function &&
-                     config->drive[y + data_drive_offset].function[0])
-                        ? ((drive_unsel_border) ? GFLG_GADGHIMAGE : GFLG_GADGHCOMP)
-                        : GFLG_GADGHNONE;
+                drive_gadgets[y].Flags = isvaliddrive(y + data_drive_offset)
+                                             ? ((drive_unsel_border) ? GFLG_GADGHIMAGE : GFLG_GADGHCOMP)
+                                             : GFLG_GADGHNONE;
                 drive_gadgets[y].LeftEdge = scrdata_gadget_offset;
                 drive_gadgets[y].Width = scrdata_drive_width;
                 drive_gadgets[y].TopEdge = (y * scrdata_gadget_height) + scrdata_gadget_ypos - 1;

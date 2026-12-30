@@ -409,42 +409,36 @@ int dooptionsconfig()
     }
 }
 
-/* The page as a ReAction window. */
-int ra_options()
+/* The page as a part of the ReAction window "System": load the settings and make the gadgets, IDs from ID. */
+Object *opts_page(struct RaGui *g, struct CraTable *tab, int id)
 {
-    struct RaGui *g;
-    struct CraTable tab;
-    struct ConfigUndo *undo = makeundo(UNDO_MAIN);
-    char *strings[1] = { timeout_buf }, ebuf[80];
-    int id, code, a, r = RA_FAILED;
+    static char *strings[1] = { timeout_buf };
 
-    opts_load();
-    if ((g = cra_begin(RAF(RA_STRING) | RAF(RA_CHECKBOX) | RAF(RA_CHOOSER)))) {
-        Object *body = cra_table(g, &tab, opt_gadgets, 100, opt_state.bits, opt_state.lf, strings);
+    opts_load(); /* sets opt_orig too */
+    return (cra_table(g, tab, opt_gadgets, id, opt_state.bits, opt_state.lf, strings));
+}
 
-        cra_help(cfg_string[STR_OPTIONS_SCREEN], NULL);
-        if (cra_open(g, cfg_string[STR_OPTIONS_SCREEN], cra_root(g, body, 0))) {
-            for (r = -1; r < 0;) {
-                switch (cra_event(g, &id, &code)) {
-                    case EV_CANCEL: r = 0; break;
-                    case EV_OKAY:
-                        cra_tableread(&tab, NULL, NULL);
-                        opt_state.bits = cra_readflags(&tab, 0, opt_state.bits);
-                        opt_state.lf = cra_readflags(&tab, 1, opt_state.lf);
-                        a = atoi(timeout_buf);
-                        opt_state.find_timeout = (a < 200) ? 200 : (a > 10000) ? 10000 : a;
-                        apply_lister_flags();
-                        r = 1;
-                        if (!opts_save()) {
-                            lsprintf(ebuf, cfg_string[STR_SAVE_FAILED], IoErr());
-                            if (request(ebuf)) r = -1; /* try again */
-                        }
-                        break;
-                }
-            }
-        }
-        cra_end(g);
-    }
-    doundo(undo, 0);
-    return (r);
+/* Take the settings from the gadgets and write them. Returns 0 if that failed and the user wants to try again. */
+int opts_take(struct CraTable *tab)
+{
+    char ebuf[80];
+    int a;
+
+    cra_tableread(tab, NULL, NULL);
+    opt_state.bits = cra_readflags(tab, 0, opt_state.bits);
+    opt_state.lf = cra_readflags(tab, 1, opt_state.lf);
+    a = atoi(timeout_buf);
+    opt_state.find_timeout = (a < 200) ? 200 : (a > 10000) ? 10000 : a;
+    apply_lister_flags();
+    if (opt_state.bits == opt_orig.bits && opt_state.lf == opt_orig.lf && opt_state.find_timeout == opt_orig.find_timeout)
+        return (1); /* leave the file alone */
+    if (opts_save()) return (1);
+    lsprintf(ebuf, cfg_string[STR_SAVE_FAILED], IoErr());
+    return (!request(ebuf));
+}
+
+/* Cancel. */
+void opts_undo()
+{
+    opt_state = opt_orig;
 }

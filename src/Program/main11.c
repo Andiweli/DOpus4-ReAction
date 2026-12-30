@@ -710,7 +710,7 @@ int louise, buttons, banknum;
                             for (c = 0; c < buttonrows; c++) {
                                 a = 42 + ((data_gadgetrow_offset + c) * 7);
                                 for (d = 0; d < 7; d++, a++) {
-                                    if (isvalidgad(&dopus_curgadbank->gadgets[a])) {
+                                    if (isvalidrmb(a)) {
                                         y1 = (c * scrdata_gadget_height) + scrdata_gadget_ypos - 1;
                                         x1 = scrdata_gadget_xpos + (d * scrdata_gadget_width);
                                         if (x >= x1 && x < x1 + scrdata_gadget_width && y >= y1 &&

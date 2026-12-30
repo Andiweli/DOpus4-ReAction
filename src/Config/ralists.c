@@ -460,13 +460,17 @@ int ra_filetypes(void)
     struct Lines l;
     struct ConfigUndo *undo;
     struct dopusfiletype *t, *t2;
-    Object *list, *info;
-    char *text[6];
+    Object *list, *info, *pages[2], *page, *pagelist, *root;
+    char *text[6], *names[3];
+    static int current;
     int id, code, sel, a, changed = 0, r = RA_FAILED;
 
-    if (!(g = cra_begin(RAF(RA_LISTBROWSER)))) return (RA_FAILED);
-    undo = makeundo(UNDO_FILETYPE);
-    cra_help(cfg_string[STR_MAINMENU_FILETYPES], NULL);
+    if (!(g = cra_begin(RAF(RA_LISTBROWSER) | RAF(RA_STRING)))) return (RA_FAILED);
+    undo = makeundo(UNDO_FILETYPE | UNDO_MAIN);
+    names[0] = cra_plain(g, cfg_string[STR_MAINMENU_FILETYPES]);
+    names[1] = cra_plain(g, cfg_string[STR_FCOL_PAGE]);
+    names[2] = NULL;
+    cra_help(cfg_string[STR_MAINMENU_FILETYPES], current ? names[1] : NULL);
     firstclass = NULL;
     readfileclasses();
     typelines(&l);
@@ -478,13 +482,24 @@ int ra_filetypes(void)
     text[4] = cfg_string[STR_OPERATION_DELETE];
     text[5] = cfg_string[STR_RA_CLASSES];
     info = ra_infobox(g);
-    if (cra_open(g, cra_nodots(cfg_string[STR_FILETYPEACTIONLIST_TITLE]),
-                 listwindow(g, list, ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE,
-                                            ADD(ra_button(g, LP_EDIT, text[0])), ADD(ra_button(g, LP_NEW, text[1])),
-                                            ADD(ra_button(g, LP_UP, text[2])), ADD(ra_button(g, LP_DOWN, text[3])),
-                                            ADD(ra_button(g, LP_DELETE, text[4])),
-                                            ADD(ra_button(g, LP_CLASSES, text[5])), TAG_END),
-                            NULL, info, CRAF_LOAD, 110))) {
+    pages[0] = ra_new(
+        g, RA_LAYOUT, VGROUP, ADD(list), CHILD_MinHeight, g->compact ? 60 : 110, CHILD_MinWidth,
+        (g->screen->Width > 700) ? 460 : 340,
+        ADD(ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(ra_button(g, LP_EDIT, text[0])),
+                   ADD(ra_button(g, LP_NEW, text[1])), ADD(ra_button(g, LP_DELETE, text[4])), TAG_END)),
+        CHILD_WeightedHeight, 0,
+        ADD(ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(ra_button(g, LP_UP, text[2])),
+                   ADD(ra_button(g, LP_DOWN, text[3])), ADD(ra_button(g, LP_CLASSES, text[5])), TAG_END)),
+        CHILD_WeightedHeight, 0,
+        ADD(ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE,
+                   ADD(ra_button(g, ID_DEFAULT, cfg_string[STR_MENU_DEFAULT])),
+                   ADD(ra_button(g, ID_LOAD, cfg_string[STR_MENU_OPEN])), TAG_END)),
+        CHILD_WeightedHeight, 0, ADD(info), CHILD_WeightedHeight, 0, TAG_END);
+    pages[1] = fcol_page(g);
+    g->freeheight = 1;
+    root = cra_root(g, cra_subpages(g, names, pages, 2, current, &pagelist, &page), 0);
+    if (cra_open(g, cra_nodots(cfg_string[STR_MAINMENU_FILETYPES]), root)) {
+        fcol_opened(page);
         cra_info(g, info, cfg_string[STR_RA_CLICKITEM]);
         r = -1;
         while (r < 0) {
@@ -495,8 +510,17 @@ int ra_filetypes(void)
                     if (a == EV_OKAY && !id) break;
                     if (changed && !request(cfg_string[STR_EXIT_WITHOUT_SAVING_CLASSES])) break;
                     r = (a == EV_OKAY);
+                    if (r) fcol_okay();
                     break;
                 case EV_GADGET:
+                    if (id == ID_LISTGAD) {
+                        a = (LONG)ra_get(pagelist, LISTBROWSER_Selected);
+                        if (a < 0 || a > 1 || a == current) break;
+                        ra_setpage(g, root, page, current = a);
+                        cra_help(cfg_string[STR_MAINMENU_FILETYPES], a ? names[1] : NULL);
+                        break;
+                    }
+                    if (fcol_event(id)) break;
                     sel = selected(list, &l);
                     t = typeptr(sel);
                     if (id == LP_LIST) {
@@ -555,7 +579,8 @@ int ra_filetypes(void)
     }
     cra_end(g);
     lines_free(&l);
-    if (r != 1) doundo(undo, UNDO_FILETYPE);
+    fcol_closed(r == 1);
+    if (r != 1) doundo(undo, UNDO_FILETYPE | UNDO_MAIN);
     doundo(undo, 0);
     freefileclasses();
     return (r);

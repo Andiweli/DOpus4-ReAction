@@ -212,7 +212,24 @@ int x, y;
 int isvalidgad(gad)
 struct newdopusfunction *gad;
 {
-    return ((gad->name && gad->name[0] && gad->function && gad->function[0]));
+    return ((gad->name && gad->name[0] && gad->function && gad->function[0] && !(gad->which & FLAG_HEADING)));
+}
+
+/* The same for the function of the right mouse button, number GAD of the current bank: a heading has none either. */
+int isvalidrmb(gad)
+int gad;
+{
+    return (isvalidgad(&dopus_curgadbank->gadgets[gad]) &&
+            !(dopus_curgadbank->gadgets[gad - GADCOUNT / 2].which & FLAG_HEADING));
+}
+
+/* Does drive button DRIVE go to a directory? Not without a path (it would be the one of DOpus), and not a heading. */
+int isvaliddrive(drive)
+int drive;
+{
+    struct dopusfunction *d = &config->drive[drive];
+
+    return (d->name[0] && d->function && d->function[0] && !(d->which & FLAG_HEADING));
 }
 
 /*

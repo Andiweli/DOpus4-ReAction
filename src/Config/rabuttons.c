@@ -201,18 +201,18 @@ static void showmode(struct BtnPage *p)
 
 /* ---------------------------------------------------------------- one drive */
 
-enum { DE_NAME = ID_USER, DE_PATH, DE_REQ, DE_KEY, DE_FG = 40, DE_BG = 60 };
+enum { DE_NAME = ID_USER, DE_PATH, DE_REQ, DE_KEY, DE_HEADING, DE_FG = 40, DE_BG = 60 };
 
 static int editdrive(struct dopusfunction *d)
 {
     struct RaGui *g;
     struct CraColours fg, bg;
-    Object *name, *path, *key, *body;
+    Object *name, *path, *key, *body, *heading;
     USHORT code = d->key, qual = d->qual;
     char keytext[80], buf[260];
     int a, id, c, r = 0, done = 0, nokey;
 
-    if (!(g = cra_begin(RAF(RA_STRING)))) return (0);
+    if (!(g = cra_begin(RAF(RA_STRING) | RAF(RA_CHECKBOX)))) return (0);
     makehelpname(cfg_string[STR_EDIT]);
     name = ra_string(g, DE_NAME, d->name, 16, 24);
     path = ra_string(g, DE_PATH, d->function ? d->function : "", 256, 32);
@@ -229,6 +229,8 @@ static int editdrive(struct dopusfunction *d)
                   CHILD_Label, (ULONG)ra_label(g, cfg_string[STR_RA_TEXTCOLOUR]),
                   ADD(cra_colours(g, &bg, DE_BG, d->bpen)), CHILD_Label,
                   (ULONG)ra_label(g, cfg_string[STR_RA_BACKCOLOUR]), TAG_END);
+    heading = ra_check(g, DE_HEADING, cfg_string[STR_RA_HEADING], d->which & FLAG_HEADING);
+    body = ra_new(g, RA_LAYOUT, VGROUP, ADD(body), ADD(heading), CHILD_WeightedHeight, 0, TAG_END);
     if (cra_open(g, cfg_string[STR_DRIVE_SCREEN], cra_root(g, body, CRAF_FIX))) {
         while (!done) {
             id = 0;
@@ -262,6 +264,8 @@ static int editdrive(struct dopusfunction *d)
             d->qual = qual;
             d->fpen = fg.sel;
             d->bpen = bg.sel;
+            d->which &= ~FLAG_HEADING;
+            if (ra_get(heading, GA_Selected)) d->which |= FLAG_HEADING;
         }
     }
     cra_end(g);
@@ -307,7 +311,7 @@ static void click(struct BtnPage *p, int a)
             if (p->type == CFG_DRIVE)
                 editdrive((struct dopusfunction *)f);
             else
-                ra_editfunction((struct dopusfunction *)f, p->type, NULL);
+                ra_editfunction((struct dopusfunction *)f, p->type, (p->type == CFG_GADGET && p->right) ? p : NULL);
             break;
         case MODE_COPY:
         case MODE_SWAP:

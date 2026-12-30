@@ -560,6 +560,7 @@ struct dopusfunction *drive;
     drive->name[0] = 0;
     freestring(drive->function);
     drive->function = NULL;
+    drive->which &= ~FLAG_HEADING;
     drive->key = 0xff;
     drive->qual = 0;
     if (paint_state) {

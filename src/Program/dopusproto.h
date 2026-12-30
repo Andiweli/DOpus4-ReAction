@@ -302,6 +302,8 @@ void endnotifies(void);
 int dormbgadget(int, int, struct newdopusfunction *, struct newdopusfunction *);
 int gadgetfrompos(int, int);
 int isvalidgad(struct newdopusfunction *);
+int isvalidrmb(int);
+int isvaliddrive(int);
 int getpal(void);
 void quickfixmenus(void);
 int getdummypath(char *, int);

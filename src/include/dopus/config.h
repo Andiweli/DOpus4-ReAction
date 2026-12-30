@@ -126,6 +126,7 @@ the existing commercial status of Directory Opus 5.
 #define FLAG_SCANDEST 8192
 #define FLAG_SHELLUP  16384
 #define FLAG_DOPUSUP  32768
+#define FLAG_HEADING  65536 /* buttons and drives: only a heading, no function */
 
 #define MENUCOUNT    100
 #define GADCOUNT     84

@@ -72,7 +72,7 @@ int ra_funcrequester(int type, char *buf, char *title)
 enum {
     FE_NAME = ID_USER, FE_KEY, FE_LIST, FE_FLAGS, FE_TYPE, FE_TEXT, FE_REQ, FE_ARG, FE_NEW, FE_DUP, FE_UP, FE_DOWN,
     FE_DELETE, FE_STACK, FE_PRI, FE_DELAY, FE_CUT, FE_COPY, FE_PASTE, FE_ERASE, FE_CLEARCLIPS, FE_EVENTS, FE_ACTION,
-    FE_CLASS, FE_SAMPLE, FE_FG = 100, FE_BG = 120
+    FE_CLASS, FE_SAMPLE, FE_HEADING, FE_FG = 100, FE_BG = 120
 };
 
 struct FuncEd {
@@ -87,6 +87,7 @@ struct FuncEd {
     char keytext[80], sample[80];
     struct CraColours fg, bg;
     Object *name, *key, *preview, *list, *flags, *typegad, *text, *req, *arg, *stack, *pri, *delay, *events, *action;
+    Object *heading; /* the check box of a button, or NULL */
 };
 
 static void fe_lines(struct FuncEd *f)
@@ -248,6 +249,7 @@ static void fe_saveevent(struct FuncEd *f, struct dopusfiletype *ftype, int even
     freefunction(&f->func);
     f->func.function = compilefunclist(f->funclist, f->functype, NULL);
     f->func.which = getselflags(f->flagsel);
+    if (f->heading && ra_get(f->heading, GA_Selected)) f->func.which |= FLAG_HEADING;
     f->func.stack = atoi(edit_stackbuf);
     if (f->func.stack < 4000) f->func.stack = 4000;
     if (atoi(edit_prioritybuf) < -127)
@@ -324,6 +326,7 @@ static Object *numgad(struct RaGui *g, int id, char *text, int size)
     return (ra_string(g, id, text, size, size));
 }
 
+/* CFG_GADGET with DATA != NULL: the function of the right mouse button, it cannot make the button a heading. */
 int ra_editfunction(struct dopusfunction *func, int type, APTR data)
 {
     struct dopusfiletype *ftype = (type == CFG_FILETYPE) ? data : NULL, *keep = NULL;
@@ -337,7 +340,7 @@ int ra_editfunction(struct dopusfunction *func, int type, APTR data)
     int tall = 0;
     int a, id, code, r = 0, event = 0, done = 0;
 
-    if (!(g = cra_begin(RAF(RA_STRING) | RAF(RA_CHOOSER) | RAF(RA_LISTBROWSER)))) return (0);
+    if (!(g = cra_begin(RAF(RA_STRING) | RAF(RA_CHECKBOX) | RAF(RA_CHOOSER) | RAF(RA_LISTBROWSER)))) return (0);
     if (!(f = ra_alloc(g, sizeof(struct FuncEd))) || (ftype && !(keep = ra_alloc(g, sizeof(struct dopusfiletype))))) {
         cra_end(g);
         return (0);
@@ -429,8 +432,15 @@ int ra_editfunction(struct dopusfunction *func, int type, APTR data)
                          (ULONG)f->preview, a ? TAG_IGNORE : CHILD_WeightedWidth, 0, TAG_END);
             cra_tag(&t, LAYOUT_AddChild, (ULONG)row);
             cra_tag(&t, CHILD_WeightedHeight, 0);
-            if (tall) {
-                cra_tag(&t, LAYOUT_AddChild, (ULONG)f->preview);
+            if (type == CFG_GADGET && !data)
+                f->heading = ra_check(g, FE_HEADING, cfg_string[STR_RA_HEADING], func->which & FLAG_HEADING);
+            if (tall && f->heading) {
+                cra_tag(&t, LAYOUT_AddChild,
+                        (ULONG)ra_new(g, RA_LAYOUT, HGROUP, ADD(f->preview), ADD(f->heading), CHILD_WeightedWidth, 0, TAG_END));
+                cra_tag(&t, CHILD_WeightedHeight, 0);
+            }
+            else if (tall || f->heading) {
+                cra_tag(&t, LAYOUT_AddChild, (ULONG)(tall ? f->preview : f->heading));
                 cra_tag(&t, CHILD_WeightedHeight, 0);
             }
         }

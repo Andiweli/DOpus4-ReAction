@@ -322,7 +322,8 @@ int ra_operation(void)
 
 /* ---------------------------------------------------------------- System */
 
-#define SYSP_NUM  9
+#define SYSP_NUM  10
+#define SYS_OPTS  9   /* the page of DirectoryOpus.opts, see options.c */
 #define SYSP_BASE 100 /* IDs of the tables: SYSP_BASE + 40 * page */
 enum { SY_SETKEY = 800, SY_MMB, SY_ICONLIST, SY_ICONSTR, SY_ICONREQ, SY_TOOLSTR, SY_TOOLREQ, SY_MODULE };
 
@@ -421,6 +422,11 @@ static void hotkey_text(char *buf, int code, int qual)
     if ((USHORT)code != (USHORT)~0) RawkeyToStr(code, qual, buf, NULL, 80);
 }
 
+static char *sysp_name(int page)
+{
+    return ((page == SYS_OPTS) ? cra_nodots(cfg_string[STR_OPTIONS_PAGE]) : systemgads[page]);
+}
+
 int ra_system(void)
 {
     static int current;
@@ -444,7 +450,7 @@ int ra_system(void)
         r = RA_FAILED;
         again = 0;
         if (!(g = cra_begin(CLASSES))) break;
-        for (a = 0; a < SYSP_NUM; a++) names[a] = systemgads[a];
+        for (a = 0; a < SYSP_NUM; a++) names[a] = sysp_name(a);
         names[a] = NULL;
         lsprintf(pri, "%ld", (long)config->priority);
         lsprintf(bufs, "%ld", (long)config->bufcount);
@@ -463,6 +469,7 @@ int ra_system(void)
         TAB(SYS_SHOWPATTERN, (UBYTE)config->hiddenbit, 0, spat);
         TAB(SYS_STARTUP, 0, 0, sstart);
         TAB(SYS_VIEWPLAY, (UBYTE)config->viewbits, 0, sview);
+        pages[SYS_OPTS] = opts_page(g, &tab[SYS_OPTS], SYSP_BASE + 40 * SYS_OPTS);
 #undef TAB
         hotcode = config->hotkeycode;
         hotqual = config->hotkeyqual;
@@ -500,7 +507,7 @@ int ra_system(void)
 
         body = cra_subpages(g, names, pages, SYSP_NUM, current, &list, &page);
         root = cra_root(g, body, CRAF_LOAD);
-        cra_help(cfg_string[STR_MAINMENU_SYSTEM], systemgads[current]);
+        cra_help(cfg_string[STR_MAINMENU_SYSTEM], sysp_name(current));
         if (cra_open(g, cfg_string[STR_SYSTEM_SCREEN], root)) {
             for (r = -1; r < 0 && !again;) {
                 switch (cra_event(g, &id, &code)) {
@@ -537,7 +544,7 @@ int ra_system(void)
                         cra_busy(1);
                         readhelp();
                         cra_busy(0);
-                        r = 1;
+                        if (opts_take(&tab[SYS_OPTS])) r = 1;
                         break;
                     case EV_CANCEL: r = 0; break;
                     case EV_GADGET:
@@ -546,7 +553,7 @@ int ra_system(void)
                                 a = (LONG)ra_get(list, LISTBROWSER_Selected);
                                 if (a < 0 || a >= SYSP_NUM || a == current) break;
                                 ra_setpage(g, root, page, current = a);
-                                cra_help(cfg_string[STR_MAINMENU_SYSTEM], systemgads[a]);
+                                cra_help(cfg_string[STR_MAINMENU_SYSTEM], sysp_name(a));
                                 break;
                             case ID_DEFAULT:
                             case ID_LOAD: again = doload(CFG_SYSTEM, id == ID_LOAD); break;
@@ -588,7 +595,7 @@ int ra_system(void)
                             case SY_TOOLREQ: cra_browse(g, page, icon.tool, NULL, 0, 80); break;
                             default:
                                 a = (id - SYSP_BASE) / 40;
-                                if (id >= SYSP_BASE && a < SYSP_NUM && systemgadgets[a] && a != SYS_MODULES)
+                                if (id >= SYSP_BASE && a < SYS_OPTS && systemgadgets[a] && a != SYS_MODULES)
                                     cra_tablereq(g, &tab[a], id, page);
                                 break;
                         }
@@ -598,5 +605,6 @@ int ra_system(void)
         }
         cra_end(g);
     } while (again);
+    if (r != 1) opts_undo();
     return (page_done(undo, UNDO_MAIN | UNDO_FILETYPE, r));
 }

@@ -659,11 +659,11 @@ int dofcolconfig()
     }
 }
 
-enum { FP_LIST = ID_USER, FP_NEW, FP_REMOVE, FP_UP, FP_DOWN, FP_GROUPS, FP_PAT, FP_COL, FP_PEN };
+enum { FP_LIST = ID_USER + 40, FP_NEW, FP_REMOVE, FP_UP, FP_DOWN, FP_GROUPS, FP_PAT, FP_COL, FP_PEN };
 
 struct FcolPage {
     struct RaGui *g;
-    Object *list, *pat, *col, *sample, *info;
+    Object *page, *list, *pat, *col, *sample;
     struct CraColours pens;
     int sel;
 };
@@ -682,8 +682,8 @@ int sel, list;
         fcol_fill();
         ra_listset(p->g, p->list, fcol_ptrs, sel);
     }
-    ra_set(p->g, p->pat, STRINGA_TextVal, (ULONG)(r ? r->pat : ""), GA_Disabled, !r, TAG_END);
-    ra_set(p->g, p->col, STRINGA_TextVal, (ULONG)(r ? r->col : ""), GA_Disabled, !r, TAG_END);
+    ra_setinpage(p->g, p->page, p->pat, STRINGA_TextVal, (ULONG)(r ? r->pat : ""), GA_Disabled, !r, TAG_END);
+    ra_setinpage(p->g, p->page, p->col, STRINGA_TextVal, (ULONG)(r ? r->col : ""), GA_Disabled, !r, TAG_END);
     fcol_freepen();
     if (r && valid_colour(r->col, &rgb)) {
         if (rgb >= 0)
@@ -692,8 +692,8 @@ int sel, list;
             pen = cra_pen(colour = atoi(r->col));
         if (pen < 0) pen = screen_pens[config->filesfg].pen; /* could not be read: as in the lists */
     }
-    cra_setcolour(p->g, &p->pens, colour, NULL);
-    ra_set(p->g, p->sample, GA_Text, (ULONG)(r ? r->pat : ""), BUTTON_TextPen, pen, TAG_END);
+    cra_setcolour(p->g, &p->pens, colour, p->page);
+    ra_setinpage(p->g, p->page, p->sample, GA_Text, (ULONG)(r ? r->pat : ""), BUTTON_TextPen, pen, TAG_END);
 }
 
 /* Take over what was typed into the gadgets. Returns 1 if the line has changed. */
@@ -780,85 +780,91 @@ int id;
     fp_show(p, sel, 1);
 }
 
-/* The page as a ReAction window. */
-int ra_fcol()
-{
-    static struct FcolPage page;
-    struct FcolPage *p = &page;
-    struct RaGui *g;
-    struct ConfigUndo *undo;
-    Object *body, *row, *help;
-    char *text[5], ebuf[80];
-    int id, code, r = RA_FAILED;
+static struct FcolPage fcolpage;
 
-    if (!(g = cra_begin(RAF(RA_LISTBROWSER) | RAF(RA_STRING)))) return (RA_FAILED);
-    undo = makeundo(UNDO_MAIN);
-    cra_help(cfg_string[STR_FCOL_SCREEN], NULL);
+/* The page as a part of the ReAction window "File types": read the rules and make the gadgets. */
+Object *fcol_page(struct RaGui *g)
+{
+    struct FcolPage *p = &fcolpage;
+    Object *row, *move, *help;
+    char *text[2];
+
     fcol_load();
     memcpy(fcol_orig, fcol_rules, sizeof(fcol_rules));
     fcol_orig_n = fcol_n;
     fcol_fill();
 
     p->g = g;
+    p->page = NULL;
     p->sel = -1;
     p->list = ra_listcolumns(g, FP_LIST, fcol_ptrs, -1, 60);
     p->pat = ra_string(g, FP_PAT, "", 32, 14);
     p->col = ra_string(g, FP_COL, "", 10, 8);
     p->sample = ra_new(g, RA_BUTTON, GA_ReadOnly, TRUE, BUTTON_BevelStyle, BVS_FIELD, GA_Underscore, 0, GA_Text,
                        (ULONG)"", BUTTON_BackgroundPen, screen_pens[config->filesbg].pen, TAG_END);
+    move = ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE,
+                  ADD(ra_button(g, FP_UP, cfg_string[STR_FCOL_UP])), ADD(ra_button(g, FP_DOWN, cfg_string[STR_RA_DOWN])),
+                  ADD(ra_button(g, FP_GROUPS, cfg_string[STR_FCOL_GROUPS])), TAG_END);
     text[0] = cfg_string[STR_FCOL_NEW];
     text[1] = cfg_string[STR_FCOL_REMOVE];
-    text[2] = cfg_string[STR_FCOL_UP];
-    text[3] = cfg_string[STR_RA_DOWN];
-    text[4] = cfg_string[STR_FCOL_GROUPS];
     row = ra_new(g, RA_LAYOUT, HGROUP, ADD(p->pat), CHILD_Label,
                  (ULONG)ra_label(g, cra_plain(g, cfg_string[STR_FCOL_PATTERN])), ADD(p->col), CHILD_Label,
                  (ULONG)ra_label(g, cra_plain(g, cfg_string[STR_FCOL_COLOUR])), CHILD_WeightedWidth, 50,
-                 ADD(p->sample), CHILD_MinWidth, 100, TAG_END);
+                 ADD(p->sample), CHILD_MinWidth, g->screen->Width > 700 ? 100 : 60, TAG_END);
     help = g->compact ? NULL : ra_textlines(g, cfg_string[STR_FCOL_ENTERCOL], LALIGN_TOP);
-    g->freeheight = 1;
-    body = ra_new(g, RA_LAYOUT, VGROUP, ADD(p->list), CHILD_MinHeight, 100, CHILD_MinWidth,
-                  (g->screen->Width > 700) ? 520 : g->screen->Width - 80, ADD(ra_buttonrow(g, FP_NEW, text, 5)),
-                  CHILD_WeightedHeight, 0, ADD(row), CHILD_WeightedHeight, 0, ADD(ra_new(g, RA_LAYOUT, HGROUP, ADD(cra_colours(g, &p->pens, FP_PEN, -1)), CHILD_Label,
-                             (ULONG)ra_label(g, cfg_string[STR_RA_COLOUR]), TAG_END)), CHILD_WeightedHeight, 0,
-                  help ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)help, help ? CHILD_WeightedHeight : TAG_IGNORE, 0,
-                  TAG_END);
-    if (cra_open(g, cfg_string[STR_FCOL_SCREEN], cra_root(g, body, 0))) {
-        fp_show(p, -1, 0);
-        for (r = -1; r < 0;) {
-            id = 0;
-            switch (cra_event(g, &id, &code)) {
-                case EV_CANCEL: r = 0; break;
-                case EV_OKAY:
-                    if (!id) break;
-                    fp_take(p);
-                    r = 1;
-                    break;
-                case EV_GADGET:
-                    code = fp_take(p);
-                    if (id == FP_LIST) {
-                        id = (LONG)ra_get(p->list, LISTBROWSER_Selected);
-                        fp_show(p, (id >= 0 && id < fcol_n) ? id : -1, code);
-                    }
-                    else {
-                        if (code || id == FP_PAT || id == FP_COL) fp_show(p, p->sel, code);
-                        fp_event(p, id);
-                    }
-                    break;
-            }
-        }
-        if (r && !fcol_save()) {
-            lsprintf(ebuf, cfg_string[STR_SAVE_FAILED], IoErr());
-            request(ebuf);
-        }
+    return (ra_new(g, RA_LAYOUT, VGROUP, ADD(p->list), CHILD_MinHeight, g->compact ? 60 : 100,
+                   ADD(ra_buttonrow(g, FP_NEW, text, 2)), CHILD_WeightedHeight, 0, ADD(move),
+                   CHILD_WeightedHeight, 0, ADD(row), CHILD_WeightedHeight, 0,
+                   ADD(ra_new(g, RA_LAYOUT, HGROUP, ADD(cra_colours(g, &p->pens, FP_PEN, -1)), CHILD_Label,
+                              (ULONG)ra_label(g, cfg_string[STR_RA_COLOUR]), TAG_END)),
+                   CHILD_WeightedHeight, 0, help ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)help,
+                   help ? CHILD_WeightedHeight : TAG_IGNORE, 0, TAG_END));
+}
+
+/* The window is open, PAGE is the page gadget. */
+void fcol_opened(Object *page)
+{
+    fcolpage.page = page;
+    fp_show(&fcolpage, -1, 0);
+}
+
+/* A gadget of the window was used. Returns 1 if it is one of this page. */
+int fcol_event(int id)
+{
+    struct FcolPage *p = &fcolpage;
+    int changed;
+
+    if (id < FP_LIST || id >= FP_PEN + 16) return (0);
+    changed = fp_take(p);
+    if (id == FP_LIST) {
+        id = (LONG)ra_get(p->list, LISTBROWSER_Selected);
+        fp_show(p, (id >= 0 && id < fcol_n) ? id : -1, changed);
     }
-    cra_end(g);
+    else {
+        if (changed || id == FP_PAT || id == FP_COL) fp_show(p, p->sel, changed);
+        fp_event(p, id);
+    }
+    return (1);
+}
+
+/* Okay: take what was typed and write the rules, if they are not the old ones. */
+void fcol_okay()
+{
+    char ebuf[80];
+
+    fp_take(&fcolpage);
+    if (fcol_n == fcol_orig_n && !memcmp(fcol_rules, fcol_orig, sizeof(fcol_rules))) return;
+    if (!fcol_save()) {
+        lsprintf(ebuf, cfg_string[STR_SAVE_FAILED], IoErr());
+        request(ebuf);
+    }
+}
+
+/* The window is closed; OKAY = 0: take the old rules again. */
+void fcol_closed(int okay)
+{
     fcol_freepen();
-    if (r != 1) {
-        memcpy(fcol_rules, fcol_orig, sizeof(fcol_rules));
-        fcol_n = fcol_orig_n;
-        doundo(undo, UNDO_MAIN);
-    }
-    doundo(undo, 0);
-    return (r);
+    if (okay) return;
+    memcpy(fcol_rules, fcol_orig, sizeof(fcol_rules));
+    fcol_n = fcol_orig_n;
 }

@@ -604,7 +604,7 @@ int check_key_press(func, code, qual)
 struct dopusfunction *func;
 USHORT code, qual;
 {
-    if (!func->function || !func->function[0] || (func->key == 0xff && func->qual == 0) ||
+    if (!func->function || !func->function[0] || func->which & FLAG_HEADING || (func->key == 0xff && func->qual == 0) ||
         //        func->key==0 ||
         func->qual != qual)
         return (0);

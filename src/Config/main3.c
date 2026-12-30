@@ -1249,7 +1249,7 @@ int curtype;
     }
     freefunction(func);
     func->function = compilefunclist(funclist, functype, NULL);
-    func->which = getselflags(flagsel);
+    func->which = getselflags(flagsel) | (func->which & FLAG_HEADING);
     func->stack = atoi(edit_stackbuf);
     if (func->stack < 4000) func->stack = 4000;
     func->pri = atoi(edit_prioritybuf);
