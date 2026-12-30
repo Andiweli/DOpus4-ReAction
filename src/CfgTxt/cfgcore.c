@@ -787,6 +787,7 @@ static int set_field(UBYTE *base, const struct FDesc *tab, const char *key)
     }
     else
         strcpy(name, key);
+    if (!strcmp(name, "pad4")) strcpy(name, "listgrid"); /* its name in the files of older versions */
     for (f = tab; f->name; f++)
         if (!strcmp(f->name, name)) break;
     if (!f->name || f->kind == K_PTR || f->kind == K_STRUCT) return 0;

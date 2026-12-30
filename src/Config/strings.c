@@ -779,6 +779,16 @@ struct DefaultString default_strings[] = {
     { STR_RA_PAGES, "Program settings" },
     { STR_RA_FILES, "Configuration" },
     { STR_RA_ERASEALL, "Erase all" },
+    { STR_OPERATION_LISTGRID, "List grid" },
+    { STR_RA_GRIDSTYLE, "Lines" },
+    { STR_RA_GRIDNONE, "None" },
+    { STR_RA_GRIDDOTS, "Dotted" },
+    { STR_RA_GRIDDASHES, "Dashed" },
+    { STR_RA_GRIDLINES, "Thin lines" },
+    { STR_RA_GRIDCOLS, "Between the columns" },
+    { STR_RA_GRIDROWS, "Between the files" },
+    { STR_RA_GRIDTITLE, "Grid of the file lists" },
+    { STR_RA_HEADING, "Heading" },
 
     { STR_STRING_COUNT, NULL }
 };

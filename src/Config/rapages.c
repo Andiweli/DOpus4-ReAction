@@ -20,7 +20,7 @@ static int page_done(struct ConfigUndo *undo, int types, int r)
 /* The list format page: which columns the lists have, and how each list is sorted. */
 enum {
     LF_AVAIL = 800, LF_SHOWN, LF_REMOVE, LF_UP, LF_DOWN, LF_RESET, LF_CLEAR,
-    LF_LENGTH, LF_WINDOW = LF_LENGTH + 5
+    LF_LENGTH, LF_WINDOW = LF_LENGTH + 5, LG_STYLE, LG_COLS, LG_ROWS
 };
 
 struct ListFormat {
@@ -179,6 +179,41 @@ static void lf_read(struct ListFormat *f)
     }
 }
 
+/* The grid of the file lists: how the lines look, and where they are. */
+struct ListGrid {
+    Object *style, *cols, *rows;
+};
+
+static Object *lg_make(struct RaGui *g, struct ListGrid *l)
+{
+    char *labels[5];
+    int a;
+
+    for (a = 0; a < 4; a++) labels[a] = cfg_string[STR_RA_GRIDNONE + a];
+    labels[4] = NULL;
+    l->style = ra_chooser(g, LG_STYLE, labels, config->listgrid & LISTGRID_STYLE);
+    l->cols = ra_check(g, LG_COLS, cfg_string[STR_RA_GRIDCOLS], !(config->listgrid & LISTGRID_NOCOLS));
+    l->rows = ra_check(g, LG_ROWS, cfg_string[STR_RA_GRIDROWS], !(config->listgrid & LISTGRID_NOROWS));
+    if (g->failed) return (NULL);
+    if (!(config->listgrid & LISTGRID_STYLE)) {
+        ra_set(g, l->cols, GA_Disabled, TRUE, TAG_END);
+        ra_set(g, l->rows, GA_Disabled, TRUE, TAG_END);
+    }
+    return (ra_new(g, RA_LAYOUT, VGROUP,
+                   ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, LAYOUT_Label, (ULONG)cfg_string[STR_RA_GRIDTITLE],
+                              ADD(ra_new(g, RA_LAYOUT, VGROUP, ADD(l->style), CHILD_Label,
+                                         (ULONG)ra_label(g, cfg_string[STR_RA_GRIDSTYLE]), TAG_END)),
+                              ADD(l->cols), ADD(l->rows), TAG_END)),
+                   CHILD_WeightedHeight, 0, ADD(cra_filler(g)), TAG_END));
+}
+
+static void lg_read(struct ListGrid *l)
+{
+    config->listgrid = ra_get(l->style, CHOOSER_Selected) & LISTGRID_STYLE;
+    if (!ra_get(l->cols, GA_Selected)) config->listgrid |= LISTGRID_NOCOLS;
+    if (!ra_get(l->rows, GA_Selected)) config->listgrid |= LISTGRID_NOROWS;
+}
+
 /* The flag words of an operation page. */
 static char *op_flags(int page, int second)
 {
@@ -194,33 +229,43 @@ static char *op_flags(int page, int second)
     return (NULL);
 }
 
-#define OP_NUM  8
+#define OP_NUM  9
+#define OP_GRID 8   /* only here, not in the classic windows */
 #define OP_BASE 100 /* IDs of the tables: OP_BASE + 40 * page */
 
 int ra_operation(void)
 {
+    static const char order[OP_NUM] = { OP_COPY, OP_DATEFORMAT, OP_DELETE, OP_ERRORCHECK, OP_GENERAL, OP_ICONS, OP_FORMAT,
+                                        OP_GRID, OP_UPDATE }; /* of the lines in the list */
     static int current;
     struct RaGui *g;
     struct CraTable tab[OP_NUM];
     struct ListFormat format;
+    struct ListGrid grid;
     struct ConfigUndo *undo = makeundo(UNDO_MAIN);
     Object *pages[OP_NUM], *list, *page, *body, *root, *prot = NULL, *arc = NULL;
     char *names[OP_NUM + 1], *f1, *f2;
-    int a, id, code, r, again, arcoff = 0;
+    int a, b, id, code, r, again, arcoff = 0;
 
     do {
         r = RA_FAILED;
         again = 0;
         if (!(g = cra_begin(CLASSES))) break;
-        for (a = 0; a < OP_NUM; a++) {
-            names[a] = operationgads[a];
+        for (b = 0; b < OP_NUM; b++) {
+            a = order[b];
+            if (a == OP_GRID) {
+                names[b] = cfg_string[STR_OPERATION_LISTGRID];
+                pages[b] = lg_make(g, &grid);
+                continue;
+            }
+            names[b] = operationgads[a];
             if (a == OP_FORMAT) {
-                pages[a] = lf_make(g, &format);
+                pages[b] = lf_make(g, &format);
                 continue;
             }
             f1 = op_flags(a, 0);
             f2 = op_flags(a, 1);
-            pages[a] = cra_table(g, &tab[a], operationgadgets[a], OP_BASE + 40 * a, (UBYTE)*f1, f2 ? (UBYTE)*f2 : 0, NULL);
+            pages[b] = cra_table(g, &tab[a], operationgadgets[a], OP_BASE + 40 * a, (UBYTE)*f1, f2 ? (UBYTE)*f2 : 0, NULL);
         }
         names[OP_NUM] = NULL;
         if (!g->failed) { /* "archive bit" belongs to "protection bits" */
@@ -234,14 +279,15 @@ int ra_operation(void)
         }
         body = cra_subpages(g, names, pages, OP_NUM, current, &list, &page);
         root = cra_root(g, body, CRAF_LOAD);
-        cra_help(cfg_string[STR_MAINMENU_OPERATION], operationgads[current]);
+        cra_help(cfg_string[STR_MAINMENU_OPERATION], names[current]);
         if (cra_open(g, cfg_string[STR_OPERATION_SCREEN], root)) {
             for (r = -1; r < 0 && !again;) {
                 switch (cra_event(g, &id, &code)) {
                     case EV_OKAY:
                         for (a = 0; a < OP_NUM; a++)
-                            if (a != OP_FORMAT) cra_tableread(&tab[a], op_flags(a, 0), op_flags(a, 1));
+                            if (a != OP_FORMAT && a != OP_GRID) cra_tableread(&tab[a], op_flags(a, 0), op_flags(a, 1));
                         lf_read(&format);
+                        lg_read(&grid);
                         r = 1;
                         break;
                     case EV_CANCEL: r = 0; break;
@@ -250,10 +296,15 @@ int ra_operation(void)
                             a = (LONG)ra_get(list, LISTBROWSER_Selected);
                             if (a < 0 || a >= OP_NUM || a == current) break;
                             ra_setpage(g, root, page, current = a);
-                            cra_help(cfg_string[STR_MAINMENU_OPERATION], operationgads[a]);
+                            cra_help(cfg_string[STR_MAINMENU_OPERATION], names[a]);
                         }
                         else if (id == ID_DEFAULT || id == ID_LOAD)
                             again = doload(CFG_OPERATION, id == ID_LOAD);
+                        else if (id == LG_STYLE) {
+                            a = !ra_get(grid.style, CHOOSER_Selected);
+                            ra_setinpage(g, page, grid.cols, GA_Disabled, a, TAG_END);
+                            ra_setinpage(g, page, grid.rows, GA_Disabled, a, TAG_END);
+                        }
                         else if (id >= LF_AVAIL && id < LF_LENGTH)
                             lf_event(g, &format, id);
                         else if (id >= OP_BASE && id < OP_BASE + 40 && prot && arc) {

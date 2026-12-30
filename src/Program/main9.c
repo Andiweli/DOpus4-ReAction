@@ -167,6 +167,35 @@ struct ColorMap *cm;
     }
 }
 
+/*
+ * The colour of the grid in the file lists (columns.c): between their background and their text, near the background. If
+ * the screen has nothing like it, the dark side of the buttons.
+ */
+static void get_grid_pen(cm)
+struct ColorMap *cm;
+{
+    int a, bg = screen_pens[config->filesbg].pen, part = ((config->listgrid & LISTGRID_STYLE) == LISTGRID_LINES) ? 5 : 8;
+    ULONG c[3], t[3];
+
+    if (grid_alloc) ReleasePen(cm, grid_pen);
+    grid_alloc = 0;
+    grid_pen = screen_pens[config->gadgetbotcol].pen;
+    if (!(config->listgrid & LISTGRID_STYLE)) return;
+    GetRGB32(cm, bg, 1, c);
+    GetRGB32(cm, screen_pens[config->filesfg].pen, 1, t);
+    for (a = 0; a < 3; a++) c[a] = (((c[a] >> 24) * (16 - part) + (t[a] >> 24) * part) / 16) * 0x01010101;
+    a = ObtainBestPen(cm, c[0], c[1], c[2], OBP_Precision, PRECISION_IMAGE, TAG_END);
+    if (a == -1) return;
+    GetRGB32(cm, a, 1, t);
+    if (abs(real_brightness(cm, a) - real_brightness(cm, bg)) < 16 || abs((int)(t[0] >> 24) - (int)(c[0] >> 24)) > 48 ||
+        abs((int)(t[1] >> 24) - (int)(c[1] >> 24)) > 48 || abs((int)(t[2] >> 24) - (int)(c[2] >> 24)) > 48) {
+        ReleasePen(cm, a);
+        return;
+    }
+    grid_pen = a;
+    grid_alloc = 1;
+}
+
 /* The [colours] rules were read again: get their pens anew. */
 void refresh_rule_pens()
 {
@@ -215,6 +244,7 @@ void get_colour_table()
         }
     }
     get_rule_pens(cm);
+    get_grid_pen(cm);
 }
 
 /* Give back the pens obtained by get_colour_table() (ReleasePen()). */
@@ -232,6 +262,8 @@ void free_colour_table()
                 screen_pens[a].alloc = 0;
             }
         }
+        if (grid_alloc) ReleasePen(cm, grid_pen);
+        grid_alloc = 0;
     }
 }
 

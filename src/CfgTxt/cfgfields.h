@@ -59,7 +59,7 @@ static const struct FDesc fields_Config[] = {
     { "scrh", offsetof(struct Config, scrh), K_S32, 0, 0, 0 },
     { "pad3a", offsetof(struct Config, pad3a), K_S8, 1, 40, 0 },
     { "arrowpos", offsetof(struct Config, arrowpos), K_S8, 1, 3, 0 },
-    { "pad4", offsetof(struct Config, pad4), K_S8, 0, 0, 0 },
+    { "listgrid", offsetof(struct Config, listgrid), K_U8, 0, 0, 0 },
     { "startupscript", offsetof(struct Config, startupscript), K_STR, 1, 80, 0 },
     { "dirflags", offsetof(struct Config, dirflags), K_U8, 0, 0, 0 },
     { "bufcount", offsetof(struct Config, bufcount), K_U8, 0, 0, 0 },

@@ -278,7 +278,7 @@ int __saveds DoReadConfig(register char *name __asm("a0"), register struct Confi
     if (config->version <= CONFIG_CHANGE_DOSREQ) {
         config->errorflags ^= 1;
         config->hotkeyflags = 0;
-        config->cursorcol = config->pad4 = config->pad8 = 0;
+        config->cursorcol = config->listgrid = config->pad8 = 0;
         // HUX
         for (a = 0; a < 2; a++) config->pad7[a] = 0;
         for (a = 0; a < 224; a++) config->morepadding[a] = 0;

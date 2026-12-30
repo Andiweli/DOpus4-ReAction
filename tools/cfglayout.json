@@ -440,7 +440,7 @@
     ]
    },
    {
-    "name": "pad4",
+    "name": "listgrid",
     "off": 5303,
     "size": 1,
     "base": "char",

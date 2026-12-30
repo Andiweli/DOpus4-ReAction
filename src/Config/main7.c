@@ -193,6 +193,7 @@ int type, def;
                         (offsetof(struct Config, dynamicflags) - offsetof(struct Config, copyflags)) + 1);
                 config->dateformat = newcstuff->config->dateformat;
                 config->formatflags = newcstuff->config->formatflags;
+                config->listgrid = newcstuff->config->listgrid;
                 for (a = 0; a < 2; a++) {
                     config->sortmethod[a] = newcstuff->config->sortmethod[a];
                     config->separatemethod[a] = newcstuff->config->separatemethod[a];

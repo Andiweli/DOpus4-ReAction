@@ -721,6 +721,9 @@ tryfonts:
     scrdata_font_xsize = scr_font[FONT_DIRS]->tf_XSize;
     scrdata_font_ysize = scr_font[FONT_DIRS]->tf_YSize;
     scrdata_font_baseline = scr_font[FONT_DIRS]->tf_Baseline;
+    grid_setup(status_publicscreen ? scrbuf.Height : main_scr.Height);
+    scrdata_font_ysize += grid_top + grid_bottom;
+    scrdata_font_baseline += grid_top;
 
     screen_attr.ta_Name = (STRPTR)config->fontbufs[FONT_GENERAL];
     menu_attr.ta_Name = (STRPTR)config->fontbufs[FONT_MENUS];

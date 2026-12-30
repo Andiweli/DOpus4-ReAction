@@ -211,6 +211,15 @@ the existing commercial status of Directory Opus 5.
 
 #define DISPLAY_LAST 9
 
+/* ListGrid */
+
+#define LISTGRID_STYLE  3 /* 0 = no lines, or one of the next three */
+#define LISTGRID_DOTS   1
+#define LISTGRID_DASHES 2
+#define LISTGRID_LINES  3
+#define LISTGRID_NOCOLS 4 /* no lines between the columns */
+#define LISTGRID_NOROWS 8 /* no lines between the files */
+
 /* ListerDisplayFlags */
 
 #define SIZE_KMG 1 /* If not set use entries total bytes, otherwise K/M/G */

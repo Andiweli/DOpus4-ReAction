@@ -940,6 +940,23 @@ static void inline PUTCODE(char **c, UWORD x, WORD y)
     *c += sizeof(struct TextCode);
 }
 
+/*
+ * Text() for a row of a lister. With a grid (columns.c) a row is higher than its font: fill what Text() leaves empty
+ * above and below the characters.
+ */
+static void row_text(struct RastPort *rp, char *text, int len, int y0, int y1, int fg, int bg)
+{
+    int x0 = rp->cp_x, x1;
+
+    Text(rp, text, len);
+    x1 = rp->cp_x - 1;
+    if (!(grid_top + grid_bottom) || x1 < x0) return;
+    SetAPen(rp, bg);
+    if (grid_top) RectFill(rp, x0, y0, x1, y0 + grid_top - 1);
+    if (grid_bottom) RectFill(rp, x0, y1 - grid_bottom + 1, x1, y1);
+    SetAPen(rp, fg);
+}
+
 /* text should start with TEXT_PENS! */
 /*
  * Draw a display string: plain characters are collected and drawn with Text() in one go; control codes change
@@ -949,19 +966,19 @@ static void inline PUTCODE(char **c, UWORD x, WORD y)
 void drawentry(char *text, int win)
 {
     struct RastPort *rp = &dir_rp[win];
-    int len = 0, /*x0=rp->cp_x,*/ x, y0, y1, fg /*=GetAPen(rp)*/, bg /*=GetBPen(rp)*/;
+    int len = 0, /*x0=rp->cp_x,*/ x, y0, y1, fg = 1, bg = 0;
     char *t = NULL;
     struct TextCode *c = (struct TextCode *)text;
     WORD skip;
     BOOL quit = FALSE;
 
     y0 = rp->cp_y - scrdata_font_baseline;
-    y1 = y0 + rp->Font->tf_YSize - 1;
+    y1 = y0 + scrdata_font_ysize - 1;
 
     while (!quit) {
         switch (c->type) {
             case 0: // control code - flush string and perfrom action
-                if (len) Text(rp, t, len);
+                if (len) row_text(rp, t, len, y0, y1, fg, bg);
                 t = NULL;
                 len = 0;
 
@@ -1015,7 +1032,7 @@ char *buf;
 int len, x, y;
 {
     struct RastPort *rp = &dir_rp[win];
-    int a, final = 0, top = y - scrdata_font_baseline;
+    int a, final = 0, top = y - scrdata_font_baseline, left = x;
 
     Move(rp, x, y);
     if (entry && entry->type == ENTRY_CUSTOM && entry->subtype == CUSTOMENTRY_DIRTREE) {
@@ -1053,6 +1070,7 @@ int len, x, y;
     }
     else
         drawentry(buf, win);
+    if (config->listgrid & LISTGRID_STYLE) grid_draw(win, entry, left, top);
     if (entry && entry == kb_cursor[win] && win == data_active_window && cursor_shown()) cursor_frame(win, top);
 }
 

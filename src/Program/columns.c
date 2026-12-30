@@ -400,6 +400,56 @@ int colhead_hit(int x, int y)
     return (-1);
 }
 
+/* ------------------------------------------------------------------ grid */
+
+int grid_pen, grid_alloc;    /* its colour, see get_grid_pen(); alloc = 1: to be released */
+int grid_top, grid_bottom;   /* so many lines a row is higher than its font, above and below the text */
+
+/* How much room the lines need between the files, on a screen of HEIGHT lines. */
+void grid_setup(int height)
+{
+    int rows = ((config->listgrid & LISTGRID_STYLE) && !(config->listgrid & LISTGRID_NOROWS));
+
+    grid_bottom = rows;
+    grid_top = (rows && height >= 320); /* few lines: rather one more file */
+}
+
+/* The lines of one row of lister WIN: below it and at the right of each column. LEFT, TOP = where the row begins. */
+void grid_draw(int win, struct Directory *entry, int left, int top)
+{
+    static const UWORD patterns[4] = { 0, 0x8888, 0xf0f0, 0xffff };
+    struct RastPort *rp = &dir_rp[win];
+    int style = config->listgrid & LISTGRID_STYLE, x0 = scrdata_dirwin_xpos[win] + 1, x1 = x0 + scrdata_dispwin_width[win] - 3;
+    int y, y1 = top + scrdata_font_ysize - 1, a, n, ids[16];
+
+    SetAPen(rp, grid_pen);
+    SetDrMd(rp, JAM1);
+    if (!(config->listgrid & LISTGRID_NOROWS)) {
+        SetDrPt(rp, patterns[style]);
+        Move(rp, x0, y1);
+        Draw(rp, x1, y1);
+        SetDrPt(rp, 0xffff);
+        --y1;
+    }
+    if (!(config->listgrid & LISTGRID_NOCOLS) && col_active(win) &&
+        (!entry || (ENTRYTYPE(entry->type) != ENTRY_CUSTOM && ENTRYTYPE(entry->type) != ENTRY_DEVICE))) {
+        n = col_list(win, ids);
+        for (a = 0, left--; a < n; a++) {
+            left += col_width(win, ids[a]);
+            if (left < x0) continue;
+            if (left > x1) break;
+            if (style == LISTGRID_DOTS) { /* the same dots in every row, as the rows are moved when the list scrolls */
+                for (y = top + 1; y <= y1; y += (status_flags & STATUS_SQUAREPIXEL) ? 3 : 2) WritePixel(rp, left, y);
+                continue;
+            }
+            y = (style == LISTGRID_DASHES) ? scrdata_font_ysize / 4 : 0;
+            Move(rp, left, top + y);
+            Draw(rp, left, y1 - y);
+        }
+    }
+    SetDrMd(rp, JAM2);
+}
+
 /* Draw the line that follows the mouse (COMPLEMENT: a second time removes it). X < 0 = no line. */
 static void col_line(int win, int x)
 {

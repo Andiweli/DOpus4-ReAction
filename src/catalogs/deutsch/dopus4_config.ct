@@ -2918,3 +2918,43 @@ STR_RA_ERASEALL
 Alle löschen
 ;#DEF Erase all
 ;
+STR_OPERATION_LISTGRID
+Listenraster
+;#DEF List grid
+;
+STR_RA_GRIDSTYLE
+Linien
+;#DEF Lines
+;
+STR_RA_GRIDNONE
+Keine
+;#DEF None
+;
+STR_RA_GRIDDOTS
+Gepunktet
+;#DEF Dotted
+;
+STR_RA_GRIDDASHES
+Gestrichelt
+;#DEF Dashed
+;
+STR_RA_GRIDLINES
+Dünne Linien
+;#DEF Thin lines
+;
+STR_RA_GRIDCOLS
+Zwischen den Spalten
+;#DEF Between the columns
+;
+STR_RA_GRIDROWS
+Zwischen den Zeilen
+;#DEF Between the files
+;
+STR_RA_GRIDTITLE
+Raster der Verzeichnislisten
+;#DEF Grid of the file lists
+;
+STR_RA_HEADING
+Überschrift
+;#DEF Heading
+;

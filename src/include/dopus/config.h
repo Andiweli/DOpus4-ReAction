@@ -294,7 +294,7 @@ struct Config {
     char pad3a[40];
     char arrowpos[3];
 
-    char pad4; //HUX - now unused
+    UBYTE listgrid; /* lines in the file lists: LISTGRID_ flags (was pad4) */
 
     char startupscript[80];
     UBYTE dirflags;
