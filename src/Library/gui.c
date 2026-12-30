@@ -81,8 +81,10 @@ void __regargs ShowRMBGadName(struct RastPort *rp, struct RMBGadget *gad, int a)
         SetBPen(rp, text->bg);
         if (text->text) {
             len = makeusstring(text->text, buf, &uspos, 99);
-            while ((l = TextLength(rp, buf, len)) > text->w) {
-                if ((--len) == 0) break;
+            if ((l = TextLength(rp, buf, len)) > text->w) { /* cut it, with a blank free on both sides */
+                int w = text->w - 2 * TextLength(rp, " ", 1);
+
+                while (len && (l = TextLength(rp, buf, len)) > w) --len;
             }
             buf[len] = 0;
             DoUScoreText(rp, buf, gad->x + text->x + ((text->w - l) / 2),

@@ -138,8 +138,6 @@ void ra_end(struct RaGui *g)
 
     for (a = 0; a < g->nummem; a++) FreeVec(g->mem[a]);
     g->nummem = 0;
-    for (a = 0; a < g->numpads; a++) FreeVec(g->padbuf[a]);
-    g->numpads = 0;
 
     if (g->dri) FreeScreenDrawInfo(g->screen, g->dri);
     g->dri = NULL;
@@ -256,15 +254,9 @@ Object *ra_buttonrow(struct RaGui *g, int first, char **texts, int num)
     return (ra_newa(g, RA_LAYOUT, tags));
 }
 
-/*
- * A button. Its text gets a blank on both sides, so that it does not touch the border; ra_open() takes them away again if
- * the window would be too wide for the screen. Not for "..." and the like.
- */
 Object *ra_button(struct RaGui *g, int id, char *text)
 {
-    Object *obj;
-    char *p, *pad = NULL;
-    int len = text ? strlen(text) : 0;
+    char *p;
 
     /* Remember the underlined letter for ra_poll(). */
     for (p = text; p && *p; p++) {
@@ -276,17 +268,7 @@ Object *ra_button(struct RaGui *g, int id, char *text)
             break;
         }
     }
-    if (len > 3 && g->numpads < RA_MAXPADS && (pad = AllocVec(len + 3, MEMF_ANY))) {
-        pad[0] = ' ';
-        strcpy(pad + 1, text);
-        strcat(pad, " ");
-        g->padbuf[g->numpads] = pad; /* freed after the objects, also if there is no button */
-        g->plain[g->numpads++] = text;
-    }
-    obj = ra_new(g, RA_BUTTON, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, GA_Text, (ULONG)(pad ? pad : text),
-                 TAG_END);
-    if (pad) g->padgad[g->numpads - 1] = obj;
-    return (obj);
+    return (ra_new(g, RA_BUTTON, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, GA_Text, (ULONG)text, TAG_END));
 }
 
 Object *ra_check(struct RaGui *g, int id, char *text, int on)
@@ -597,7 +579,7 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     struct LayoutLimits limits = { 0 };
     struct Screen *scr = g->screen;
     ULONG hookbits;
-    int a, x, y, w, h, sizing = TRUE;
+    int x, y, w, h, sizing = TRUE;
 
     ra_log("open", g->failed, (long)root);
     if (g->failed || !root) return (NULL);
@@ -609,13 +591,6 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
      */
     LayoutLimits((struct Gadget *)root, &limits, g->dri->dri_Font, scr);
     w = limits.MinWidth + scr->WBorLeft + 18;
-    if (w > scr->Width && g->numpads) { /* too wide: buttons without the blanks */
-        for (a = 0; a < g->numpads; a++) ra_set(g, g->padgad[a], GA_Text, (ULONG)g->plain[a], TAG_END);
-        ra_log("no blanks", w, scr->Width);
-        FlushLayoutDomainCache((struct Gadget *)root); /* or the old widths count */
-        LayoutLimits((struct Gadget *)root, &limits, g->dri->dri_Font, scr);
-        w = limits.MinWidth + scr->WBorLeft + 18;
-    }
     h = limits.MinHeight + scr->WBorTop + scr->Font->ta_YSize + 1 + scr->WBorBottom;
     if (w > scr->Width) { /* there is just enough room: without the size gadget the right border is narrow */
         w -= 18 - scr->WBorRight;

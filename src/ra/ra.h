@@ -64,10 +64,6 @@ enum {
 /* "not done with ReAction, use the classic requester" */
 #define RA_FAILED ((int)0x80000001)
 
-#ifndef RA_MAXPADS
-#define RA_MAXPADS 40
-#endif
-
 #ifndef RA_MAXKEYS
 #define RA_MAXKEYS 16
 #endif
@@ -103,9 +99,6 @@ struct RaGui {
     int rawkeys;                  /* set before ra_open(): every key comes as IDCMP_RAWKEY, none as a letter */
     UWORD rawcode, rawqual;       /* the last key (with IDCMP_RAWKEY) */
     struct Hook hook;
-    Object *padgad[RA_MAXPADS]; /* buttons with a blank before and after their text... */
-    char *padbuf[RA_MAXPADS], *plain[RA_MAXPADS]; /* ...this text, and the one without the blanks */
-    int numpads;
     int freeheight; /* set before ra_open(): the user can change the window's height (lists) */
 };
 

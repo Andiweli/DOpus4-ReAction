@@ -965,9 +965,10 @@ tryfonts:
             scrdata_drive_width = b;
     }
     if (scrdata_drive_width > 0) {
-        scrdata_drive_width += 4;
-        if (scrdata_drive_width <= scrdata_gadget_width)
-            scrdata_gadget_width = ((scrdata_width - scrdata_drive_width) / 7);
+        /* a blank before and after the longest name (buttontext()); the column can be a bit wider than the others */
+        scrdata_drive_width += 4 + 2 * TextLength(&testrastport, " ", 1);
+        if (scrdata_drive_width > scrdata_width / 7) scrdata_drive_width = scrdata_width / 7;
+        scrdata_gadget_width = (scrdata_width - scrdata_drive_width) / 7;
         scrdata_drive_width = scrdata_width - (scrdata_gadget_width * 7);
     }
     else {

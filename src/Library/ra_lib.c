@@ -87,23 +87,50 @@ static void ra_glass(struct RaGui *g, Object *string, int flags, int max)
 
 #define RASR_LINELEN 38 /* characters in a line of a message */
 
-/* The symbol of a message: number in ra_symbol32[], and the pens it was drawn with */
+#define RASY_TONES 13
+
+/* The symbol of a message: its image and the pens it was drawn with, one for each tone (ra_symbols.h) */
 struct RaSymbol {
     struct Image image;
-    long pen[4], got[4];
+    int pen[RASY_TONES];
+    LONG got[RASY_TONES]; /* to be given back; -1 = none */
 };
+
+/* A pen for the colour RGB (red, green, blue). Returns how far the colour of the screen is away from it. */
+static ULONG ra_getpen(struct ColorMap *cm, int *rgb, int *pen, LONG *got)
+{
+    ULONG real[3], err = 0;
+    int a, d;
+
+#define RA_C32(n) ((ULONG)(n) * 0x01010101)
+    *got = ObtainBestPen(cm, RA_C32(rgb[0]), RA_C32(rgb[1]), RA_C32(rgb[2]), OBP_Precision, PRECISION_EXACT,
+                         OBP_FailIfBad, FALSE, TAG_END);
+    *pen = (*got >= 0) ? *got : FindColor(cm, RA_C32(rgb[0]), RA_C32(rgb[1]), RA_C32(rgb[2]), -1);
+    GetRGB32(cm, *pen, 1, real);
+    for (a = 0; a < 3; a++) {
+        d = (int)(real[a] >> 24) - rgb[a];
+        err += d * d;
+    }
+    return (err);
+}
 
 /*
  * Symbol NUM as an ordinary image in the depth of the screen (requester.class V47 has symbols too, but on a real Amiga
- * it ended in alert 0100000F, a bad FreeMem()). Returns a label with it or NULL: then there is no symbol.
+ * it ended in alert 0100000F, a bad FreeMem()). Its edges are smooth: they use colours between the symbol and the
+ * background, if the screen has them or has pens free for them. Returns a label with it or NULL: then there is no symbol.
  */
 static Object *ra_symbol(struct RaGui *g, struct RaSymbol *s, int num)
 {
-    static const UBYTE rgb[4][3] = { { 0x50, 0x80, 0xff }, { 0x50, 0x80, 0xff }, { 0xff, 0xdc, 0x00 }, { 0xdc, 0x00, 0x00 } };
+    static const UBYTE colours[4][3][3] = { /* rim, colour, sign */
+                                            { { 0x18, 0x38, 0x90 }, { 0x40, 0x78, 0xf0 }, { 0xff, 0xff, 0xff } },
+                                            { { 0x18, 0x38, 0x90 }, { 0x40, 0x78, 0xf0 }, { 0xff, 0xff, 0xff } },
+                                            { { 0x80, 0x58, 0x00 }, { 0xff, 0xd0, 0x20 }, { 0x00, 0x00, 0x00 } },
+                                            { { 0x80, 0x00, 0x00 }, { 0xdc, 0x18, 0x18 }, { 0xff, 0xff, 0xff } }
+    };
     struct ColorMap *cm = g->screen->ViewPort.ColorMap;
-    ULONG *data, bits, col;
+    ULONG *data, bits, mask, back[3];
     const ULONG *src;
-    int a, p, y, h, depth = g->dri->dri_Depth;
+    int a, b, p, y, h, w, depth = g->dri->dri_Depth, mat[4][3], mix[3];
 
     if (g->nummem == RA_MAXMEM || g->aros) return (NULL); /* AROS: its label.image hangs with an ordinary image */
     if (depth > 8) depth = 8;
@@ -113,20 +140,33 @@ static Object *ra_symbol(struct RaGui *g, struct RaSymbol *s, int num)
     if (!(data = AllocVec(depth * h * 4, MEMF_CHIP | MEMF_CLEAR))) return (NULL);
     g->mem[g->nummem++] = data;
 
+    /* the background of the window, then the three colours of the symbol */
     s->pen[0] = g->dri->dri_Pens[BACKGROUNDPEN];
+    GetRGB32(cm, s->pen[0], 1, back);
+    for (b = 0; b < 3; b++) mat[0][b] = back[b] >> 24;
     for (a = 1; a < 4; a++) {
-        col = (a == 1) ? 0 : (a == 2) ? (rgb[num][0] << 16) | (rgb[num][1] << 8) | rgb[num][2] : 0xffffff;
-#define RA_C32(n) ((((col) >> (n)) & 0xff) * 0x01010101)
-        s->got[a] = ObtainBestPen(cm, RA_C32(16), RA_C32(8), RA_C32(0), OBP_FailIfBad, FALSE, TAG_END);
-        s->pen[a] = (s->got[a] >= 0) ? s->got[a] : FindColor(cm, RA_C32(16), RA_C32(8), RA_C32(0), -1);
+        for (b = 0; b < 3; b++) mat[a][b] = colours[num][a - 1][b];
+        ra_getpen(cm, mat[a], &s->pen[a], &s->got[a]);
+        GetRGB32(cm, s->pen[a], 1, back); /* mix with what the screen really shows */
+        for (b = 0; b < 3; b++) mat[a][b] = back[b] >> 24;
     }
+    /* the mixes; without a similar colour an edge is as hard as the pixels are */
+    for (a = 4; a < RASY_TONES; a++) {
+        w = ra_tones[a][2];
+        for (b = 0; b < 3; b++) mix[b] = (mat[ra_tones[a][0]][b] * (16 - w) + mat[ra_tones[a][1]][b] * w) / 16;
+        if (ra_getpen(cm, mix, &s->pen[a], &s->got[a]) > 3 * 24 * 24)
+            s->pen[a] = s->pen[ra_tones[a][(w < 8) ? 0 : 1]];
+    }
+
     for (p = 0; p < depth; p++) {
         for (y = 0; y < h; y++) {
             bits = 0;
-            if (s->pen[0] & (1 << p)) bits |= ~src[y] & ~src[h + y];
-            if (s->pen[1] & (1 << p)) bits |= src[y] & ~src[h + y];
-            if (s->pen[2] & (1 << p)) bits |= ~src[y] & src[h + y];
-            if (s->pen[3] & (1 << p)) bits |= src[y] & src[h + y];
+            for (a = 0; a < RASY_TONES; a++) {
+                if (!(s->pen[a] & (1 << p))) continue;
+                mask = 0xffffffff;
+                for (b = 0; b < 4; b++) mask &= (a & (1 << b)) ? src[b * h + y] : ~src[b * h + y];
+                bits |= mask;
+            }
             *data++ = bits;
         }
     }
@@ -143,7 +183,7 @@ static void ra_freesymbol(struct Screen *screen, struct RaSymbol *s)
 {
     int a;
 
-    for (a = 1; a < 4; a++)
+    for (a = 1; a < RASY_TONES; a++)
         if (s->got[a] >= 0) ReleasePen(screen->ViewPort.ColorMap, s->got[a]);
 }
 
@@ -168,7 +208,7 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
     if (!num || num > RASR_MAXGADS) return (RA_FAILED); /* no buttons: a message that closes on a mouse click */
 
     memset(&symbol, 0, sizeof(symbol));
-    symbol.got[1] = symbol.got[2] = symbol.got[3] = -1;
+    for (a = 0; a < RASY_TONES; a++) symbol.got[a] = -1;
     screen = window ? window->WScreen : IntuitionBase->FirstScreen;
 
     /* not on the stack: struct RaGui is large */

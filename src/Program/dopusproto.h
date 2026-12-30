@@ -512,6 +512,7 @@ void layout_menus(void);
 int maxgadwidth(struct TextFont *, char **, int);
 int gettextlength(struct TextFont *, char *, int *, int);
 int dotextlength(struct RastPort *, char *, int *, int);
+int buttontext(struct RastPort *, char *, int *, int);
 void doposdriveprop(void);
 int getgadbankcount(void);
 void doposgadgetprop(int);

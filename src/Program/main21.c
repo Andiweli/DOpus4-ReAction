@@ -59,7 +59,7 @@ void fixdrivegadgets()
         SetBPen(main_rp, screen_pens[config->drive[b].bpen].pen);
         if (config->drive[b].name && config->drive[b].name[0]) {
             len = 0;
-            l = dotextlength(main_rp, config->drive[b].name, &len, scrdata_drive_width - 4);
+            l = buttontext(main_rp, config->drive[b].name, &len, scrdata_drive_width - 4);
             Move(main_rp, scrdata_gadget_offset + ((scrdata_drive_width - l) / 2), (i * scrdata_gadget_height) + ty);
             Text(main_rp, config->drive[b].name, len);
         }
@@ -244,7 +244,7 @@ int addgads, bankoffset;
                         SetAPen(main_rp, screen_pens[dopus_curgadbank->gadgets[a].fpen].pen);
                         SetBPen(main_rp, screen_pens[dopus_curgadbank->gadgets[a].bpen].pen);
                         len = makeusstring(dopus_curgadbank->gadgets[a].name, buf, &uspos);
-                        l = dotextlength(main_rp, buf, &len, scrdata_gadget_width - 4);
+                        l = buttontext(main_rp, buf, &len, scrdata_gadget_width - 4);
                         buf[len] = 0;
                         UScoreText(main_rp, buf,
                                    (x * scrdata_gadget_width) + scrdata_gadget_xpos + ((scrdata_gadget_width - l) / 2),
@@ -567,6 +567,31 @@ int *len, width;
         }
     }
     if (len) *len = l;
+    return (x);
+}
+
+/*
+ * dotextlength() for the text of a button: a text that does not fit completely is cut so that a blank stays free on both
+ * sides; one that just fits is kept whole.
+ */
+int buttontext(r, text, len, width)
+struct RastPort *r;
+char *text;
+int *len, width;
+{
+    int all, l, x;
+
+    all = *len ? *len : strlen(text);
+    *len = all;
+    x = dotextlength(r, text, len, width);
+    if ((l = *len) < all) {
+        *len = all;
+        x = dotextlength(r, text, len, width - 2 * TextLength(r, " ", 1));
+        if (*len < 1) { /* (a very narrow button) */
+            *len = l;
+            x = dotextlength(r, text, len, width);
+        }
+    }
     return (x);
 }
 
