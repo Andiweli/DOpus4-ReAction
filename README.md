@@ -7,18 +7,22 @@ An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter
 
 ![Version window, settings and a question](docs/screenshots/fenster.png)
 
+![Text viewer, disk information, print picture and a warning](docs/screenshots/etappe5.png)
+
 ## English
 
 ### What is new compared with DOpus4NG 4.22?
 
 - Messages, questions, the progress display and almost all dialogs are ReAction windows.
 - All pages of the settings are ReAction windows.
-- So are Format, DiskCopy, Install, Icon Info, Print and Print directory.
+- So are Format, DiskCopy, Install, Icon Info, Disk Info, Print, Print directory and "print picture".
+- The text viewer has a ReAction scroller, status line and buttons.
 - The file lists have column headings: sort, move, resize, hide and show.
 - A button next to the headings reads the directory of that side again.
 - German catalogs and German help are included.
 
-Not ReAction yet: main window, text viewer, picture viewer, font viewer, disk information, "print picture" and the file requester.
+Still drawn by the program itself: the main window (ReAction lists would be much slower) and the picture and font displays, which have no controls.
+The file requester is the one of the system (asl.library).
 
 ### Requirements
 
@@ -66,12 +70,14 @@ Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL).
 
 - Meldungen, Rückfragen, Fortschrittsanzeige und fast alle Dialoge sind ReAction-Fenster.
 - Alle Seiten der Einstellungen sind ReAction-Fenster.
-- Formatieren, DiskCopy, Install, Icon-Info, Drucken und Verzeichnis drucken ebenso.
+- Formatieren, DiskCopy, Install, Icon-Info, Laufwerks-Info, Drucken, Verzeichnis drucken und "Bild drucken" ebenso.
+- Die Textanzeige hat Rollbalken, Statuszeile und Knöpfe von ReAction.
 - Dateilisten haben Spaltenüberschriften: sortieren, verschieben, Breite ändern, ein- und ausblenden.
 - Neben den Überschriften liest ein Knopf das Verzeichnis der jeweiligen Seite neu ein.
 - Deutsche Kataloge und deutsche Hilfe liegen bei.
 
-Noch nicht ReAction sind Hauptfenster, Textanzeige, Bildanzeige, Schriftanzeige, Laufwerks-Info, "Bild drucken" und die Dateiauswahl.
+Weiterhin selbst gezeichnet sind das Hauptfenster (Listen von ReAction wären deutlich langsamer) sowie Bild- und Schriftanzeige, die keine Bedienelemente haben.
+Die Dateiauswahl kommt vom System (asl.library).
 
 ### Voraussetzungen
 

@@ -1623,6 +1623,11 @@ static void gfxdump(struct Window *wind, struct RastPort *rast, int x, int y, in
     closeprinter:
         CloseDevice((struct IORequest *)print_request);
     }
+    else { /* (before: nothing happened) */
+        reqoverride = reqwin;
+        simplerequest(globstring[STR_CANT_OPEN_PRINTER], globstring[STR_CONTINUE], NULL);
+        reqoverride = NULL;
+    }
     LDeleteExtIO((struct IORequest *)print_request);
 }
 

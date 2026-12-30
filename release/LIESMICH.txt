@@ -1,14 +1,25 @@
-Directory Opus 4.22 mit ReAction, Etappe 4f
-===========================================
+Directory Opus 4.22 mit ReAction, Etappe 5
+==========================================
 
 Das ist eine inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
 Quelltext: https://github.com/Andiweli/DOpus4-ReAction
 
-Neu in Etappe 4f:
+Neu in Etappe 5:
+  - Textanzeige: Rollbalken, Statuszeile und Knöpfe sind ReAction. Statt einzelner Buchstaben stehen ganze Wörter
+    auf den Knöpfen. Ein Klick auf "Zeile ... von ..." springt zu einer Zeile, ein Klick auf die Prozentzahl zu
+    dieser Stelle. Die bisherigen Tasten gelten weiter. Der Text wird wie bisher direkt gezeichnet, also gleich schnell.
+  - Laufwerks-Info: geordnetes Fenster mit Belegungsbalken.
+  - Bild drucken: ReAction-Fenster auf dem DOpus-Schirm, auch zum Abbrechen des Drucks.
+    Ist kein Drucker ansprechbar, kommt eine Meldung. Bisher geschah nichts.
+  - Rechtsklick auf eine Spaltenüberschrift: ReAction-Fenster zum Ankreuzen der Spalten, "Standard" = Standardspalten.
+  - Hauptfenster: Die Beschriftung der Knöpfe und Laufwerke hat links und rechts immer ein Leerzeichen Platz.
+    Die Laufwerksspalte wird dafür breiter. Was dann nicht passt, wird gekürzt.
+    Die ReAction-Knöpfe haben wieder ihren normalen Abstand.
+  - Die Symbole in Meldungen sind neu gezeichnet und haben glatte Ränder. Sind auf dem Schirm keine passenden
+    Farben frei (16 Farben und weniger), bekommen sie einen klaren harten Rand.
+Seit Etappe 4f:
   - Das Fenster "Version" ist geordnet: Programm, System und Konfigurationsdatei, je eine Zeile pro Angabe.
   - Der Text in Meldungen und Rückfragen steht linksbündig.
-  - Die Beschriftung der ReAction-Knöpfe hat links und rechts ein Leerzeichen Abstand. Passt das Fenster damit
-    nicht mehr auf den Schirm (Seiten mit vielen Knöpfen bei 640 Punkten Breite), fällt der Abstand dort weg.
   - Einstellungen: Die beiden Bereiche heißen "Programmeinstellungen" und "Konfiguration".
   - Das Fenster mit den Klassen der Dateitypen passt auf einen 640 Punkte breiten Schirm.
   - "Check Fit" zeigt wieder Zahlen statt "%11qd".
@@ -51,7 +62,7 @@ Seit Etappe 3:
       Linksklick auf eine Überschrift     nach dieser Spalte sortieren, noch einmal = umgekehrt
       Trennlinie mit links ziehen         Breite ändern
       Überschrift mit links ziehen        Spalte verschieben
-      Rechtsklick auf eine Überschrift    Spalten ein- und ausblenden, "Default columns" = Standard
+      Rechtsklick auf eine Überschrift    Spalten ein- und ausblenden
     Die Spalten werden sofort gemerkt (ENVARC:DirectoryOpus_Columns).
     Die Sortierung wird erst mit "Save" in den Einstellungen dauerhaft.
     Ist eine Größe zu breit für ihre Spalte, steht dort ein Stern (*).
@@ -64,9 +75,11 @@ Seit Etappe 2:
 Seit Etappe 1 als ReAction-Fenster:
   Meldungen und Rückfragen, Fortschrittsanzeige, Umbenennen, Auswahl, Schutzbits,
   Link anlegen, Suchen, Liste der Elternverzeichnisse.
-Noch wie bisher:
-  Hauptfenster mit Dateilisten und Knöpfen, Textanzeige, Bildanzeige, Schriftanzeige, Laufwerks-Info,
-  Bild drucken, Dateiauswahl. Meldungen, die für den Schirm zu hoch sind (640 x 256: "About").
+Weiterhin selbst gezeichnet:
+  - Hauptfenster mit Dateilisten und Knöpfen: Listen von ReAction wären bei vielen Dateien deutlich langsamer.
+  - Bildanzeige und Schriftanzeige: Sie füllen den ganzen Schirm und haben keine Bedienelemente.
+  - Meldungen, die für den Schirm zu hoch sind (640 x 256: "About").
+Die Dateiauswahl kommt vom System (asl.library), genau wie bei anderen ReAction-Programmen.
 
 Update von einer früheren Etappe:
   Den neuen Inhalt über die alte Schublade kopieren. Eine eigene Konfiguration (S/DirectoryOpus.CFG)

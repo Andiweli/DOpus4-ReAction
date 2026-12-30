@@ -887,6 +887,7 @@ int view_idcmp(struct ViewData *vdata)
                     break;
             }
         }
+        if (quit) break; /* do not wait for one more message */
         if (IntuitionBase->ActiveWindow == vdata->view_window && vdata->view_scroll) {
             a = vdata->view_window->MouseY;
             if (a < scroll_pos[3]) {

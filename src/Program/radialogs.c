@@ -630,6 +630,7 @@ struct RaGui *ra_openabort(char *title, char *text, char *abort)
 
     if (!(g = ra_dialog(Window, 0))) return (NULL);
     root = ra_new(g, RA_LAYOUT, ROOT, ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, ADD(ra_textlines(g, text, LALIGN_CENTER)), TAG_END)),
+                  CHILD_MinWidth, TextLength(&Window->WScreen->RastPort, title, strlen(title)) + 70, /* the title fits */
                   ADD(ra_buttonrow(g, 1, button, 1)), CHILD_WeightedHeight, 0, TAG_END);
     if (ra_open(g, title, Window, root)) return (g);
     ra_enddialog(g);

@@ -515,3 +515,22 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
   overflow of the needed bytes above 2 GB (Program/main22.c).
 - Fixed (broken since step 4b): DOpus could hang after Icon Info, whose texts were English. The module does not set all fields of its struct
   StringData, and DoReadStringFile() took what was there for an open locale.library (Library/language.c).
+
+## ReAction edition, step 5
+
+- **Text viewer with a ReAction window** (Program/raview.c, view.c): scroller, status line and seven buttons with words. The text is
+  still drawn straight into the window (a space.gadget keeps the place free), so it is as fast as before. view_getmsg() gives view.c the
+  same messages from both kinds of window. Two numbers in the status line are buttons: go to line, go to percent.
+  Go to percent took the number for a line. In the ReAction window go to line counts from 1, as the status line does.
+- The viewer waited for one more message before it closed. Normally the release of the key was that message; now it does not wait.
+- The viewer's own screen is a public one (Program/arbiter.c, open_subprocess_screen()): window.class of ClassAct and AROS opens windows
+  only there. The name is the port name DOPUS_VIEWn. New processes have a stack of 16 KB.
+- Disk information (main12.c, ra_diskinfo()), print picture (iffload.c, gfxprint_ra(), gfxdump()) and the choice of columns (columns.c,
+  col_window()) are ReAction windows; the classic ones are the fallback. A printer that cannot be opened is reported now.
+- ra/ra.c: windows with a fixed place (g->box), without a border, and a hook for messages (g->msghook). Functions called by window.class
+  must not use global data: register a4 is not ours there.
+- Main window: one blank stays free on both sides of the names on buttons and drives (main21.c buttontext()); the column of the drives gets
+  as wide as the longest name needs (main.c). The blanks of step 4f in the ReAction buttons are gone again.
+- Symbols of the messages: new drawing with 13 tones that are mixed with the background colour of the window (Library/ra_lib.c
+  ra_symbol(), tools/symbols/mksymbols.py). Without similar free pens the edge is hard.
+- Not changed on purpose: the file requester has always been that of asl.library; the picture and font displays have no controls.
