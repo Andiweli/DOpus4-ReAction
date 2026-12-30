@@ -259,11 +259,11 @@ void __saveds arbiter_process()
                             proc =
 #ifdef __MORPHOS__
                                 CreateNewProcTags(NP_Name, (Tag)arb_launch->launch_name, NP_Priority, 0, NP_Entry,
-                                                  (Tag)&GATE_arbiterlaunch_process, NP_StackSize, 8192, NP_FreeSeglist,
+                                                  (Tag)&GATE_arbiterlaunch_process, NP_StackSize, 16384, NP_FreeSeglist,
                                                   FALSE, TAG_END);
 #else
                                 CreateNewProcTags(NP_Name, (Tag)arb_launch->launch_name, NP_Priority, 0, NP_Seglist,
-                                                  (long)launch->seglist >> 2, NP_StackSize, 8192, NP_FreeSeglist, FALSE,
+                                                  (long)launch->seglist >> 2, NP_StackSize, 16384, NP_FreeSeglist, FALSE,
                                                   TAG_END);
 #endif
                             if (proc) {
@@ -321,8 +321,8 @@ void __saveds arbiter_process()
  * Open a screen for a sub-process (e.g. a viewer that should not share DOpus's screen) as a clone of DOpus's
  * screen: same mode, size, font and pens. All the memory it needs comes from the caller's remember list MEMKEY.
  */
-struct Screen *open_subprocess_screen(title, font, memkey, pens)
-char *title;
+struct Screen *open_subprocess_screen(title, font, memkey, pens, pubname)
+char *title, *pubname;
 struct TextFont *font;
 struct DOpusRemember **memkey;
 short *pens;
@@ -334,7 +334,7 @@ short *pens;
     UWORD *screen_drawinfo;
 
     if (!(screenattr = LAllocRemember(memkey, sizeof(struct TextAttr), MEMF_CLEAR)) ||
-        !(screentags = LAllocRemember(memkey, sizeof(struct TagItem) * 5, MEMF_CLEAR)) ||
+        !(screentags = LAllocRemember(memkey, sizeof(struct TagItem) * 6, MEMF_CLEAR)) ||
         !(screen_drawinfo = LAllocRemember(memkey, sizeof(scr_drawinfo), 0)))
         return (NULL);
 
@@ -353,8 +353,11 @@ short *pens;
     screentags[2].ti_Data = TRUE;
     screentags[3].ti_Tag = SA_Interleaved;
     screentags[3].ti_Data = TRUE;
-    screentags[4].ti_Tag = TAG_END;
-    screentags[4].ti_Data = 0;
+    /* window.class of some systems opens its windows only on public screens */
+    screentags[4].ti_Tag = pubname ? SA_PubName : TAG_IGNORE;
+    screentags[4].ti_Data = (ULONG)pubname;
+    screentags[5].ti_Tag = TAG_END;
+    screentags[5].ti_Data = 0;
 
     /*  if (system_version2)*/ {
         struct DimensionInfo dimbuf;
@@ -389,7 +392,13 @@ short *pens;
     newscreen.Extension = screentags;
     newscreen.Depth = config->scrdepth;
 
-    if (!(screen = OpenScreen((struct NewScreen *)&newscreen))) return (NULL);
+    if (!(screen = OpenScreen((struct NewScreen *)&newscreen))) {
+        if (!pubname) return (NULL);
+        pubname = NULL; /* perhaps the name is in use */
+        screentags[4].ti_Tag = TAG_IGNORE;
+        if (!(screen = OpenScreen((struct NewScreen *)&newscreen))) return (NULL);
+    }
+    if (pubname) PubScreenStatus(screen, 0);
     load_palette(screen, config->new_palette);
     return (screen);
 }

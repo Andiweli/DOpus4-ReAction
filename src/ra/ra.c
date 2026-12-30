@@ -26,7 +26,7 @@ static const char *const ra_classname[RA_NUMCLASSES] = {
     "window.class",           "gadgets/layout.gadget",      "gadgets/button.gadget",
     "images/label.image",     "gadgets/string.gadget",      "gadgets/checkbox.gadget",
     "gadgets/chooser.gadget", "gadgets/listbrowser.gadget", "gadgets/fuelgauge.gadget",
-    "gadgets/slider.gadget"
+    "gadgets/slider.gadget",  "gadgets/space.gadget",       "gadgets/scroller.gadget"
 };
 
 #ifdef RA_DEBUG
@@ -560,11 +560,14 @@ Object *ra_text(struct RaGui *g, char *text, int center)
 static ULONG ra_idcmphook(register struct Hook *hook __asm("a0"), register Object *obj __asm("a2"),
                           register struct IntuiMessage *msg __asm("a1"))
 {
-    if (msg->Class & (IDCMP_DISKINSERTED | IDCMP_DISKREMOVED)) ((struct RaGui *)hook->h_Data)->diskchange = 1;
+    struct RaGui *g = (struct RaGui *)hook->h_Data;
+
+    if (msg->Class & (IDCMP_DISKINSERTED | IDCMP_DISKREMOVED)) g->diskchange = 1;
     if (msg->Class == IDCMP_RAWKEY) {
-        ((struct RaGui *)hook->h_Data)->rawcode = msg->Code;
-        ((struct RaGui *)hook->h_Data)->rawqual = msg->Qualifier;
+        g->rawcode = msg->Code;
+        g->rawqual = msg->Qualifier;
     }
+    if (g->msghook) g->msghook(g, msg);
     return (0);
 }
 
@@ -605,19 +608,37 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     if (y + h > scr->Height) y = scr->Height - h;
     if (x < 0) x = 0;
     if (y < 0) y = 0;
+    if (g->box) {
+        x = g->box->Left;
+        y = g->box->Top;
+        w = limits.MinWidth + (g->borderless ? 0 : scr->WBorLeft + scr->WBorRight);
+        if (g->borderless) h = limits.MinHeight;
+        if (g->borderless && (g->box->Width < w || g->box->Height < h)) return (NULL);
+        /* A window with a border may become a little larger than wanted. */
+        if (g->box->Width < w) g->box->Width = w;
+        if (g->box->Height < h) g->box->Height = h;
+        if (x + g->box->Width > scr->Width) x = scr->Width - g->box->Width;
+        if (y + g->box->Height > scr->Height) y = scr->Height - g->box->Height;
+        if (x < 0 || y < 0) return (NULL);
+        sizing = FALSE;
+    }
 
     g->hook.h_Entry = (HOOKFUNC)ra_idcmphook;
     g->hook.h_Data = g;
-    hookbits = g->idcmp & (IDCMP_DISKINSERTED | IDCMP_DISKREMOVED | IDCMP_RAWKEY);
+    hookbits = g->idcmp & (g->msghook ? ~0 : IDCMP_DISKINSERTED | IDCMP_DISKREMOVED | IDCMP_RAWKEY);
 
-    g->winobj = ra_new(g, RA_WINDOW, WA_Title, (ULONG)title, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_CloseGadget,
-                       TRUE, WA_SizeGadget, sizing, WA_Activate, TRUE, WA_RMBTrap, TRUE,
+    g->winobj = ra_new(g, RA_WINDOW, g->borderless ? TAG_IGNORE : WA_Title, (ULONG)title, WA_DragBar,
+                       !g->borderless, WA_DepthGadget, !g->borderless, WA_CloseGadget, !g->borderless,
+                       WA_Borderless, g->borderless ? TRUE : FALSE, WA_SizeGadget, sizing,
+                       g->box ? WA_SmartRefresh : TAG_IGNORE, TRUE, /* the program draws into it */
+                       g->box ? WA_Width : TAG_IGNORE, g->box ? g->box->Width : 0,
+                       g->box ? WA_Height : TAG_IGNORE, g->box ? g->box->Height : 0, WA_Activate, TRUE, WA_RMBTrap, TRUE,
                        /* WA_CustomScreen wins and also works for private screens; AROS only looks at WA_PubScreen */
                        WA_PubScreen, (ULONG)g->screen, WA_CustomScreen, (ULONG)g->screen, WA_IDCMP,
                        IDCMP_GADGETUP | IDCMP_CLOSEWINDOW | (g->rawkeys ? 0 : IDCMP_VANILLAKEY) | g->idcmp,
                        hookbits ? WINDOW_IDCMPHook : TAG_IGNORE, (ULONG)&g->hook,
                        hookbits ? WINDOW_IDCMPHookBits : TAG_IGNORE, hookbits, WINDOW_LockHeight,
-                       g->freeheight ? FALSE : TRUE,
+                       (g->freeheight || g->box) ? FALSE : TRUE,
                        WA_Left, x, WA_Top, y, WINDOW_Layout, (ULONG)root, TAG_END);
     if (!g->winobj) return (NULL);
 
@@ -633,6 +654,12 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
         g->win = NULL;
     }
     ra_log("window", (long)g->win, (long)g->winobj);
+    /* (not every window.class obeys the position) */
+    if (g->win && g->box && (g->win->LeftEdge != x || g->win->TopEdge != y))
+        MoveWindow(g->win, x - g->win->LeftEdge, y - g->win->TopEdge);
+    if (g->win) ra_log("  size", g->win->Width, g->win->Height);
+    if (g->win) ra_log("  pos", g->win->LeftEdge, g->win->TopEdge);
+    if (g->win) ra_log("  want", x, y);
     if (g->win) g->sigmask = ra_get(g->winobj, WINDOW_SigMask);
     return (g->win);
 }

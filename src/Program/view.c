@@ -127,26 +127,6 @@ enum {
     VIEWPEN_LAST_COLOUR
 };
 
-enum {
-    VIEW_SCROLLGADGET,
-    VIEW_PAGEUP,
-    VIEW_PAGEDOWN,
-    VIEW_GOTOP,
-    VIEW_GOBOTTOM,
-    VIEW_SEARCH,
-    VIEW_PRINT,
-    VIEW_QUIT,
-    VIEW_JUMPTOPERCENT,
-    VIEW_JUMPTOPERCENTNUM,
-    VIEW_JUMPTOLINE,
-    VIEW_JUMPTOLINE1,
-    VIEW_JUMPTOLINE2,
-    VIEW_LINECOUNT,
-    VIEW_FILENAME,
-
-    VIEW_GAD_COUNT
-};
-
 static struct NewWindow viewwin = { 0,
                                     0,
                                     0,
@@ -406,8 +386,9 @@ void __saveds view_file_process()
 
                         if (config->viewbits & VIEWBITS_TEXTBORDERS) {
                             D(bug("linecount = %ld\n", vdata->view_line_count));
-                            GT_SetGadgetAttrs(viewGadgets[VIEW_LINECOUNT], vdata->view_window, NULL, GTNM_Number,
-                                              vdata->view_line_count, TAG_END);
+                            if (!vdata->view_ra)
+                                GT_SetGadgetAttrs(viewGadgets[VIEW_LINECOUNT], vdata->view_window, NULL, GTNM_Number,
+                                                  vdata->view_line_count, TAG_END);
                             view_update_status(vdata);
                             view_status_text(vdata, name);
                         }
@@ -512,12 +493,18 @@ struct ViewData *vdata;
         if (vdata->view_window) {
             config->viewtext_topleftx = vdata->view_window->LeftEdge;
             config->viewtext_toplefty = vdata->view_window->TopEdge;
-            CloseWindow(vdata->view_window);
+            if (vdata->view_ra)
+                view_ra_close(vdata);
+            else
+                CloseWindow(vdata->view_window);
         }
     }
     else if (vdata->view_screen) {
         ScreenToBack(vdata->view_screen);
-        if (vdata->view_window) CloseWindow(vdata->view_window);
+        if (vdata->view_ra)
+            view_ra_close(vdata);
+        else if (vdata->view_window)
+            CloseWindow(vdata->view_window);
         CloseScreen(vdata->view_screen);
         if (vdata->view_font) CloseFont(vdata->view_font);
     }
@@ -528,6 +515,22 @@ struct ViewData *vdata;
     LFreeRemember(&vdata->view_memory);
 }
 
+/* The next message of the window: returns 0 if there is none. GADGETID only for messages of gadgets. */
+static int view_getmsg(struct ViewData *vdata, ULONG *class, USHORT *code, USHORT *qual, USHORT *gadgetid)
+{
+    struct IntuiMessage *msg;
+
+    if (vdata->view_ra) return (view_ra_getmsg(vdata, class, code, qual, gadgetid));
+    if (!(msg = GT_GetIMsg(vdata->view_window->UserPort))) return (0);
+    *class = msg->Class;
+    *code = msg->Code;
+    *qual = msg->Qualifier;
+    if (msg->Class & (IDCMP_MOUSEMOVE | IDCMP_GADGETDOWN | IDCMP_GADGETUP))
+        *gadgetid = ((struct Gadget *)msg->IAddress)->GadgetID;
+    GT_ReplyIMsg(msg);
+    return (1);
+}
+
 /*
  * Read the whole file into a buffer (rounded up to 16 bytes, for the hex display). Reads in 64 KB chunks and
  * checks the window between chunks, so a right mouse click can stop loading a huge file.
@@ -536,7 +539,8 @@ struct ViewData *vdata;
  */
 int view_loadfile(struct ViewData *vdata)
 {
-    struct IntuiMessage *msg;
+    ULONG class;
+    USHORT code, qual, gadgetid;
     int a, in, fsize;
 
     vdata->view_buffer_size = ((vdata->view_file_size >> 4) + 1) << 4;
@@ -560,16 +564,16 @@ int view_loadfile(struct ViewData *vdata)
         for (done = 0; (done < vdata->view_file_size) && !stop;) {
             if ((done + chunk) > vdata->view_file_size) chunk = vdata->view_file_size - done;
             fsize = Read(in, bufpos, chunk);
-            while ((msg = GT_GetIMsg(vdata->view_window->UserPort))) {
-                if (msg->Class == IDCMP_REFRESHWINDOW) {
+            while (view_getmsg(vdata, &class, &code, &qual, &gadgetid)) {
+                if (class == IDCMP_REFRESHWINDOW) {
+                    if (vdata->view_ra) continue;
                     GT_BeginRefresh(vdata->view_window);
                     GT_EndRefresh(vdata->view_window, TRUE);
                 }
-                else if ((msg->Class == IDCMP_MOUSEBUTTONS) && (msg->Code == MENUDOWN)) {
+                else if (class == IDCMP_MOUSEBUTTONS && code == MENUDOWN) {
                     D(bug("*** USER BREAK ***\t%ld (0x%lx) bytes read\n", done + fsize, done + fsize));
                     stop = 1;
                 }
-                GT_ReplyIMsg(msg);
             }
             if (fsize <= 0) break;
             bufpos += fsize;
@@ -612,11 +616,9 @@ int view_loadfile(struct ViewData *vdata)
  */
 int view_idcmp(struct ViewData *vdata)
 {
-    struct IntuiMessage *msg;
     short scroll_speed, scroll_pos[7];
     ULONG iclass;
     USHORT code, qual, gadgetid;
-    struct Gadget *gadget;
     char buf[60];
     int a, b, c;
     int retcode = 1;
@@ -625,15 +627,13 @@ int view_idcmp(struct ViewData *vdata)
     for (a = 0; a < 7; a++) scroll_pos[a] = (vdata->view_window->Height / 8) * (a + 1);
 
     while (!quit) {
-        while ((msg = GT_GetIMsg(vdata->view_window->UserPort))) {
-            iclass = msg->Class;
-            code = msg->Code;
-            qual = msg->Qualifier;
-            gadget = (struct Gadget *)msg->IAddress;
-            GT_ReplyIMsg(msg);
-
+        while (view_getmsg(vdata, &iclass, &code, &qual, &gadgetid)) {
             switch (iclass) {
                 case IDCMP_REFRESHWINDOW:
+                    if (vdata->view_ra) {
+                        view_displayall(vdata);
+                        break;
+                    }
                     GT_BeginRefresh(vdata->view_window);
                     GT_EndRefresh(vdata->view_window, TRUE);
                     break;
@@ -644,7 +644,7 @@ int view_idcmp(struct ViewData *vdata)
                     break;
 
                 case IDCMP_MOUSEMOVE:
-                    if (gadget->GadgetID == VIEW_SCROLLGADGET) view_fix_scroll_gadget(vdata);
+                    if (gadgetid == VIEW_SCROLLGADGET) view_fix_scroll_gadget(vdata);
                     break;
 
                 case IDCMP_MOUSEBUTTONS:
@@ -660,7 +660,7 @@ int view_idcmp(struct ViewData *vdata)
                         view_togglescroll(vdata);
                         break;
                     }
-                    switch (gadget->GadgetID) {
+                    switch (gadgetid) {
                         case VIEW_SCROLLGADGET: view_fix_scroll_gadget(vdata); break;
                     }
                     break;
@@ -669,7 +669,6 @@ int view_idcmp(struct ViewData *vdata)
                         view_togglescroll(vdata);
                         break;
                     }
-                    gadgetid = gadget->GadgetID;
                 testgad:
                     switch (gadgetid) {
                         case VIEW_SCROLLGADGET: view_fix_scroll_gadget(vdata); break;
@@ -697,8 +696,9 @@ int view_idcmp(struct ViewData *vdata)
                                 break;
                             }
                             a = atoi(buf);
+                            if (vdata->view_ra && gadgetid == VIEW_JUMPTOLINE) --a; /* it counts from 1 */
                             if (a < 0) a = 0;
-                            if (gadgetid == VIEW_JUMPTOPERCENTNUM) a = ((a + 1) * (vdata->view_last_line)) / 100;
+                            if (gadgetid == VIEW_JUMPTOPERCENT) a = (a > 100) ? vdata->view_last_line : (a * vdata->view_last_line) / 100;
                             if (a > vdata->view_last_line) a = vdata->view_last_line;
 
                             if (vdata->view_display_as_hex) {
@@ -1060,7 +1060,10 @@ int view_setupdisplay(struct ViewData *vdata)
     }
     else {
         if (!(vdata->view_screen = open_subprocess_screen(globstring[STR_TEXT_VIEWER_TITLE], scr_font[FONT_TEXT],
-                                                          &vdata->view_memory, NULL)) ||
+                                                          &vdata->view_memory, NULL,
+                                                          (config->viewbits & VIEWBITS_TEXTBORDERS)
+                                                              ? vdata->view_port_name
+                                                              : NULL)) ||
             !(vdata->view_font = OpenFont(vdata->view_screen->Font))) {
             return -4;
         }
@@ -1073,6 +1076,17 @@ int view_setupdisplay(struct ViewData *vdata)
 
     if (config->viewbits & VIEWBITS_TEXTBORDERS)
         viewwin.IDCMPFlags |= ARROWIDCMP | SCROLLERIDCMP | NUMBERIDCMP | TEXTIDCMP;
+
+    if ((config->viewbits & VIEWBITS_TEXTBORDERS) && view_ra_open(vdata, &viewwin)) {
+        SetFont(vdata->view_rastport, vdata->view_font);
+        vdata->view_lines_per_screen =
+            (vdata->view_display_bottom - vdata->view_display_top + 1) / vdata->view_font->tf_YSize;
+        vdata->view_display_height = vdata->view_lines_per_screen * vdata->view_font->tf_YSize;
+        SetAPen(vdata->view_rastport, vdata->view_colour_table[PEN_TEXTBACKGROUND]);
+        RectFill(vdata->view_rastport, vdata->view_display_left, vdata->view_display_top, vdata->view_display_right,
+                 vdata->view_display_bottom);
+        goto done;
+    }
 
     if (!(vdata->view_window = OpenWindowTags(&viewwin, WA_AutoAdjust, TRUE, TAG_END))) {
         if (!(config->viewbits & VIEWBITS_INWINDOW)) CloseScreen(vdata->view_screen); //HUX
@@ -1273,6 +1287,7 @@ int view_setupdisplay(struct ViewData *vdata)
     RefreshGList(vdata->view_gadgets, vdata->view_window, NULL, -1);
     GT_RefreshWindow(vdata->view_window, NULL);
 
+done:
     vdata->view_vis_info.vi_font = vdata->view_font;
     vdata->view_vis_info.vi_language = config->language;
 
@@ -1500,6 +1515,10 @@ struct ViewData *vdata;
         else
             a = (vdata->view_text_offset * 100) / vdata->view_last_line;
 
+        if (vdata->view_ra) {
+            view_ra_status(vdata, a);
+            return;
+        }
         GT_SetGadgetAttrs(viewGadgets[VIEW_JUMPTOLINE1], vdata->view_window, NULL, GTNM_Number, vdata->view_text_offset,
                           TAG_END);
         GT_SetGadgetAttrs(viewGadgets[VIEW_JUMPTOLINE2], vdata->view_window, NULL, GTNM_Number,
@@ -1813,7 +1832,9 @@ void view_status_text(struct ViewData *vdata, char *str)
     static char buf[108];
     struct Gadget *g = viewGadgets[VIEW_FILENAME];
 
-    if (config->viewbits & VIEWBITS_TEXTBORDERS) {
+    if (vdata->view_ra)
+        view_ra_name(vdata, str);
+    else if (config->viewbits & VIEWBITS_TEXTBORDERS) {
         strcpy(buf, str);
         GT_SetGadgetAttrs(g, vdata->view_window, NULL, GTTX_Text, (Tag)buf, TAG_END);
     }
@@ -2019,7 +2040,10 @@ void view_fix_scroll_gadget(vdata)
 struct ViewData *vdata;
 {
     int a, b, c, d;
-    GT_GetGadgetAttrs(viewGadgets[VIEW_SCROLLGADGET], vdata->view_window, NULL, GTSC_Top, (Tag)&a, TAG_END);
+    if (vdata->view_ra)
+        a = view_ra_top(vdata);
+    else
+        GT_GetGadgetAttrs(viewGadgets[VIEW_SCROLLGADGET], vdata->view_window, NULL, GTSC_Top, (Tag)&a, TAG_END);
     if (vdata->view_line_count > 0x7FFF) {
         b = vdata->view_line_count >> 15;
         a *= (b + 1);

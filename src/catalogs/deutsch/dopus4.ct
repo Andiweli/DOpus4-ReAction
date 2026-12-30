@@ -1027,7 +1027,7 @@ Bytes
 ;#DEF bytes
 ;
 STR_DISKINFO_BLOCKS
-Blocks
+Blöcke
 ;#DEF blocks
 ;
 STR_DISKINFO_FULL
@@ -1469,4 +1469,40 @@ STR_VER_NOCONFIG
 STR_CHECKFIT_TEXT
 Bytes benötigt: %11s   Bytes frei: %11s   Passt: %.1f%%
 ;#DEF Bytes needed : %11s   Bytes free : %11s   Fit : %.1f%%
+;
+STR_RA_DISKINFO
+Laufwerks-Information
+;#DEF Disk information
+;
+STR_RA_VOLUME
+Datenträger
+;#DEF Volume
+;
+STR_RA_SPACE
+Speicherplatz
+;#DEF Space
+;
+STR_RA_COLUMNS
+Spalten
+;#DEF Columns
+;
+STR_RA_DEFAULTS
+_Standard
+;#DEF _Defaults
+;
+STR_RA_PRINTPIC
+Bild drucken
+;#DEF Print picture
+;
+STR_RA_PRINTING
+Wird gedruckt...
+;#DEF Printing...
+;
+STR_RV_BUTTONS
+Seite hoch\nSeite runter\nAnfang\nEnde\nSuchen...\nDrucken...\nSchließen
+;#DEF Page up\nPage down\nTop\nBottom\nSearch...\nPrint...\nClose
+;
+STR_RV_LINES
+Zeile %ld - %ld von %ld
+;#DEF Lines %ld - %ld of %ld
 ;

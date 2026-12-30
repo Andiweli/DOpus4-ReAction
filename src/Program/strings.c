@@ -452,6 +452,16 @@ static const struct DefaultString default_strings[] = {
     { STR_VER_CONFIG, "Configuration file" },
     { STR_VER_NOCONFIG, "(not found, built-in defaults in use)" },
     { STR_CHECKFIT_TEXT, "Bytes needed : %11s   Bytes free : %11s   Fit : %.1f%%" },
+    { STR_RA_DISKINFO, "Disk information" },
+    { STR_RA_VOLUME, "Volume" },
+    { STR_RA_SPACE, "Space" },
+    { STR_RA_COLUMNS, "Columns" },
+    { STR_RA_DEFAULTS, "_Defaults" },
+    { STR_RA_PRINTPIC, "Print picture" },
+    { STR_RA_PRINTING, "Printing..." },
+    /* the text viewer: same order as STR_VIEW_BUTTONS */
+    { STR_RV_BUTTONS, "Page up\nPage down\nTop\nBottom\nSearch...\nPrint...\nClose" },
+    { STR_RV_LINES, "Lines %ld - %ld of %ld" },
     { STR_STRING_COUNT, NULL }
 };
 

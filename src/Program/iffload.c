@@ -45,6 +45,7 @@ the existing commercial status of Directory Opus 5.
  */
 
 #include "dopus.h"
+#include "radialogs.h"
 #ifdef PICTRACE
 /* Debug helper (compiled only with -DPICTRACE, build-pictrace.sh): appends one line to OUT:dopus_pic.log. */
 static void pictrace(const char *tag, long a, long b)
@@ -1501,6 +1502,169 @@ char *str;
         lsprintf(str, "%ld", 1 << bmhd.bmh_Depth);
 }
 
+/* What gfxprint() shows about the picture: name (a text number), text and (classic window) the line's position. */
+#define PRINFO_LINES 8
+struct PrintInfo {
+    int num;
+    short name[PRINFO_LINES], y[PRINFO_LINES];
+    char text[PRINFO_LINES][80];
+};
+
+/* Start a new line; returns the buffer for its text. */
+static char *prinfo(struct PrintInfo *info, int name, int y)
+{
+    int a = info->num;
+
+    if (a < PRINFO_LINES - 1) ++info->num;
+    info->name[a] = name;
+    info->y[a] = y;
+    info->text[a][0] = 0;
+    return (info->text[a]);
+}
+
+/* The settings of the print window. */
+static char print_gads_sel[4], print_firsttime;
+
+/* Read the settings of Preferences when a picture is printed for the first time. */
+static void print_getprefs(void)
+{
+    struct Preferences prefs;
+
+    if (print_firsttime) return;
+    GetPrefs(&prefs, sizeof(struct Preferences));
+    print_gads_sel[PRINT_ASPECT] = prefs.PrintAspect & 1;
+    print_gads_sel[PRINT_IMAGE] = prefs.PrintImage & 1;
+    print_gads_sel[PRINT_SHADE] = (prefs.PrintShade > 2) ? 0 : prefs.PrintShade;
+    print_firsttime = 1;
+}
+
+/*
+ * Print part X,Y,W,H of RAST (window WIND), with TITLE above it (NULL = none) and a form feed at the end. While it
+ * prints, the user can abort in the classic window PWIN (gadget PRINT_ABORT) or in the ReAction window G.
+ */
+static void gfxdump(struct Window *wind, struct RastPort *rast, int x, int y, int w, int h, char *title, int formfeed,
+                    struct Window *pwin, struct RaGui *g)
+{
+    union printerIO *print_request; /* IO request for Print operation */
+    struct PrinterData *pd;
+    struct Preferences *prefs;
+    struct IntuiMessage *msg;
+    struct Window *reqwin = g ? Window : pwin;
+    ULONG sigs = g ? ra_abortsig(g) : 1 << pwin->UserPort->mp_SigBit;
+    int abort = 0, stop;
+
+    if (!(print_request = (union printerIO *)LCreateExtIO(general_port, sizeof(union printerIO)))) return;
+    if (!(OpenDevice("printer.device", 0, (struct IORequest *)print_request, 0))) {
+        pd = (struct PrinterData *)print_request->iodrp.io_Device;
+        prefs = &pd->pd_Preferences;
+        prefs->PrintAspect = print_gads_sel[PRINT_ASPECT];
+        prefs->PrintImage = print_gads_sel[PRINT_IMAGE];
+        prefs->PrintShade = print_gads_sel[PRINT_SHADE];
+        prefs->PrintXOffset = 0;
+
+        print_request->ios.io_Command = CMD_WRITE;
+        print_request->ios.io_Data = "\033#1";
+        print_request->ios.io_Length = -1;
+        while (DoIO((struct IORequest *)print_request)) {
+            reqoverride = reqwin;
+            stop = !simplerequest(globstring[STR_ERROR_INITIALISING_PRINTER], globstring[STR_TRY_AGAIN], str_cancelstring,
+                                  NULL);
+            reqoverride = NULL;
+            if (stop) goto closeprinter;
+        }
+
+        if (title) {
+            print_request->ios.io_Command = CMD_WRITE;
+            print_request->ios.io_Data = title;
+            print_request->ios.io_Length = -1;
+            if (DoIO((struct IORequest *)print_request)) goto closeprinter;
+        }
+
+        print_request->iodrp.io_Command = PRD_DUMPRPORT;
+        print_request->iodrp.io_RastPort = rast;
+        print_request->iodrp.io_ColorMap = wind->WScreen->ViewPort.ColorMap;
+        print_request->iodrp.io_Modes = GetVPModeID(&(wind->WScreen->ViewPort));
+        print_request->iodrp.io_SrcX = x;
+        print_request->iodrp.io_SrcY = y;
+        print_request->iodrp.io_SrcWidth = w;
+        print_request->iodrp.io_SrcHeight = h;
+        print_request->iodrp.io_Special = SPECIAL_FULLCOLS | SPECIAL_ASPECT | SPECIAL_NOFORMFEED;
+        if (!print_gads_sel[PRINT_PLACE]) print_request->iodrp.io_Special |= SPECIAL_CENTER;
+
+        SendIO((struct IORequest *)print_request);
+        FOREVER
+        {
+            Wait(sigs | 1 << general_port->mp_SigBit);
+            while (GetMsg(general_port));
+            stop = 0;
+            if (g)
+                stop = ra_checkabort(g);
+            else
+                while ((msg = (struct IntuiMessage *)GetMsg(pwin->UserPort))) {
+                    if (msg->Class == IDCMP_GADGETUP && ((struct Gadget *)msg->IAddress)->GadgetID == PRINT_ABORT) stop = 1;
+                    ReplyMsg((struct Message *)msg);
+                }
+            if (stop) {
+                reqoverride = reqwin;
+                abort = simplerequest(globstring[STR_REALLY_ABORT_PRINT], globstring[STR_ABORT],
+                                      globstring[STR_CONTINUE], NULL);
+                reqoverride = NULL;
+                if (abort) AbortIO((struct IORequest *)print_request);
+            }
+            if (abort || (CheckIO((struct IORequest *)print_request))) break;
+        }
+        WaitIO((struct IORequest *)print_request);
+        if (!abort && formfeed) {
+            print_request->ios.io_Command = CMD_WRITE;
+            print_request->ios.io_Data = "\f";
+            print_request->ios.io_Length = -1;
+            DoIO((struct IORequest *)print_request);
+        }
+    closeprinter:
+        CloseDevice((struct IORequest *)print_request);
+    }
+    LDeleteExtIO((struct IORequest *)print_request);
+}
+
+/* gfxprint() with ReAction windows on the screen of DOpus. Returns 0 if that is not possible. */
+static int gfxprint_ra(struct Window *wind, struct RastPort *rast, int x, int y, int w, int h, struct PrintInfo *info,
+                       char *title)
+{
+    static int formfeed = 1, withtitle;
+    struct RaGui *g;
+    char *names, *values;
+    APTR save;
+    int a, len = 1, ret;
+
+    for (a = 0; a < info->num; a++) len += strlen(globstring[info->name[a]]) + 1 + 80;
+    if (!(names = AllocVec(len * 2, MEMF_CLEAR))) return (0);
+    values = names + len;
+    for (a = 0; a < info->num; a++) {
+        strcat(names, globstring[info->name[a]]);
+        strcat(values, info->text[a]);
+        if (a < info->num - 1) {
+            strcat(names, "\n");
+            strcat(values, "\n");
+        }
+    }
+    ret = ra_printpicture(names, values, print_gads_sel, &formfeed, &withtitle);
+    if (ret == 1) {
+        g = ra_openabort(globstring[STR_RA_PRINTING], info->text[0], globstring[STR_ABORT_PRINT]);
+        if (g) {
+            save = main_proc->pr_WindowPtr;
+            main_proc->pr_WindowPtr = (APTR)Window;
+            gfxdump(wind, rast, x, y, w, h, withtitle ? title : NULL, formfeed, NULL, g);
+            main_proc->pr_WindowPtr = save;
+            ra_closeabort(g);
+        }
+    }
+    FreeVec(names);
+    if (ret == RA_FAILED) return (0);
+    ScreenToFront(wind->WScreen);
+    ActivateWindow(wind);
+    return (1);
+}
+
 /*
  * Print the shown picture (window WIND, rastport RAST, area X,Y,W,H) on the printer through printer.device's
  * PRD_DUMPRPORT command (a graphic dump of a RastPort).
@@ -1555,27 +1719,109 @@ int x, y, w, h, iff;
                               NULL, 0, NULL, PRINT_CANCEL, NULL } },
         abortprintgad = { NULL, 60, 0,    200,         80,  GFLG_GADGHCOMP, GACT_RELVERIFY, GTYP_BOOLGADGET, NULL, NULL,
                           NULL, 0,  NULL, PRINT_ABORT, NULL };
-    static char print_gads_sel[4] = { 0, 0, 0, 0 }, print_gads_max[4] = { 1, 1, 2, 1 };
+    static char print_gads_max[4] = { 1, 1, 2, 1 };
     static USHORT basepalette[4] = { 0xaaa, 0x000, 0xfff, 0x679 };
-    static char firsttime;
 
     struct IntuiMessage *msg;
     struct Window *pwin;
     struct Screen *pscr;
     struct RastPort *prp;
     struct DOpusRemember *pkey = NULL;
-    struct PrinterData *pd;
-    struct Preferences *prefs;
-    union printerIO *print_request; /* IO request for Print operation */
+    struct PrintInfo info;
     APTR save;
     ULONG class;
     USHORT code, gadgetid, qual;
-    int a, /*b,*/ abort = 0, goff, fnum;
-    char buf[200], modes[140], *ptr, pactcode[6], cols[30], title[120];
+    int a, goff, fnum;
+    char buf[200], modes[140], *ptr, shortname[44], pactcode[6], cols[30], title[200];
     char *printgadtxt[9],
         *printabortgadtxt[2] = { NULL, NULL }, *print_aspect_txt[2], *print_image_txt[2], *print_shade_txt[3],
         *print_placement_txt[2],
         **print_gads_txt[4] = { print_aspect_txt, print_image_txt, print_shade_txt, print_placement_txt };
+
+    info.num = 0;
+    if (iff) {
+        LStrnCpy(shortname, BaseName(picturename), 43);
+        shortname[43] = 0;
+        ptr = shortname;
+        getcolstring(cols);
+        strcpy(prinfo(&info, STR_FILE, 19), ptr);
+        lsprintf(prinfo(&info, STR_IMAGE_SIZE, 35), "%ld x %ld", bmhd.bmh_Width, bmhd.bmh_Height);
+
+        if (anim.first_frame) {
+            if (anim.framenum < 2)
+                fnum = 1;
+            else
+                fnum = anim.framenum - 1;
+            lsprintf(prinfo(&info, STR_NUM_FRAMES, 43), "%ld %s %ld @ %ld/sec", fnum, globstring[STR_OF],
+                     anim.framecount + (1 - got_dpan), anim.framespersec);
+            lsprintf(prinfo(&info, STR_ANIM_TYPE, 51), "ANIM Op %ld", anim.type);
+
+            lsprintf(title, "IFF ANIM : %s   %s %ld %s %ld   %ld x %ld x %s\n\n", ptr, globstring[STR_FRAME], fnum,
+                     globstring[STR_OF], anim.framecount + 1, bmhd.bmh_Width, bmhd.bmh_Height, cols);
+        }
+        else {
+            lsprintf(prinfo(&info, STR_PAGE_SIZE, 43), "%ld x %ld", bmhd.bmh_PageWidth, bmhd.bmh_PageHeight);
+            lsprintf(prinfo(&info, STR_SCREEN_SIZE, 51), "%ld x %ld", iffscreen->Width, iffscreen->Height);
+
+            lsprintf(title, "IFF ILBM : %s   %ld x %ld x %s\n\n", ptr, bmhd.bmh_Width, bmhd.bmh_Height, cols);
+        }
+        lsprintf(prinfo(&info, STR_DEPTH, 67), "%ld", bmhd.bmh_Depth);
+        strcpy(prinfo(&info, STR_COLOURS, 75), cols);
+
+        getviewmodes(modes);
+        modes[79] = 0;
+        strcpy(prinfo(&info, STR_SCREEN_MODES, 83), modes);
+    }
+    else if (show_global_font) {
+        char *fontname = shortname;
+
+        LStrnCpy(fontname, show_global_font->tf_Message.mn_Node.ln_Name, 43);
+        fontname[43] = 0;
+        if ((ptr = strstri(fontname, ".font"))) *ptr = 0;
+
+        strcpy(prinfo(&info, STR_FONT, 19), fontname);
+        lsprintf(prinfo(&info, STR_FONT_SIZE, 35), "%ld", show_global_font->tf_YSize);
+        lsprintf(prinfo(&info, STR_NUM_CHARS, 51), "%ld (%ld - %ld)",
+                 (show_global_font->tf_HiChar - show_global_font->tf_LoChar) + 1, show_global_font->tf_LoChar,
+                 show_global_font->tf_HiChar);
+
+        ptr = prinfo(&info, STR_FONT_STYLE, 67);
+        if ((show_global_font->tf_Style & 15) == 0)
+            strcpy(ptr, "NORMAL");
+        else {
+            if (show_global_font->tf_Style & FSF_UNDERLINED) strcat(ptr, "ULINED ");
+            if (show_global_font->tf_Style & FSF_BOLD) strcat(ptr, "BOLD ");
+            if (show_global_font->tf_Style & FSF_ITALIC) strcat(ptr, "ITALIC ");
+            if (show_global_font->tf_Style & FSF_EXTENDED) strcat(ptr, "EXTEND");
+        }
+
+        ptr = prinfo(&info, STR_FONT_FLAGS, 75);
+        if (show_global_font->tf_Flags & FPF_TALLDOT) strcat(ptr, "TALL ");
+        if (show_global_font->tf_Flags & FPF_WIDEDOT) strcat(ptr, "WIDE ");
+        if (show_global_font->tf_Flags & FPF_PROPORTIONAL) strcat(ptr, "PROP");
+
+        lsprintf(title, "Font : %s/%ld   %ld chars (%ld - %ld)\n\n", fontname, show_global_font->tf_YSize,
+                 (show_global_font->tf_HiChar - show_global_font->tf_LoChar) + 1, show_global_font->tf_LoChar,
+                 show_global_font->tf_HiChar);
+    }
+    else if (show_global_icon) {
+        LStrnCpy(shortname, show_global_icon_name, 43);
+        shortname[43] = 0;
+        strcpy(prinfo(&info, STR_ICON, 27), shortname);
+        strcpy(prinfo(&info, STR_ICON_TYPE, 43), icon_type_names[show_global_icon->do_Type - 1]);
+        strcpy(prinfo(&info, STR_ICON_ALTERNATE, 59),
+               (show_global_icon->do_Gadget.Flags & GFLG_GADGHIMAGE) ? globstring[STR_YES] : globstring[STR_NO]);
+        if (show_global_icon->do_DefaultTool) {
+            LStrnCpy(ptr = prinfo(&info, STR_ICON_DEFAULTTOOL, 75), show_global_icon->do_DefaultTool, 79);
+            ptr[79] = 0;
+        }
+        lsprintf(title, "Workbench %s : %s\n\n", globstring[STR_ICON], shortname);
+    }
+    else
+        title[0] = 0;
+
+    print_getprefs();
+    if (gfxprint_ra(wind, rast, x, y, w, h, &info, title)) return;
 
     if (scrdata_is_pal) {
         printscreen.Height = printwin.Height = 256;
@@ -1629,103 +1875,9 @@ int x, y, w, h, iff;
     Do3DFrame(prp, 0, 4 + goff, 320, 88, globstring[STR_DESCRIPTION], 2, 1);
     Do3DFrame(prp, 0, 98 + goff, 320, 86, globstring[STR_PRINT_CONTROL], 2, 1);
 
-    if (iff) {
-        ptr = BaseName(picturename);
-        getcolstring(cols);
-        lsprintf(buf, "%12s : %s", globstring[STR_FILE], ptr);
-        iffinfotxt(prp, buf, 7, 19 + goff);
-
-        lsprintf(buf, "%12s : %ld x %ld", globstring[STR_IMAGE_SIZE], bmhd.bmh_Width, bmhd.bmh_Height);
-        iffinfotxt(prp, buf, 7, 35 + goff);
-
-        if (anim.first_frame) {
-            if (anim.framenum < 2)
-                fnum = 1;
-            else
-                fnum = anim.framenum - 1;
-            lsprintf(buf, "%12s : %ld %s %ld @ %ld/sec", globstring[STR_NUM_FRAMES], fnum, globstring[STR_OF],
-                     anim.framecount + (1 - got_dpan), anim.framespersec);
-            iffinfotxt(prp, buf, 7, 43 + goff);
-
-            lsprintf(buf, "%12s : ANIM Op %ld", globstring[STR_ANIM_TYPE], anim.type);
-            iffinfotxt(prp, buf, 7, 51 + goff);
-
-            lsprintf(title, "IFF ANIM : %s   %s %ld %s %ld   %ld x %ld x %s\n\n", ptr, globstring[STR_FRAME], fnum,
-                     globstring[STR_OF], anim.framecount + 1, bmhd.bmh_Width, bmhd.bmh_Height, cols);
-        }
-        else {
-            lsprintf(buf, "%12s : %ld x %ld", globstring[STR_PAGE_SIZE], bmhd.bmh_PageWidth, bmhd.bmh_PageHeight);
-            iffinfotxt(prp, buf, 7, 43 + goff);
-
-            lsprintf(buf, "%12s : %ld x %ld", globstring[STR_SCREEN_SIZE], iffscreen->Width, iffscreen->Height);
-            iffinfotxt(prp, buf, 7, 51 + goff);
-
-            lsprintf(title, "IFF ILBM : %s   %ld x %ld x %s\n\n", ptr, bmhd.bmh_Width, bmhd.bmh_Height, cols);
-        }
-        lsprintf(buf, "%12s : %ld", globstring[STR_DEPTH], bmhd.bmh_Depth);
-        iffinfotxt(prp, buf, 7, 67 + goff);
-
-        lsprintf(buf, "%12s : %s", globstring[STR_COLOURS], cols);
-        iffinfotxt(prp, buf, 7, 75 + goff);
-
-        getviewmodes(modes);
-        lsprintf(buf, "%12s : %s", globstring[STR_SCREEN_MODES], modes);
-        iffinfotxt(prp, buf, 7, 83 + goff);
-    }
-    else if (show_global_font) {
-        char fontname[40], *ptr;
-
-        strcpy(fontname, show_global_font->tf_Message.mn_Node.ln_Name);
-        if ((ptr = strstri(fontname, ".font"))) *ptr = 0;
-
-        lsprintf(buf, "%12s : %s", globstring[STR_FONT], fontname);
-        iffinfotxt(prp, buf, 7, 19 + goff);
-
-        lsprintf(buf, "%12s : %ld", globstring[STR_FONT_SIZE], show_global_font->tf_YSize);
-        iffinfotxt(prp, buf, 7, 35 + goff);
-
-        lsprintf(buf, "%12s : %ld (%ld - %ld)", globstring[STR_NUM_CHARS],
-                 (show_global_font->tf_HiChar - show_global_font->tf_LoChar) + 1, show_global_font->tf_LoChar,
-                 show_global_font->tf_HiChar);
-        iffinfotxt(prp, buf, 7, 51 + goff);
-
-        lsprintf(buf, "%12s :", globstring[STR_FONT_STYLE]);
-        if ((show_global_font->tf_Style & 15) == 0)
-            strcat(buf, " NORMAL");
-        else {
-            if (show_global_font->tf_Style & FSF_UNDERLINED) strcat(buf, " ULINED");
-            if (show_global_font->tf_Style & FSF_BOLD) strcat(buf, " BOLD");
-            if (show_global_font->tf_Style & FSF_ITALIC) strcat(buf, " ITALIC");
-            if (show_global_font->tf_Style & FSF_EXTENDED) strcat(buf, " EXTEND");
-        }
-        iffinfotxt(prp, buf, 7, 67 + goff);
-
-        lsprintf(buf, "%12s :", globstring[STR_FONT_FLAGS]);
-        if (show_global_font->tf_Flags & FPF_TALLDOT) strcat(buf, " TALL");
-        if (show_global_font->tf_Flags & FPF_WIDEDOT) strcat(buf, " WIDE");
-        if (show_global_font->tf_Flags & FPF_PROPORTIONAL) strcat(buf, " PROP");
-        iffinfotxt(prp, buf, 7, 75 + goff);
-
-        lsprintf(title, "Font : %s/%ld   %ld chars (%ld - %ld)\n\n", fontname, show_global_font->tf_YSize,
-                 (show_global_font->tf_HiChar - show_global_font->tf_LoChar) + 1, show_global_font->tf_LoChar,
-                 show_global_font->tf_HiChar);
-    }
-    else if (show_global_icon) {
-        lsprintf(buf, "%12s : %s", globstring[STR_ICON], show_global_icon_name);
-        iffinfotxt(prp, buf, 7, 27 + goff);
-
-        lsprintf(buf, "%12s : %s", globstring[STR_ICON_TYPE], icon_type_names[show_global_icon->do_Type - 1]);
-        iffinfotxt(prp, buf, 7, 43 + goff);
-
-        lsprintf(buf, "%12s : %s", globstring[STR_ICON_ALTERNATE],
-                 (show_global_icon->do_Gadget.Flags & GFLG_GADGHIMAGE) ? globstring[STR_YES] : globstring[STR_NO]);
-        iffinfotxt(prp, buf, 7, 59 + goff);
-
-        if (show_global_icon->do_DefaultTool) {
-            lsprintf(buf, "%12s : %s", globstring[STR_ICON_DEFAULTTOOL], show_global_icon->do_DefaultTool);
-            iffinfotxt(prp, buf, 7, 75 + goff);
-        }
-        lsprintf(title, "Workbench %s : %s\n\n", globstring[STR_ICON], show_global_icon_name);
+    for (a = 0; a < info.num; a++) {
+        lsprintf(buf, "%12s : %s", globstring[info.name[a]], info.text[a]);
+        iffinfotxt(prp, buf, 7, info.y[a] + goff);
     }
 
     for (a = 0; a < 8; a++) printgadgets[a].TopEdge += goff;
@@ -1733,17 +1885,6 @@ int x, y, w, h, iff;
     AddGadgetBorders(&pkey, printgadgets, 4, 2, 1);
     AddGadgetBorders(&pkey, &printgadgets[PRINT_OKAY], 2, 2, 1);
     AddGadgets(pwin, printgadgets, printgadtxt, 8, 2, 1, 1);
-
-    if (!firsttime) {
-        struct Preferences prefs;
-
-        GetPrefs(&prefs, sizeof(struct Preferences));
-        print_gads_sel[PRINT_ASPECT] = prefs.PrintAspect;
-        print_gads_sel[PRINT_IMAGE] = prefs.PrintImage;
-        print_gads_sel[PRINT_SHADE] = prefs.PrintShade;
-
-        firsttime = 1;
-    }
 
     for (a = 0; a < 4; a++) {
         DoCycleGadget(&printgadgets[a], pwin, print_gads_txt[a], print_gads_sel[a]);
@@ -1825,81 +1966,12 @@ doprint:
     AddGadgetBorders(&pkey, &abortprintgad, 1, 2, 1);
     AddGadgets(pwin, &abortprintgad, printabortgadtxt, 1, 2, 1, 1);
     SetBusyPointer(pwin);
-    if ((print_request = (union printerIO *)LCreateExtIO(general_port, sizeof(union printerIO)))) {
-        if (!(OpenDevice("printer.device", 0, (struct IORequest *)print_request, 0))) {
-            pd = (struct PrinterData *)print_request->iodrp.io_Device;
-            prefs = &pd->pd_Preferences;
-            prefs->PrintAspect = print_gads_sel[PRINT_ASPECT];
-            prefs->PrintImage = print_gads_sel[PRINT_IMAGE];
-            prefs->PrintShade = print_gads_sel[PRINT_SHADE];
-            prefs->PrintXOffset = 0;
-
-            print_request->ios.io_Command = CMD_WRITE;
-            print_request->ios.io_Data = "\033#1";
-            print_request->ios.io_Length = -1;
-            while (DoIO((struct IORequest *)print_request)) {
-                reqoverride = pwin;
-                a = simplerequest(globstring[STR_ERROR_INITIALISING_PRINTER], globstring[STR_TRY_AGAIN],
-                                  str_cancelstring, NULL);
-                reqoverride = NULL;
-                if (!a) goto closeprinter;
-            }
-
-            if (printgadgets[5].Flags & GFLG_SELECTED) {
-                print_request->ios.io_Command = CMD_WRITE;
-                print_request->ios.io_Data = title;
-                print_request->ios.io_Length = -1;
-                if (DoIO((struct IORequest *)print_request)) goto closeprinter;
-            }
-
-            print_request->iodrp.io_Command = PRD_DUMPRPORT;
-            print_request->iodrp.io_RastPort = rast;
-            print_request->iodrp.io_ColorMap = wind->WScreen->ViewPort.ColorMap;
-            print_request->iodrp.io_Modes = GetVPModeID(&(wind->WScreen->ViewPort));
-            print_request->iodrp.io_SrcX = x;
-            print_request->iodrp.io_SrcY = y;
-            print_request->iodrp.io_SrcWidth = w;
-            print_request->iodrp.io_SrcHeight = h;
-            print_request->iodrp.io_Special = SPECIAL_FULLCOLS | SPECIAL_ASPECT | SPECIAL_NOFORMFEED;
-            if (!print_gads_sel[PRINT_PLACE]) print_request->iodrp.io_Special |= SPECIAL_CENTER;
-            if (!(printgadgets[4].Flags & GFLG_SELECTED)) print_request->iodrp.io_Special |= SPECIAL_NOFORMFEED;
-
-            SendIO((struct IORequest *)print_request);
-            FOREVER
-            {
-                Wait(1 << pwin->UserPort->mp_SigBit | 1 << general_port->mp_SigBit);
-                while (GetMsg(general_port));
-                while ((msg = (struct IntuiMessage *)GetMsg(pwin->UserPort))) {
-                    class = msg->Class;
-                    if (class == IDCMP_GADGETUP) gadgetid = ((struct Gadget *)msg->IAddress)->GadgetID;
-                    ReplyMsg((struct Message *)msg);
-                    if (class == IDCMP_GADGETUP && gadgetid == PRINT_ABORT) {
-                        reqoverride = pwin;
-                        abort = simplerequest(globstring[STR_REALLY_ABORT_PRINT], globstring[STR_ABORT],
-                                              globstring[STR_CONTINUE], NULL);
-                        reqoverride = NULL;
-                        if (abort) AbortIO((struct IORequest *)print_request);
-                        break;
-                    }
-                }
-                if (abort || (CheckIO((struct IORequest *)print_request))) break;
-            }
-            WaitIO((struct IORequest *)print_request);
-            if (!abort && printgadgets[4].Flags & GFLG_SELECTED) {
-                print_request->ios.io_Command = CMD_WRITE;
-                print_request->ios.io_Data = "\f";
-                print_request->ios.io_Length = -1;
-                DoIO((struct IORequest *)print_request);
-            }
-        closeprinter:
-            CloseDevice((struct IORequest *)print_request);
-        }
-        LDeleteExtIO((struct IORequest *)print_request);
-    }
+    gfxdump(wind, rast, x, y, w, h, (printgadgets[5].Flags & GFLG_SELECTED) ? title : NULL,
+            printgadgets[4].Flags & GFLG_SELECTED, pwin, NULL);
 endprint:
     for (a = 0; a < 8; a++) printgadgets[a].TopEdge -= goff;
     main_proc->pr_WindowPtr = save;
-    ActivateWindow(iffwindow);
+    ActivateWindow(wind);
     ScreenToBack(pscr);
     CloseWindow(pwin);
     CloseScreen(pscr);

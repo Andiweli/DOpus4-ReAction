@@ -30,6 +30,27 @@ the existing commercial status of Directory Opus 5.
 
 */
 
+/* The gadgets of the viewer (their numbers in messages) */
+enum {
+    VIEW_SCROLLGADGET,
+    VIEW_PAGEUP,
+    VIEW_PAGEDOWN,
+    VIEW_GOTOP,
+    VIEW_GOBOTTOM,
+    VIEW_SEARCH,
+    VIEW_PRINT,
+    VIEW_QUIT,
+    VIEW_JUMPTOPERCENT,
+    VIEW_JUMPTOPERCENTNUM,
+    VIEW_JUMPTOLINE,
+    VIEW_JUMPTOLINE1,
+    VIEW_JUMPTOLINE2,
+    VIEW_LINECOUNT,
+    VIEW_FILENAME,
+
+    VIEW_GAD_COUNT
+};
+
 struct ViewData {
     int view_file_size;
     int view_max_line_length;
@@ -97,6 +118,15 @@ struct ViewData {
 
     short view_colour_table[8];
     struct VisInfo view_vis_info;
+    struct ViewRa *view_ra; /* the ReAction window (raview.c), NULL = classic window */
 };
+
+/* raview.c */
+int view_ra_open(struct ViewData *vdata, struct NewWindow *nw);
+void view_ra_close(struct ViewData *vdata);
+int view_ra_getmsg(struct ViewData *vdata, ULONG *class, USHORT *code, USHORT *qual, USHORT *gadgetid);
+void view_ra_status(struct ViewData *vdata, int percent);
+void view_ra_name(struct ViewData *vdata, char *text);
+int view_ra_top(struct ViewData *vdata);
 
 #endif /* DOPUS_VIEW_H */

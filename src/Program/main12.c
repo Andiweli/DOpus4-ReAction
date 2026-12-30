@@ -33,6 +33,7 @@ the existing commercial status of Directory Opus 5.
 #include <dos/filehandler.h>
 
 #include "dopus.h"
+#include "radialogs.h"
 
 #ifdef __SASC__
 #include <i64.h>
@@ -69,6 +70,40 @@ static short diskinfo_heads[] = { STR_DISKINFO_DEVICE,  STR_DISKINFO_NAME,      
                                   STR_DISKINFO_DATE,    STR_DISKINFO_FILESYSTEM };
 
 /*
+ * "SIZE  (n bytes; n blocks)" for the ReAction window, where the numbers need no columns. (Digits by hand: not every
+ * sprintf() knows numbers of 64 bits.)
+ */
+static void spacetext(char *buf, ULONG blocks, ULONG blocksize)
+{
+    unsigned long long bytes = (unsigned long long)blocks * blocksize;
+    char size[20], digits[24];
+    int a = 23;
+
+    getsizestring(size, bytes);
+    digits[23] = 0;
+    do digits[--a] = '0' + bytes % 10;
+    while ((bytes /= 10) && a);
+    lsprintf(buf, "%s  (%s %s; %ld %s)", size, digits + a, globstring[STR_DISKINFO_BYTES], blocks,
+             globstring[STR_DISKINFO_BLOCKS]);
+}
+
+static int diskinfo_unit; /* the floppy drive shown by dodiskinfo(), -1 = none */
+static int diskinfo_disk; /* is there a disk in it? */
+
+/* A disk was inserted or removed: is there a new one in the drive that is shown? */
+static int newdisk(void)
+{
+    UBYTE old = disk_change_state;
+    int disk = diskinfo_disk;
+
+    if (diskinfo_unit < 0) return (0);
+    setupchangestate();
+    diskinfo_disk = (disk_change_state & (1 << diskinfo_unit)) ? 1 : 0;
+    disk_change_state = old; /* the main window still has to see the change */
+    return (diskinfo_disk && !disk);
+}
+
+/*
  * The "DiskInfo" function: show name, size, used/free space, block size, state and file system of the volume
  * holding PATH in a requester. Info() fills a struct InfoData with these values; the file system type is a
  * 4-letter "DOS type" such as DOS\1 (FFS) or PFS\3.
@@ -84,13 +119,13 @@ char *path;
 #else
     unsigned long long a;
 #endif
-    int b, c, isd = -1, cx, cy, fail = 0, xoffset, yoffset, titwidth;
-    static char disktxt[11][60], buf[256], formstr[80], diskname[256], dname[10], buf1[40];
+    int b, c, isd = -1, cx, cy, fail = 0, xoffset, yoffset, titwidth, used;
+    static char disktxt[11][60], ratxt[3][80], buf[256], formstr[80], diskname[256], dname[10], buf1[40];
     float f;
     struct DateStamp ds;
     struct MsgPort *prt;
     struct Gadget contgad;
-    char *gad_gads[2], *uscore, cont_key;
+    char *gad_gads[2], *uscore, cont_key, *values[ITEM_NUM];
     BPTR lock;
     UBYTE old_change_state;
     ULONG class;
@@ -102,12 +137,13 @@ char *path;
     cx = scr_font[FONT_REQUEST]->tf_XSize;
     cy = scr_font[FONT_REQUEST]->tf_YSize;
 
+getnewdisk:
+    used = isd = -1;
     for (i = 0; i < ITEM_NUM; i++) {
         disktxt[i][0] = '-';
         disktxt[i][1] = 0;
     }
     main_proc->pr_WindowPtr = (APTR)-1;
-getnewdisk:
     strcpy(diskname, path);
     if (getroot(diskname, &ds)) {
         strcat(diskname, ":");
@@ -170,11 +206,15 @@ getnewdisk:
                         sprintf(buf1, "%llu", a);
 #endif
                         lsprintf(disktxt[4], formstr, buf1, (infodata.id_NumBlocks - infodata.id_NumBlocksUsed), buf);
+                        spacetext(ratxt[0], infodata.id_NumBlocks, infodata.id_BytesPerBlock);
+                        spacetext(ratxt[1], infodata.id_NumBlocksUsed, infodata.id_BytesPerBlock);
+                        spacetext(ratxt[2], infodata.id_NumBlocks - infodata.id_NumBlocksUsed, infodata.id_BytesPerBlock);
 
                         if (infodata.id_NumBlocks)
                             f = ((infodata.id_NumBlocksUsed * 100.0) / infodata.id_NumBlocks);
                         else
                             f = 100.0;
+                        used = f * 10;
                         sprintf(buf, "%.1f", f);
                         sprintf(buf1, "%.1f", 100.0 - f);
                         lsprintf(disktxt[5], "%s%% %s; %s%% %s", buf, globstring[STR_DISKINFO_FULL], buf1,
@@ -254,6 +294,13 @@ getnewdisk:
         doerror(-1);
         return;
     }
+
+    for (i = 0; i < ITEM_NUM; i++) values[i] = (used >= 0 && i >= 2 && i <= 4) ? ratxt[i - 2] : disktxt[i];
+    diskinfo_unit = isd;
+    newdisk();
+    i = ra_diskinfo(diskinfo_heads, values, used, newdisk);
+    if (i == 2) goto getnewdisk;
+    if (i != RA_FAILED) return;
 
     b = 0;
     titwidth = 0;

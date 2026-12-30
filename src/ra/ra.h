@@ -34,6 +34,8 @@
 #include <gadgets/fuelgauge.h>
 #include <gadgets/slider.h>
 #include <gadgets/page.h>
+#include <gadgets/space.h>
+#include <gadgets/scroller.h>
 #include <utility/hooks.h>
 #include <images/label.h>
 #include <images/bevel.h>
@@ -49,6 +51,8 @@ enum {
     RA_LISTBROWSER,
     RA_FUELGAUGE,
     RA_SLIDER,
+    RA_SPACE,
+    RA_SCROLLER,
     RA_NUMCLASSES,
     RA_PAGE = RA_NUMCLASSES /* comes with layout.gadget */
 };
@@ -100,6 +104,11 @@ struct RaGui {
     UWORD rawcode, rawqual;       /* the last key (with IDCMP_RAWKEY) */
     struct Hook hook;
     int freeheight; /* set before ra_open(): the user can change the window's height (lists) */
+    struct IBox *box; /* set before ra_open(): position and size of the window; it cannot be resized then */
+    int borderless;   /* ...and without a border (a window that fills a screen of its own) */
+    /* set before ra_open(): sees every message of the classes in g->idcmp first. No global data in it (register a4)! */
+    void (*msghook)(struct RaGui *g, struct IntuiMessage *msg);
+    APTR user;
 };
 
 int ra_begin(struct RaGui *g, struct Screen *screen, ULONG classes);

@@ -463,3 +463,201 @@ int ra_versioninfo(char *program, char *system, char *configfile)
     ra_enddialog(g);
     return (0);
 }
+
+#define RID_GAUGE_MAX 1000
+
+/*
+ * DiskInfo: HEADS and VALUES are the eleven lines of dodiskinfo() (main12.c), USED is the used part in tenths of a
+ * percent (-1 = unknown). Returns RA_FAILED, 1 = closed, or 2 when CHANGED() said that the disk has to be read again.
+ */
+int ra_diskinfo(short *heads, char **values, int used, int (*changed)(void))
+{
+    /* the lines of the two tables; line 5 (percent) is the gauge */
+    static const char volume[5] = { 1, 0, 9, 8, 10 }, space[5] = { 2, 3, 4, 6, 7 };
+    char *button[1] = { globstring[STR_CONTINUE] }, *names[2], *texts[2];
+    struct RaGui *g;
+    Object *table[2], *gauge = NULL, *root;
+    int a, b, id, code, event, w = 0, w2, len[2] = { 1, 1 }, ret = RA_FAILED;
+
+    if (!(g = ra_dialog(Window, used >= 0 ? RAF(RA_FUELGAUGE) : 0))) return (RA_FAILED);
+    g->idcmp = IDCMP_DISKINSERTED | IDCMP_DISKREMOVED;
+    for (a = 0; a < 11; a++) {
+        len[0] += strlen(globstring[heads[a]]) + 1;
+        len[1] += strlen(values[a]) + 1;
+    }
+    for (a = 0; a < 2; a++) {
+        if (!(names[a] = ra_alloc(g, len[0])) || !(texts[a] = ra_alloc(g, len[1]))) goto end;
+        names[a][0] = texts[a][0] = 0;
+        for (b = 0; b < 5; b++) {
+            id = a ? space[b] : volume[b];
+            strcat(names[a], globstring[heads[id]]);
+            strcat(texts[a], values[id]);
+            if (b < 4) {
+                strcat(names[a], "\n");
+                strcat(texts[a], "\n");
+            }
+        }
+        if ((w2 = ra_linewidth(g, names[a])) > w) w = w2;
+    }
+    if (used >= 0)
+        gauge = ra_new(g, RA_FUELGAUGE, FUELGAUGE_Min, 0, FUELGAUGE_Max, RID_GAUGE_MAX, FUELGAUGE_Level, used,
+                       FUELGAUGE_Percent, FALSE, FUELGAUGE_Ticks, 0, FUELGAUGE_ShortTicks, FALSE, FUELGAUGE_TickSize, 0,
+                       FUELGAUGE_Justification, FGJ_CENTER, GA_Text, (ULONG)values[5], TAG_END);
+    table[0] = ra_table(g, globstring[STR_RA_VOLUME], names[0], texts[0], w);
+    table[1] = ra_table(g, globstring[STR_RA_SPACE], names[1], texts[1], w);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(table[0]), ADD(table[1]), gauge ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)gauge,
+                  gauge ? CHILD_MinHeight : TAG_IGNORE, g->dri->dri_Font->tf_YSize + 6,
+                  ADD(ra_buttonrow(g, 1, button, 1)), CHILD_WeightedHeight, 0, TAG_END);
+    if (!ra_open(g, globstring[STR_RA_DISKINFO], Window, root)) goto end;
+    for (ret = 0; !ret;) {
+        event = ra_event(g, &id, &code);
+        if (event == EV_OTHER) {
+            g->diskchange = 0;
+            if (changed()) ret = 2;
+        }
+        else if (event != EV_NONE)
+            ret = 1;
+    }
+end:
+    ra_enddialog(g);
+    return (ret);
+}
+
+/*
+ * The columns of a lister: NAMES are the COUNT columns that can be hidden, bit n of *SHOWN = column n is shown.
+ * Returns RA_FAILED, 0 = cancel, 1 = okay, 2 = back to the default columns.
+ */
+int ra_columns(char **names, int count, ULONG *shown)
+{
+    enum { RID_OKAY = 1, RID_DEFAULTS, RID_CANCEL, RID_CHECK };
+    char *buttons[3] = { globstring[STR_OKAY], globstring[STR_RA_DEFAULTS], globstring[STR_CANCEL] };
+    struct TagItem tags[24];
+    struct RaGui *g;
+    Object *check[16], *root;
+    int a, n = 0, id, code, event, ret = -1;
+
+    if (count > 16 || !(g = ra_dialog(Window, RAF(RA_CHECKBOX)))) return (RA_FAILED);
+    tags[n].ti_Tag = LAYOUT_Orientation;
+    tags[n++].ti_Data = LAYOUT_ORIENT_VERT;
+    tags[n].ti_Tag = LAYOUT_BevelStyle;
+    tags[n++].ti_Data = BVS_GROUP;
+    tags[n].ti_Tag = LAYOUT_SpaceOuter;
+    tags[n++].ti_Data = TRUE;
+    for (a = 0; a < count; a++) {
+        check[a] = ra_check(g, RID_CHECK + a, names[a], *shown & (1 << a));
+        tags[n].ti_Tag = LAYOUT_AddChild;
+        tags[n++].ti_Data = (ULONG)check[a];
+    }
+    tags[n].ti_Tag = TAG_END;
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(ra_newa(g, RA_LAYOUT, tags)), ADD(ra_buttonrow(g, RID_OKAY, buttons, 3)),
+                  CHILD_WeightedHeight, 0, TAG_END);
+    if (!ra_open(g, globstring[STR_RA_COLUMNS], Window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+    while (ret < 0) {
+        event = ra_event(g, &id, &code);
+        if (event == EV_GADGET && id == RID_DEFAULTS)
+            ret = 2;
+        else if (event == EV_CANCEL || (event == EV_GADGET && id == RID_CANCEL))
+            ret = 0;
+        else if (event == EV_OKAY || (event == EV_GADGET && id == RID_OKAY)) {
+            ret = 1;
+            for (*shown = a = 0; a < count; a++)
+                if (ra_get(check[a], GA_Selected)) *shown |= 1 << a;
+        }
+    }
+    ra_enddialog(g);
+    return (ret);
+}
+
+/*
+ * Print picture: NAMES and VALUES describe the picture (one line each). SEL are the settings of gfxprint() (iffload.c):
+ * aspect, image, shade and placement; *FORMFEED and *TITLE its check boxes. The window opens on the screen of DOpus: the
+ * one of the picture has the colours and the size of the picture. Returns RA_FAILED, 0 = cancel, 1 = print.
+ */
+int ra_printpicture(char *names, char *values, char *sel, int *formfeed, int *title)
+{
+    enum { RID_PRINT = 1, RID_CANCEL, RID_FORMFEED, RID_TITLE, RID_CHOOSER };
+    static const short first[4] = { STR_PORTRAIT, STR_POSITIVE, STR_BLACK_WHITE, STR_CENTER }, count[4] = { 2, 2, 3, 2 };
+    char *buttons[2] = { globstring[STR_PRINT], globstring[STR_CANCEL] }, *labels[4][4];
+    struct RaGui *g;
+    Object *choose[4], *feed, *head, *root;
+    int a, b, id, code, event, ret = -1;
+
+    if (!(g = ra_dialog(Window, RAF(RA_CHOOSER) | RAF(RA_CHECKBOX)))) return (RA_FAILED);
+    for (a = 0; a < 4; a++) {
+        for (b = 0; b < count[a]; b++) labels[a][b] = globstring[first[a] + b];
+        labels[a][b] = NULL;
+        choose[a] = ra_chooser(g, RID_CHOOSER + a, labels[a], sel[a]);
+    }
+    feed = ra_check(g, RID_FORMFEED, globstring[STR_ASPECT + 4], *formfeed);
+    head = ra_check(g, RID_TITLE, globstring[STR_PRINTTITLE], *title);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(ra_table(g, globstring[STR_DESCRIPTION], names, values, ra_linewidth(g, names))),
+                  ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, LAYOUT_Label, (ULONG)globstring[STR_PRINT_CONTROL],
+                             ADD(choose[0]), CHILD_Label, (ULONG)ra_label(g, globstring[STR_ASPECT]), ADD(choose[1]),
+                             CHILD_Label, (ULONG)ra_label(g, globstring[STR_ASPECT + 1]), ADD(choose[2]), CHILD_Label,
+                             (ULONG)ra_label(g, globstring[STR_ASPECT + 2]), ADD(choose[3]), CHILD_Label,
+                             (ULONG)ra_label(g, globstring[STR_ASPECT + 3]),
+                             ADD(ra_new(g, RA_LAYOUT, HGROUP, ADD(feed), ADD(head), TAG_END)), TAG_END)),
+                  ADD(ra_buttonrow(g, RID_PRINT, buttons, 2)), CHILD_WeightedHeight, 0, TAG_END);
+    if (!ra_open(g, globstring[STR_RA_PRINTPIC], Window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+    ScreenToFront(g->win->WScreen);
+    while (ret < 0) {
+        event = ra_event(g, &id, &code);
+        if (event == EV_CANCEL || (event == EV_GADGET && id == RID_CANCEL))
+            ret = 0;
+        else if (event == EV_OKAY || (event == EV_GADGET && id == RID_PRINT)) {
+            ret = 1;
+            for (a = 0; a < 4; a++) sel[a] = ra_get(choose[a], CHOOSER_Selected);
+            *formfeed = ra_get(feed, GA_Selected) ? 1 : 0;
+            *title = ra_get(head, GA_Selected) ? 1 : 0;
+        }
+    }
+    ra_enddialog(g);
+    return (ret);
+}
+
+/* A small window with TEXT and a button to abort what the caller does (printing). NULL = no ReAction. */
+struct RaGui *ra_openabort(char *title, char *text, char *abort)
+{
+    char *button[1] = { abort };
+    struct RaGui *g;
+    Object *root;
+
+    if (!(g = ra_dialog(Window, 0))) return (NULL);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, ADD(ra_textlines(g, text, LALIGN_CENTER)), TAG_END)),
+                  ADD(ra_buttonrow(g, 1, button, 1)), CHILD_WeightedHeight, 0, TAG_END);
+    if (ra_open(g, title, Window, root)) return (g);
+    ra_enddialog(g);
+    return (NULL);
+}
+
+/* The signals of its window. */
+ULONG ra_abortsig(struct RaGui *g)
+{
+    return (g->sigmask);
+}
+
+/* Was the button of ra_openabort() used? Never waits. */
+int ra_checkabort(struct RaGui *g)
+{
+    ULONG event;
+    int code, ret = 0;
+
+    while ((event = ra_poll(g, &code)) != WMHI_LASTMSG) {
+        event &= WMHI_CLASSMASK | WMHI_KEYMASK;
+        if ((event & WMHI_CLASSMASK) == WMHI_GADGETUP || (event & WMHI_CLASSMASK) == WMHI_CLOSEWINDOW ||
+            event == (WMHI_VANILLAKEY | 27))
+            ret = 1;
+    }
+    return (ret);
+}
+
+void ra_closeabort(struct RaGui *g)
+{
+    ra_enddialog(g);
+}

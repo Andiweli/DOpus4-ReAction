@@ -8,7 +8,7 @@ change the columns:
 
   left button on a border       drag = width
   left button on a heading      click = sort by it (again = reverse order), drag = move the column
-  right button                  menu: show / hide columns, default columns
+  right button                  show / hide columns, default columns
 
 Above the vertical slider of each lister, beside the headings, is a button that reads the lister again.
 
@@ -20,6 +20,7 @@ configuration file. The headings can be switched off: lister.header = no in Dire
 */
 
 #include "dopus.h"
+#include "radialogs.h"
 
 #define COLS     (DISPLAY_NETPROT + 1)
 #define COLMIN   16
@@ -547,32 +548,43 @@ static void col_reset(int win)
     col_changed(win);
 }
 
-/* Show column ID in lister WIN if it is hidden, hide it if it is shown. */
-static void col_toggle(int win, int id)
+/* Show the columns with a bit in SHOWN, hide the others (the name is always shown). */
+static void col_set(int win, ULONG shown)
 {
-    int ids[16], n, a, b;
+    int ids[16], n, m, a, b, id, reread = 0;
 
     n = col_list(win, ids);
-    for (a = 0; a < n && ids[a] != id; a++);
-    if (a < n) {
-        for (; a < n - 1; a++) ids[a] = ids[a + 1];
-        --n;
-        b = 0;
-    }
-    else {
+    for (a = m = 0; a < n; a++)
+        if (ids[a] == DISPLAY_NAME || (shown & (1 << ids[a]))) ids[m++] = ids[a];
+    n = m;
+    for (id = 0; id < COLS; id++) {
+        if (!(shown & (1 << id))) continue;
+        for (a = 0; a < n && ids[a] != id; a++);
+        if (a < n) continue;
         for (a = 0; a < n && ids[a] < id; a++); /* before the first column that normally follows it */
         for (b = n; b > a; b--) ids[b] = ids[b - 1];
         ids[a] = id;
         ++n;
-        b = 1;
         if (config->displaylength[win][id] < COLMIN) config->displaylength[win][id] = 16 * 8;
+        /* These are only looked up while a directory is read, and only if their column is shown. */
+        if (id == DISPLAY_FILETYPE || id == DISPLAY_OWNER || id == DISPLAY_GROUP) reread = 1;
     }
     col_store(win, ids, n);
     col_changed(win);
-    /* These are only looked up while a directory is read, and only if their column is shown. */
-    if (b && (id == DISPLAY_FILETYPE || id == DISPLAY_OWNER || id == DISPLAY_GROUP))
+    if (reread)
         for (win = 0; win < 2; win++)
             if (dopus_curwin[win]->firstentry && col_active(win)) rereadlister(win, 0);
+}
+
+/* Show column ID in lister WIN if it is hidden, hide it if it is shown. */
+static void col_toggle(int win, int id)
+{
+    ULONG shown = 0;
+    int ids[16], n, a;
+
+    n = col_list(win, ids);
+    for (a = 0; a < n; a++) shown |= 1 << ids[a];
+    col_set(win, shown ^ (1 << id));
 }
 
 /* The menu's lines: column numbers, then COLRESET. */
@@ -599,7 +611,41 @@ static void col_menuline(struct RastPort *rp, int win, int id, int y, int w, int
     Text(rp, text, strlen(text));
 }
 
-/* Right button on the headings of lister WIN: a small menu at X,Y (no popupmenu.library needed). */
+/* The same with a ReAction window. Returns 0 if there is no ReAction. */
+static int col_window(int win)
+{
+    char *names[COLS];
+    int col[COLS], ids[16], num = 0, n, a, b, ret;
+    ULONG shown = 0, set = 0;
+
+    n = col_list(win, ids);
+    for (a = 0; a < COLS; a++) {
+        if (a == DISPLAY_NAME || (a >= DISPLAY_OWNER && !(AccountsBase || muBase))) continue;
+        for (b = 0; b < n; b++)
+            if (ids[b] == a) shown |= 1 << num;
+        names[num] = col_title(a);
+        col[num++] = a;
+    }
+    n = shown;
+    if ((ret = ra_columns(names, num, &shown)) == RA_FAILED) return (0);
+    if (ret == 2)
+        col_reset(win);
+    else if (ret && n != shown) {
+        for (a = 0; a < num; a++)
+            if (shown & (1 << a)) set |= 1 << col[a];
+        for (b = 0, n = col_list(win, ids); b < n; b++) { /* columns that were not in the window stay */
+            for (a = 0; a < num && col[a] != ids[b]; a++);
+            if (a == num) set |= 1 << ids[b];
+        }
+        col_set(win, set);
+    }
+    return (1);
+}
+
+/*
+ * Right button on the headings of lister WIN: choose the columns. Without ReAction in a small menu at X,Y (no
+ * popupmenu.library needed).
+ */
 void colhead_menu(int win, int x, int y)
 {
     int ids[COLS + 1], num = 0, a, w = 0, h, cur = -1, new, wx, wy, ww, wh, done = 0, chosen = -1, opened = 1;
@@ -613,7 +659,7 @@ void colhead_menu(int win, int x, int y)
     USHORT code;
     char *text;
 
-    if (!col_active(win)) return;
+    if (!col_active(win) || col_window(win)) return;
     InitRastPort(&testrp);
     SetFont(&testrp, font);
     for (a = 0; a < COLS; a++)

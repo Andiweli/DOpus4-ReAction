@@ -128,7 +128,7 @@ int install_arbiter(void);
 void remove_arbiter(void);
 int arbiter_command(int, APTR, int);
 void __saveds arbiter_process(void);
-struct Screen *open_subprocess_screen(char *, struct TextFont *, struct DOpusRemember **, short *);
+struct Screen *open_subprocess_screen(char *, struct TextFont *, struct DOpusRemember **, short *, char *);
 
 /* archive.c */
 
