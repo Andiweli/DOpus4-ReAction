@@ -71,6 +71,8 @@ char *argv[];
     struct List gt_devlist;
     struct installP prefs = { 0 };
 
+    if (ra_install(argc, argv)) return;
+
     req.rb_width = 41;
     req.rb_height = 9;
     req.rb_widthfine = 16;

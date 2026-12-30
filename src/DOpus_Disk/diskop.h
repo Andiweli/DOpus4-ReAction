@@ -211,6 +211,12 @@ unsigned char getkeyshortcut(const char *);
 void getsizestring(char *, long long);
 void getfloatstr(double f, char *buf);
 
+/* radisk.c: the ReAction versions; 0 = no ReAction, use the classic requester */
+int ra_diskcopy(char *portname, int argc, char *argv[]);
+int ra_format(char *portname, int argc, char *argv[]);
+int ra_install(int argc, char *argv[]);
+int ra_showinfo(char *text);
+
 /* diskcopy.c */
 void diskop_diskcopy(/*struct VisInfo *,*/ char *, int, char *[]);
 void show_diskcopy_info(struct RequesterBase *, /*Object_Border*/ struct Gadget *, char *);
@@ -221,11 +227,15 @@ int do_diskcopy(struct RequesterBase *,
                 int);
 
 /* format.c */
+void add_dostypes(char **items);
+int format_mode(char *device);
 void diskop_format(/*struct VisInfo *,*/ char *, int, char *[]);
 int do_format(
     struct RequesterBase *, /*Object_Border*/ struct Gadget *, char *, struct formatP * /*char *,ULONG*/, char);
 int do_raw_format(
     struct RequesterBase *, /*Object_Border*/ struct Gadget *, struct IOExtTD *, ULONG, ULONG, ULONG, ULONG, ULONG);
+/* install.c */
+void show_install_info(struct RequesterBase *reqbase, struct Gadget *border, char *name);
 void show_device_info(struct RequesterBase *reqbase, struct Gadget /*Object_Border*/ *border, char *name);
 void write_trashcan(/*struct RequesterBase *reqbase,Object_Border *border,*/ char *device);
 

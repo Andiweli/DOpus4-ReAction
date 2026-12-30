@@ -32,6 +32,8 @@
 #include <gadgets/chooser.h>
 #include <gadgets/listbrowser.h>
 #include <gadgets/fuelgauge.h>
+#include <gadgets/page.h>
+#include <utility/hooks.h>
 #include <images/label.h>
 #include <images/bevel.h>
 
@@ -45,14 +47,15 @@ enum {
     RA_CHOOSER,
     RA_LISTBROWSER,
     RA_FUELGAUGE,
-    RA_NUMCLASSES
+    RA_NUMCLASSES,
+    RA_PAGE = RA_NUMCLASSES /* comes with layout.gadget */
 };
 #define RAF(x)    (1L << (x))
 #define RAF_BASIC (RAF(RA_WINDOW) | RAF(RA_LAYOUT) | RAF(RA_BUTTON) | RAF(RA_LABEL))
 
-#define RA_MAXOBJ   72
+#define RA_MAXOBJ   100
 #define RA_MAXMEM   24
-#define RA_MAXLISTS 3
+#define RA_MAXLISTS 6
 
 /* "not done with ReAction, use the classic requester" */
 #define RA_FAILED ((int)0x80000001)
@@ -61,6 +64,7 @@ enum {
 
 struct RaGui {
     struct Library *base[RA_NUMCLASSES];
+    struct Library *pagebase; /* AROS: page.gadget is a class library of its own */
     Object *obj[RA_MAXOBJ]; /* every object made */
     UBYTE owned[RA_MAXOBJ]; /* 1 = attached: its parent disposes it */
     int num;
@@ -78,6 +82,12 @@ struct RaGui {
     UBYTE key[RA_MAXKEYS]; /* underlined letters of the buttons... */
     UWORD keyid[RA_MAXKEYS]; /* ...and their GA_ID */
     int numkeys;
+    Object *listgad[RA_MAXLISTS]; /* the listbrowser of each list */
+    struct Screen *publock;       /* public screen locked by ra_dialogon() */
+    ULONG idcmp;                  /* set before ra_open(): more IDCMP classes */
+    ULONG extrasig;               /* ra_wait() also returns (WMHI_IGNORE) for these signals */
+    int diskchange;               /* a disk was inserted or removed (with IDCMP_DISKINSERTED | IDCMP_DISKREMOVED) */
+    struct Hook hook;
     int freeheight; /* set before ra_open(): the user can change the window's height (lists) */
 };
 
@@ -98,9 +108,18 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
 ULONG ra_poll(struct RaGui *g, int *code);
 ULONG ra_wait(struct RaGui *g, int *code);
 void ra_set(struct RaGui *g, Object *gad, ...);
+void ra_choose(struct RaGui *g, Object *gad, int selected);
 ULONG ra_get(Object *obj, ULONG attr);
 void ra_getstring(Object *obj, char *buf, int size);
 void ra_activate(struct RaGui *g, Object *root, Object *gad);
 void ra_busy(struct RaGui *g, int busy);
+Object *ra_number(struct RaGui *g, int id, int value, int max);
+void ra_setnumber(struct RaGui *g, Object *gad, int value);
+int ra_getnumber(Object *gad, int min, int max);
+Object *ra_textlines(struct RaGui *g, char *text);
+Object *ra_infobox(struct RaGui *g);
+void ra_listset(struct RaGui *g, Object *gad, char **items, int selected);
+void ra_setpage(struct RaGui *g, Object *root, Object *page, int current);
+void ra_setinpage(struct RaGui *g, Object *page, Object *gad, ...);
 
 #endif

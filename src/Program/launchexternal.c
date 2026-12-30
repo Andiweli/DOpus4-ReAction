@@ -197,7 +197,7 @@ void doconfig()
     config_func.segname = funcpath;
     config_func.argcount = 2;
     config_func.args = func_args;
-    config_func.stack = 8192;
+    config_func.stack = 24576; /* ReAction windows need more than 8192 */
     config_func.flags = (config->loadexternal & LOAD_CONFIG) ? FF_SAVESEG : 0;
 
     if (!(start_external(&config_func))) {
@@ -440,7 +440,7 @@ void __saveds launch_diskop()
 
         disk_func.argcount = disk_data->argcount;
         disk_func.args = disk_data->args;
-        disk_func.stack = 8192;
+        disk_func.stack = 24576; /* ReAction windows need more than 8192 */
         disk_func.flags = (config->loadexternal & LOAD_DISK) ? FF_SAVESEG : 0;
 
         if (start_external(&disk_func)) {
@@ -546,7 +546,7 @@ struct ViewData *vdata;
 
     print_func.argcount = argcount;
     print_func.args = args;
-    print_func.stack = 8192;
+    print_func.stack = 24576; /* ReAction windows need more than 8192 */
     print_func.flags = (config->loadexternal & LOAD_PRINT) ? FF_SAVESEG : 0;
 
     if (!(start_external(&print_func))) {
@@ -623,7 +623,7 @@ char *filename;
 
     icon_func.argcount = 3;
     icon_func.args = args;
-    icon_func.stack = 8192;
+    icon_func.stack = 24576; /* ReAction windows need more than 8192 */
     icon_func.flags = (config->loadexternal & LOAD_ICON) ? FF_SAVESEG : 0;
 
     if (!(start_external(&icon_func))) {

@@ -69,6 +69,7 @@ void chkabort(void)
 
 int onworkbench = 0;
 
+static int cfg_noask; /* the close gadget has already asked what to do with the changes */
 static struct ConfigUndo *g_undo;
 static char g_oldconfigname[256];
 
@@ -127,6 +128,7 @@ static void menu_loop()
     FOREVER
     {
         r = 0;
+        cfg_noask = 0;
         cfg_cursub = sub;
         remember_page(page, sub);
         curoperation = page;
@@ -153,11 +155,14 @@ static void menu_loop()
         curoperation = -1;
         x_off = x_base;
         cfg_subclick = -1;
-        if (r) lchanged = 1;
+        /* after a Save (lchanged == 2) only a new edit counts as "changed" again */
+        if (r && (lchanged != 2 || cfg_hash_main() != cfg_clean_hash)) lchanged = 1;
         if (cfg_goto == -1) {
             sub = cfg_cursub;
-            continue;
-        } /* the page's own Okay: applied, stay (reopen the same page and sub-page) */
+            if (!r) continue; /* reopen the same page and sub-page */
+            cfg_goto = CFG_OKAY; /* the page's own Okay = Use. (4.22 reopened the page: there seemed to be no way out) */
+            cfg_gosub = sub;
+        }
         act = cfg_goto;
         sub = cfg_gosub; /* a menu jump */
         cfg_goto = cfg_gosub = -1;
@@ -173,7 +178,7 @@ static void menu_loop()
         } /* open that page (and sub-page) */
         sub = cfg_cursub;
         /* act is CFG_OKAY (Use) or CFG_CANCEL (the page has been applied / rolled back already) */
-        if ((act == CFG_CANCEL || !cmdport) && cfg_unsaved() && /* edited and not saved */
+        if ((act == CFG_CANCEL || !cmdport) && !cfg_noask && cfg_unsaved() && /* edited and not saved */
             !do_request(cfg_string[STR_EXIT_WITHOUT_SAVING], cfg_string[STR_OKAY_TO_QUIT], cfg_string[STR_CANCEL]))
             continue; /* declined: back to the same page */
         if (act == CFG_CANCEL) {
@@ -1843,6 +1848,41 @@ int page, sub;
     return (1);
 }
 
+/*
+ * The window's close gadget. Turns MSG into a click like cfg_pickpage(); returns 0 if there is nothing to do.
+ * Classic layout: the same as Cancel of the page (or of the main screen).
+ * Menu layout: leave ConfigOpus; if something was changed, ask Use / Discard / Stay first.
+ */
+static int cfg_close(msg)
+struct IntuiMessage *msg;
+{
+    int page = CFG_OKAY, r;
+
+    if (cfg_classic || curoperation == -1) {
+        if (side_cancel < 0 || !maingad || !gadget_attached(&maingad[side_cancel])) return (0);
+        msg->Class = IDCMP_GADGETUP;
+        msg->Code = 0;
+        msg->IAddress = (APTR)&maingad[side_cancel];
+        return (1);
+    }
+    cfg_noask = 0;
+    if (cfg_unsaved() || (pagehash_valid && cfg_hash() != pagehash)) {
+        if (cmdport)
+            r = do_request3(cfg_string[STR_CLOSE_CHANGED], cfg_string[STR_USE], cfg_string[STR_PAGE_DISCARD],
+                            cfg_string[STR_PAGE_STAY]);
+        else
+            r = request(cfg_string[STR_EXIT_WITHOUT_SAVING]) ? 2 : 0; /* started alone: nobody to give them to */
+        if (!r) return (0);
+        if (r == 2) {
+            page = CFG_CANCEL;
+            cfg_noask = 1;
+        }
+    }
+    r = cfg_pickpage(msg, page, -1);
+    if (!r) cfg_noask = 0;
+    return (r);
+}
+
 /* Get the next window message; menu choices that switch pages are handled here so every page loop gets them. */
 struct IntuiMessage *getintuimsg()
 {
@@ -1905,6 +1945,12 @@ struct IntuiMessage *getintuimsg()
                         ++a;
                     }
                 }
+            }
+        }
+        else if (msg->Class == IDCMP_CLOSEWINDOW) {
+            if (!cfg_close(msg)) {
+                ReplyMsg((struct Message *)msg);
+                msg = NULL;
             }
         }
         else if (msg->Class == IDCMP_MENUPICK) {
@@ -2187,6 +2233,12 @@ void open_screen()
             while (!(Screen = OpenScreen((struct NewScreen *)&configscr))) {
                 if (configscr.Depth <= 2) quit();
                 --configscr.Depth;
+            }
+            /* a system font or title bar higher than usual: the window would not fit, so make the screen higher */
+            if (Screen->Height < Screen->WBorTop + Screen->Font->ta_YSize + 189) {
+                configscr.Height = Screen->WBorTop + Screen->Font->ta_YSize + 189;
+                CloseScreen(Screen);
+                if (!(Screen = OpenScreen((struct NewScreen *)&configscr))) quit();
             }
             ShowTitle(Screen, FALSE);
             usescreen = Screen;

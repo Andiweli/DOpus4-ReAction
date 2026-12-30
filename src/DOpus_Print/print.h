@@ -105,6 +105,10 @@ typedef struct MyPrinterData {
 #define DOUBLESTRIKE_OFF "\x1b[3\"z"
 #define SHADOW_OFF       "\x1b[5\"z"
 
+/* raprint.c: the ReAction versions; 0 = no ReAction, use the classic requester */
+int ra_print(struct VisInfo *vis, char *portname, struct DOpusArgsList *argslist, int argc, char *argv[]);
+int ra_printdir(struct VisInfo *vis, char *portname, int wind);
+
 extern struct DefaultString default_strings[];
 
 #define STRING_VERSION 1

@@ -397,6 +397,8 @@ char *argv[];
     char *print_file_buffer, *print_topmargin_buffer, *print_bottommargin_buffer, *print_leftmargin_buffer,
         *print_rightmargin_buffer, *print_tabsize_buffer, *output_filestring_buffer;
 
+    if (ra_print(vis, portname, argslist, argc, argv)) return;
+
     for (a = 0; a < 3; a++) text_pitch[a] = string_table[STR_PICA + a];
     for (a = 0; a < 6; a++) text_styles[a] = string_table[STR_NORMAL + a];
     for (a = 0; a < 2; a++) {

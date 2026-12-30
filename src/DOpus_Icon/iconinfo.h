@@ -73,6 +73,10 @@ extern char *specific_gadtext[5][6];
 extern char *icon_type_names[];
 extern unsigned char keys[];
 
+/* raicon.c: the ReAction version */
+int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject *dobj, struct FileInfoBlock *fib,
+                struct InfoData *info, char *date);
+
 extern struct DefaultString default_strings[];
 
 #define STRING_VERSION 1

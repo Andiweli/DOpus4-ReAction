@@ -8,8 +8,20 @@
 - Files: src/ra (helper layer), src/Library/ra_lib.c, src/Program/ra_prog.c, radialogs.c, raprogress.c.
 - ReAction (V44, AmigaOS 3.5 and newer) is opened at run time. Without it, with too little stack or after
   "SetEnv DOpusNoReAction 1" the former windows are used, so AmigaOS 3.0 and 3.1 still work.
-- Not changed: listers, buttons, viewer, ConfigOpus, and the dialogs of DOpus_Disk, DOpus_Icon and DOpus_Print.
+- Not changed: listers, buttons, viewer.
 - Build: common.sh looks for the compiler in /opt/m68k-amigaos (or $TOOLCHAIN), modules are compiled in parallel.
+
+## ReAction edition, step 2
+
+- Format, DiskCopy, Install (DOpus_Disk), Icon information (DOpus_Icon), Print and Print directory (DOpus_Print) are ReAction
+  windows. Files: radisk.c, raicon.c, raprint.c and ra_mod.c in the module directories. The work itself is done by the same code.
+- Return does not start Format, DiskCopy or Install; the disk name counts as typed (before: only after Return).
+- **ConfigOpus could seem impossible to leave** (Config/main.c): in the menu layout Okay reopened the same page, Cancel was hidden
+  and the window had no close gadget, so the Configure menu was the only way out. Now the window has a close gadget (asks Use / Discard /
+  Stay if something was changed; classic layout: = Cancel) and a page's Okay = Use. New ConfigOpus string 696.
+- After Save, Okay / Use tells DirectoryOpus "changed" also when nothing else was edited (the Okay overwrote lchanged = 2).
+- ConfigOpus ended silently if its own screen was too low for the window (higher title bar): the screen is made higher now.
+- A ReAction window that opened on another screen would be invisible: it is closed and the classic window is used (ra/ra.c ra_open).
 
 ## Rename never destroys a non-empty directory  (Program/main22.c, FUNC_RENAME)
 Renaming onto an existing *non-empty directory* used to delete that directory recursively (Bugs.txt: "needs fixing ASAP"; fixed in

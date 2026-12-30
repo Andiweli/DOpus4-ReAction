@@ -320,6 +320,18 @@ char *name;
         time[0] = 0;
     }
 
+    {
+        char datetext[32];
+
+        StrCombine(datetext, date, " ", 32);
+        LStrCat(datetext, time);
+        ret = ra_iconinfo(vis, name, inamebuf, dobj, gotid ? &fileinfo : NULL, &infodata, datetext);
+        if (ret != (int)0x80000001) { /* RA_FAILED */
+            FreeDiskObject(dobj);
+            return (ret);
+        }
+    }
+
     if (dobj->do_Type == WBPROJECT && gotid) icon_req.rb_heightfine += 14;
 
     iconinfo_save_gadget[4].ti_Data = icon_req.rb_heightfine - 16;

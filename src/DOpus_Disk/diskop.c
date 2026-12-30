@@ -309,6 +309,7 @@ struct RequesterBase *reqbase;
 struct Gadget /*Object_Border*/ *border;
 char *infobuf;
 {
+    if (ra_showinfo(infobuf)) return;
     GT_SetGadgetAttrs(border, reqbase->rb_window, NULL, GTTX_Text, (Tag)infobuf, TAG_END);
 }
 
@@ -450,6 +451,7 @@ struct Window *window;
 
     while ((msg = (struct IntuiMessage *)GetMsg(window->UserPort))) {
         if (msg->Class == IDCMP_MOUSEBUTTONS && msg->Code == MENUDOWN) abort = 1;
+        if (msg->Class == IDCMP_CLOSEWINDOW || (msg->Class == IDCMP_VANILLAKEY && msg->Code == 0x1b)) abort = 1;
         ReplyMsg((struct Message *)msg);
     }
     return (abort);

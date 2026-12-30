@@ -740,6 +740,7 @@ struct DefaultString default_strings[] = {
     { STR_FCOL_PICK, "Click a line, then a colour:" },
     { STR_FUNCTIONLIST_DIFFPATCH, "DiffPatch     -    Save differences as patch" },
     { STR_FUNCTIONLIST_CRC, "CRC           -    CRC32 checksum of files" },
+    { STR_CLOSE_CHANGED, "The settings have been changed." },
 
     { STR_STRING_COUNT, NULL }
 };

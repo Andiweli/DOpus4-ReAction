@@ -28,6 +28,30 @@ static const char *const ra_classname[RA_NUMCLASSES] = {
     "gadgets/chooser.gadget", "gadgets/listbrowser.gadget", "gadgets/fuelgauge.gadget",
 };
 
+#ifdef RA_DEBUG
+static void ra_log(char *text, long a, long b)
+{
+    BPTR fh = Open("SYS:ra.log", MODE_READWRITE);
+    char buf[80], *p = buf;
+    int i;
+
+    while (*text) *p++ = *text++;
+    for (i = 0; i < 2; i++, a = b) {
+        int s;
+        *p++ = ' ';
+        for (s = 28; s >= 0; s -= 4) *p++ = "0123456789abcdef"[(a >> s) & 15];
+    }
+    *p++ = '\n';
+    if (fh) {
+        Seek(fh, 0, OFFSET_END);
+        Write(fh, buf, p - buf);
+        Close(fh);
+    }
+}
+#else
+#define ra_log(text, a, b)
+#endif
+
 static int ra_missing; /* window.class is not installed: do not search the disk again for every requester */
 
 /* Every class library returns its class with its first function (offset -30). */
@@ -69,6 +93,7 @@ int ra_begin(struct RaGui *g, struct Screen *screen, ULONG classes)
     for (a = 0; a < RA_NUMCLASSES; a++) {
         if (!(classes & RAF(a))) continue;
         if (!(g->base[a] = OpenLibrary((char *)ra_classname[a], RA_VERSION))) {
+            ra_log("class missing", a, 0);
             if (a == RA_WINDOW) ra_missing = 1;
             return (0);
         }
@@ -108,7 +133,11 @@ void ra_end(struct RaGui *g)
 
     if (g->dri) FreeScreenDrawInfo(g->screen, g->dri);
     g->dri = NULL;
+    if (g->publock) UnlockPubScreen(NULL, g->publock);
+    g->publock = NULL;
 
+    if (g->pagebase) CloseLibrary(g->pagebase);
+    g->pagebase = NULL;
     for (a = RA_NUMCLASSES - 1; a >= 0; a--) {
         if (g->base[a]) CloseLibrary(g->base[a]);
         g->base[a] = NULL;
@@ -127,20 +156,36 @@ APTR ra_alloc(struct RaGui *g, ULONG size)
     return (g->mem[g->nummem++] = mem);
 }
 
+static Class *ra_pageclass(struct RaGui *g)
+{
+    struct Library *LayoutBase = g->base[RA_LAYOUT];
+    Class *cl;
+
+    cl = PAGE_GetClass();
+    ra_log("pageclass", (long)cl, 0);
+    if (cl) return (cl);
+    if (!g->pagebase) g->pagebase = OpenLibrary("gadgets/page.gadget", RA_VERSION);
+    return (g->pagebase ? ra_class(g->pagebase) : NULL);
+}
+
 /* NewObjectA(). The objects named in TAGS (children, labels, the window's layout) belong to the new object. */
 Object *ra_newa(struct RaGui *g, int class, struct TagItem *tags)
 {
     struct TagItem *tag;
+    Class *cl;
     Object *obj;
     int a;
 
-    if (g->failed || g->num == RA_MAXOBJ || !(obj = NewObjectA(ra_class(g->base[class]), NULL, tags))) {
+    ra_log("new", class, g->num);
+    if (g->failed || g->num == RA_MAXOBJ ||
+        !(cl = (class == RA_PAGE) ? ra_pageclass(g) : ra_class(g->base[class])) || !(obj = NewObjectA(cl, NULL, tags))) {
+        ra_log("NewObject failed", class, g->num);
         g->failed = 1;
         return (NULL);
     }
     for (tag = tags; tag->ti_Tag != TAG_END; tag++) {
         if (tag->ti_Tag == LAYOUT_AddChild || tag->ti_Tag == LAYOUT_AddImage || tag->ti_Tag == CHILD_Label ||
-            tag->ti_Tag == WINDOW_Layout) {
+            tag->ti_Tag == WINDOW_Layout || tag->ti_Tag == PAGE_Add) {
             for (a = 0; a < g->num; a++)
                 if (g->obj[a] == (Object *)tag->ti_Data) g->owned[a] = 1;
         }
@@ -254,14 +299,31 @@ Object *ra_chooser(struct RaGui *g, int id, char **labels, int selected)
                    CHOOSER_Labels, (ULONG)list, CHOOSER_Selected, selected, TAG_END));
 }
 
-/* One-column list of the NULL-terminated ITEMS (the texts must stay valid until ra_end()). */
-Object *ra_listbrowser(struct RaGui *g, int id, char **items, int selected)
+/* Make a list node for each of the NULL-terminated ITEMS. */
+static int ra_fillbrowser(struct RaGui *g, struct List *list, char **items)
 {
     struct Library *ListBrowserBase = g->base[RA_LISTBROWSER];
-    struct ColumnInfo *ci;
     struct TagItem tags[3];
-    struct List *list;
     struct Node *node;
+
+    for (; items && *items; items++) {
+        tags[0].ti_Tag = LBNA_Column;
+        tags[0].ti_Data = 0;
+        tags[1].ti_Tag = LBNCA_Text;
+        tags[1].ti_Data = (ULONG)*items;
+        tags[2].ti_Tag = TAG_END;
+        if (!(node = AllocListBrowserNodeA(1, tags))) return (0);
+        AddTail(list, node);
+    }
+    return (1);
+}
+
+/* One-column list of the NULL-terminated ITEMS (the texts must stay valid until ra_end() or ra_listset()). */
+Object *ra_listbrowser(struct RaGui *g, int id, char **items, int selected)
+{
+    struct ColumnInfo *ci;
+    struct List *list;
+    Object *obj;
 
     if (!(ci = ra_alloc(g, sizeof(struct ColumnInfo) * 2)) || !(list = ra_newlist(g, RA_LISTBROWSER))) return (NULL);
     ci[0].ci_Width = 100;
@@ -269,21 +331,137 @@ Object *ra_listbrowser(struct RaGui *g, int id, char **items, int selected)
     ci[1].ci_Title = (STRPTR)-1;
     ci[1].ci_Flags = -1;
 
-    for (; *items; items++) {
-        tags[0].ti_Tag = LBNA_Column;
-        tags[0].ti_Data = 0;
-        tags[1].ti_Tag = LBNCA_Text;
-        tags[1].ti_Data = (ULONG)*items;
-        tags[2].ti_Tag = TAG_END;
-        if (!(node = AllocListBrowserNodeA(1, tags))) {
-            g->failed = 1;
-            return (NULL);
-        }
-        AddTail(list, node);
+    if (!ra_fillbrowser(g, list, items)) {
+        g->failed = 1;
+        return (NULL);
     }
-    return (ra_new(g, RA_LISTBROWSER, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, LISTBROWSER_ColumnInfo,
-                   (ULONG)ci, LISTBROWSER_Labels, (ULONG)list, LISTBROWSER_ShowSelected, TRUE, LISTBROWSER_Selected,
-                   selected, TAG_END));
+    obj = ra_new(g, RA_LISTBROWSER, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, LISTBROWSER_ColumnInfo, (ULONG)ci,
+                 LISTBROWSER_Labels, (ULONG)list, LISTBROWSER_ShowSelected, TRUE, LISTBROWSER_Selected, selected,
+                 TAG_END);
+    g->listgad[g->numlists - 1] = obj;
+    return (obj);
+}
+
+/* Show other ITEMS in listbrowser GAD. SELECTED = -1: none. */
+void ra_listset(struct RaGui *g, Object *gad, char **items, int selected)
+{
+    struct Library *ListBrowserBase = g->base[RA_LISTBROWSER];
+    struct Node *node;
+    int a;
+
+    for (a = 0; a < g->numlists; a++) {
+        if (g->listgad[a] == gad) {
+            ra_set(g, gad, LISTBROWSER_Labels, ~0, TAG_END);
+            while ((node = RemHead(&g->list[a]))) FreeListBrowserNode(node);
+            ra_fillbrowser(g, &g->list[a], items);
+            ra_set(g, gad, LISTBROWSER_Labels, (ULONG)&g->list[a], LISTBROWSER_Selected, selected,
+                   selected < 0 ? TAG_IGNORE : LISTBROWSER_MakeVisible, selected, TAG_END);
+            break;
+        }
+    }
+}
+
+static void ra_numtext(char *buf, int value)
+{
+    char tmp[12];
+    int a = 0;
+
+    do tmp[a++] = '0' + value % 10;
+    while ((value /= 10) && a < 11);
+    while (a) *buf++ = tmp[--a];
+    *buf = 0;
+}
+
+/*
+ * String gadget for a number from 0 to MAX. Not integer.gadget: that shows nothing on AROS. The limits are checked by
+ * ra_getnumber().
+ */
+Object *ra_number(struct RaGui *g, int id, int value, int max)
+{
+    char buf[12];
+    int digits, a;
+
+    for (digits = 1, a = max; a > 9; a /= 10) digits++;
+    ra_numtext(buf, value);
+    return (ra_string(g, id, buf, digits + 1, digits + 1));
+}
+
+void ra_setnumber(struct RaGui *g, Object *gad, int value)
+{
+    char buf[12];
+
+    ra_numtext(buf, value);
+    ra_set(g, gad, STRINGA_TextVal, (ULONG)buf, TAG_END);
+}
+
+/* The number in GAD, but at least MIN and at most MAX. */
+int ra_getnumber(Object *gad, int min, int max)
+{
+    char buf[12], *p = buf;
+    int value = 0;
+
+    ra_getstring(gad, buf, 12);
+    while (*p == ' ') p++;
+    for (; *p >= '0' && *p <= '9' && value < 100000000; p++) value = value * 10 + *p - '0';
+    return (value < min ? min : value > max ? max : value);
+}
+
+/* TEXT as a group of left-aligned lines. */
+Object *ra_textlines(struct RaGui *g, char *text)
+{
+    struct TagItem tags[14];
+    char *buf, *p;
+    int a = 3;
+
+    if (!(buf = ra_alloc(g, strlen(text) + 1))) return (NULL);
+    strcpy(buf, text);
+    tags[0].ti_Tag = LAYOUT_Orientation;
+    tags[0].ti_Data = LAYOUT_ORIENT_VERT;
+    tags[1].ti_Tag = LAYOUT_HorizAlignment;
+    tags[1].ti_Data = LALIGN_LEFT;
+    tags[2].ti_Tag = LAYOUT_VertAlignment;
+    tags[2].ti_Data = LALIGN_TOP;
+    while (buf && a < 13) {
+        for (p = buf; *p && *p != '\n'; p++);
+        p = *p ? (*p = 0, p + 1) : NULL;
+        tags[a].ti_Tag = LAYOUT_AddImage;
+        tags[a++].ti_Data = (ULONG)ra_text(g, buf, 0);
+        buf = p;
+    }
+    tags[a].ti_Tag = TAG_END;
+    return (ra_newa(g, RA_LAYOUT, tags));
+}
+
+/* A framed line of text for messages: change it with GA_Text (the text is not copied). */
+Object *ra_infobox(struct RaGui *g)
+{
+    return (ra_new(g, RA_BUTTON, GA_ReadOnly, TRUE, GA_Underscore, 0, BUTTON_BevelStyle, BVS_FIELD,
+                   BUTTON_Justification, BCJ_CENTER, GA_Text, (ULONG)"", TAG_END));
+}
+
+/* Bring page CURRENT of PAGE (class RA_PAGE) to the front. */
+void ra_setpage(struct RaGui *g, Object *root, Object *page, int current)
+{
+    struct Library *LayoutBase = g->base[RA_LAYOUT];
+    struct TagItem tags[2];
+
+    tags[0].ti_Tag = PAGE_Current;
+    tags[0].ti_Data = current;
+    tags[1].ti_Tag = TAG_END;
+    SetGadgetAttrsA((struct Gadget *)page, g->win, NULL, tags);
+    if (g->win) RethinkLayout((struct Gadget *)root, g->win, NULL, TRUE);
+}
+
+/* ra_set() for a gadget that is on a page: it may be hidden. */
+void ra_setinpage(struct RaGui *g, Object *page, Object *gad, ...)
+{
+    struct Library *LayoutBase = g->base[RA_LAYOUT];
+    va_list ap;
+
+    va_start(ap, gad);
+    if (SetPageGadgetAttrsA((struct Gadget *)gad, page, g->win, NULL, (struct TagItem *)ap) && g->win)
+        RefreshPageGadget((struct Gadget *)gad, page, g->win, NULL);
+    va_end(ap);
 }
 
 /* Label for a gadget (CHILD_Label). */
@@ -299,6 +477,14 @@ Object *ra_text(struct RaGui *g, char *text, int center)
                    center ? LJ_CENTER : LJ_LEFT, LABEL_Text, (ULONG)text, TAG_END));
 }
 
+/* Called by window.class for each disk change: it has no event of its own for that. */
+static ULONG ra_idcmphook(register struct Hook *hook __asm("a0"), register Object *obj __asm("a2"),
+                          register struct IntuiMessage *msg __asm("a1"))
+{
+    if (msg->Class & (IDCMP_DISKINSERTED | IDCMP_DISKREMOVED)) ((struct RaGui *)hook->h_Data)->diskchange = 1;
+    return (0);
+}
+
 /*
  * Open the window with layout ROOT, centered on REF or on the screen. Returns NULL if that or any object before
  * failed.
@@ -309,9 +495,9 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     struct Library *LayoutBase = g->base[RA_LAYOUT];
     struct LayoutLimits limits = { 0 };
     struct Screen *scr = g->screen;
-    int public = ((scr->Flags & SCREENTYPE) != CUSTOMSCREEN);
     int x, y, w, h;
 
+    ra_log("open", g->failed, (long)root);
     if (g->failed || !root) return (NULL);
     if (ref && ref->WScreen != scr) ref = NULL;
 
@@ -329,15 +515,33 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     if (x < 0) x = 0;
     if (y < 0) y = 0;
 
+    g->hook.h_Entry = (HOOKFUNC)ra_idcmphook;
+    g->hook.h_Data = g;
+
     g->winobj = ra_new(g, RA_WINDOW, WA_Title, (ULONG)title, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_CloseGadget,
                        TRUE, WA_SizeGadget, TRUE, WA_Activate, TRUE, WA_RMBTrap, TRUE,
-                       public ? WA_PubScreen : WA_CustomScreen, (ULONG)g->screen, WA_IDCMP,
-                       IDCMP_GADGETUP | IDCMP_CLOSEWINDOW | IDCMP_VANILLAKEY, WINDOW_LockHeight,
+                       /* WA_CustomScreen wins and also works for private screens; AROS only looks at WA_PubScreen */
+                       WA_PubScreen, (ULONG)g->screen, WA_CustomScreen, (ULONG)g->screen, WA_IDCMP,
+                       IDCMP_GADGETUP | IDCMP_CLOSEWINDOW | IDCMP_VANILLAKEY | g->idcmp,
+                       (g->idcmp & IDCMP_DISKINSERTED) ? WINDOW_IDCMPHook : TAG_IGNORE, (ULONG)&g->hook,
+                       (g->idcmp & IDCMP_DISKINSERTED) ? WINDOW_IDCMPHookBits : TAG_IGNORE,
+                       IDCMP_DISKINSERTED | IDCMP_DISKREMOVED, WINDOW_LockHeight,
                        g->freeheight ? FALSE : TRUE,
                        WA_Left, x, WA_Top, y, WINDOW_Layout, (ULONG)root, TAG_END);
     if (!g->winobj) return (NULL);
 
-    if ((g->win = (struct Window *)ra_method(g->winobj, &method))) g->sigmask = ra_get(g->winobj, WINDOW_SigMask);
+    g->win = (struct Window *)ra_method(g->winobj, &method);
+    /*
+     * A window on another screen would be invisible, and the program would seem to hang: rather no window, so that
+     * the caller uses its classic one.
+     */
+    if (g->win && g->win->WScreen != scr) {
+        ra_log("wrong screen", (long)g->win->WScreen, (long)scr);
+        method = WM_CLOSE;
+        ra_method(g->winobj, &method);
+        g->win = NULL;
+    }
+    if (g->win) g->sigmask = ra_get(g->winobj, WINDOW_SigMask);
     return (g->win);
 }
 
@@ -371,12 +575,14 @@ ULONG ra_poll(struct RaGui *g, int *code)
     return (result);
 }
 
-/* Wait for the next event. */
+/* Wait for the next event. WMHI_IGNORE = look at g->diskchange and at what belongs to g->extrasig. */
 ULONG ra_wait(struct RaGui *g, int *code)
 {
     ULONG result;
 
-    while ((result = ra_poll(g, code)) == WMHI_LASTMSG) Wait(g->sigmask);
+    while ((result = ra_poll(g, code)) == WMHI_LASTMSG) {
+        if (g->diskchange || (Wait(g->sigmask | g->extrasig) & g->extrasig)) return (WMHI_IGNORE);
+    }
     return (result);
 }
 
@@ -389,6 +595,13 @@ void ra_set(struct RaGui *g, Object *gad, ...)
     if (SetGadgetAttrsA((struct Gadget *)gad, g->win, NULL, (struct TagItem *)ap) && g->win)
         RefreshGList((struct Gadget *)gad, g->win, NULL, 1);
     va_end(ap);
+}
+
+/* Select an entry of a chooser. It is always drawn again: chooser.gadget does not ask for that on AROS. */
+void ra_choose(struct RaGui *g, Object *gad, int selected)
+{
+    ra_set(g, gad, CHOOSER_Selected, selected, TAG_END);
+    if (g->win) RefreshGList((struct Gadget *)gad, g->win, NULL, 1);
 }
 
 ULONG ra_get(Object *obj, ULONG attr)

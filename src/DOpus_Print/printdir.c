@@ -235,6 +235,8 @@ int wind;
     char *printdir_filestring_buffer;
     int a, printflags;
 
+    if (ra_printdir(vis, portname, wind)) return;
+
     printdirreq.rb_width = 40;
     printdirreq.rb_height = 8;
     printdirreq.rb_flags = 0;

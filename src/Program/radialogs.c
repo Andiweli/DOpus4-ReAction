@@ -12,62 +12,8 @@
 
 #include "dopus.h"
 #include "searchdata.h"
-#include "../ra/ra.h"
+#include "../ra/radlg.h"
 #include "radialogs.h"
-
-/* What a requester should do next. */
-enum { EV_NONE, EV_OKAY, EV_CANCEL, EV_GADGET };
-
-/*
- * Wait for the next event and sort it: close gadget and Esc = cancel, Return = okay, else the gadget (ID, CODE).
- * Return in a string gadget is reported as EV_GADGET with code 0.
- */
-static int ra_event(struct RaGui *g, int *id, int *code)
-{
-    ULONG event = ra_wait(g, code);
-
-    switch (event & WMHI_CLASSMASK) {
-        case WMHI_CLOSEWINDOW: return (EV_CANCEL);
-        case WMHI_VANILLAKEY:
-            if ((event & WMHI_KEYMASK) == 27) return (EV_CANCEL);
-            if ((event & WMHI_KEYMASK) == 13) return (EV_OKAY);
-            break;
-        case WMHI_GADGETUP: *id = event & WMHI_GADGETMASK; return (EV_GADGET);
-    }
-    return (EV_NONE);
-}
-
-/* The code of a string gadget: Return, Esc or something else (Tab, Help)? */
-static int ra_stringevent(int code)
-{
-    if (code == 0 || code == 13) return (EV_OKAY);
-    if (code == 27 || code == 0xffff) return (EV_CANCEL);
-    return (EV_NONE);
-}
-
-static struct RaGui *ra_dialog(struct Window *window, ULONG classes)
-{
-    struct RaGui *g;
-
-    if (!window || !(g = AllocVec(sizeof(struct RaGui), MEMF_ANY | MEMF_CLEAR))) return (NULL);
-    if (ra_begin(g, window->WScreen, classes)) return (g);
-    ra_end(g);
-    FreeVec(g);
-    return (NULL);
-}
-
-static void ra_enddialog(struct RaGui *g)
-{
-    ra_end(g);
-    FreeVec(g);
-}
-
-/* A label column with one gadget per line: TAGS of a vertical group. */
-#define VGROUP LAYOUT_Orientation, LAYOUT_ORIENT_VERT
-#define HGROUP LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ
-#define ADD(x) LAYOUT_AddChild, (ULONG)(x)
-#define ROOT   VGROUP, LAYOUT_SpaceOuter, TRUE, LAYOUT_DeferLayout, TRUE
-#define FRAME  LAYOUT_BevelStyle, BVS_GROUP, LAYOUT_SpaceOuter, TRUE
 
 /* Rename: returns 0 = cancel, 1 = okay, 2 = skip (enum of renamedata.c). */
 int ra_getrenamedata(char *src, char *dst)

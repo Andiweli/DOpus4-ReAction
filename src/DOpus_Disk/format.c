@@ -129,6 +129,61 @@ int identifyFS(ULONG disktype)
     }
 }
 
+/* Append the file system type to each device name of the list ("DF0:" -> "DF0:DOS1"), as do_format() needs it. */
+void add_dostypes(char **items)
+{
+    struct Process *myproc = (struct Process *)FindTask(NULL);
+    APTR wsave = myproc->pr_WindowPtr;
+    int a, b;
+
+    myproc->pr_WindowPtr = (APTR)-1; /* no "please insert" requesters for empty drives */
+    for (a = 0; items[a]; a++) {
+        struct DeviceNode *devnode;
+        ULONG dostype = ID_NO_DISK_PRESENT;
+        BPTR lock = Lock(items[a], ACCESS_READ);
+
+        if (lock) {
+            __aligned struct InfoData id;
+
+            if (Info(lock, &id)) dostype = id.id_DiskType;
+            UnLock(lock);
+        }
+        if ((devnode = find_device(items[a]))) {
+            struct DosEnvec *dosenvec =
+                (struct DosEnvec *)BADDR(((struct FileSysStartupMsg *)BADDR(devnode->dn_Startup))->fssm_Environ);
+
+            if (dosenvec->de_TableSize >= DE_DOSTYPE) dostype = dosenvec->de_DosType;
+        }
+        /* A floppy that is new or not in the drive has no type, but only the Amiga file systems make sense for it. */
+        if (items[a][0] == 'D' && items[a][1] == 'F' && identifyFS(dostype) == DISKTYPE_UNKNOWN) dostype = ID_DOS_DISK;
+        if (dostype != ID_NO_DISK_PRESENT) {
+            b = strlen(items[a]);
+            items[a][b++] = dostype >> 24;
+            items[a][b++] = (dostype >> 16) & 0xFF;
+            items[a][b++] = (dostype >> 8) & 0xFF;
+            items[a][b] = (dostype) & 0xFF;
+            if (items[a][b] < 10) items[a][b] += '0';
+            items[a][++b] = 0;
+        }
+    }
+    myproc->pr_WindowPtr = wsave;
+}
+
+/* The options for DEVICE (with type, see add_dostypes()): 0 = none, 1 = FFS, 2 = SFS, 3 = PFS. */
+int format_mode(char *device)
+{
+    char *c;
+
+    if ((c = strchr(device, ':'))) {
+        switch (identifyFS(*((int *)(c + 1)))) {
+            case DISKTYPE_DOS: return (1);
+            case DISKTYPE_SFS: return (2);
+            case DISKTYPE_PFS: return (3);
+        }
+    }
+    return (0);
+}
+
 /* Show/hide the options that depend on the file system. */
 void dynamicgads(struct Window *window, struct Gadget *gads[], UBYTE bgpen, int mode)
 {
@@ -186,6 +241,8 @@ char *argv[];
     struct List gt_devlist;
     struct formatP prefs;
 
+    if (ra_format(portname, argc, argv)) return;
+
     prefs.pfsdeldir = 2;
     prefs.pfsfnsize = 31;
 
@@ -240,33 +297,7 @@ char *argv[];
         }
     }
 
-    for (a = 0; devicelist->items[a]; a++) {
-        struct DeviceNode *devnode;
-        ULONG dostype = ID_NO_DISK_PRESENT;
-        BPTR lock = Lock(devicelist->items[a], ACCESS_READ);
-
-        if (lock) {
-            __aligned struct InfoData id;
-
-            if (Info(lock, &id)) dostype = id.id_DiskType;
-            UnLock(lock);
-        }
-        if ((devnode = find_device(devicelist->items[a]))) {
-            struct DosEnvec *dosenvec =
-                (struct DosEnvec *)BADDR(((struct FileSysStartupMsg *)BADDR(devnode->dn_Startup))->fssm_Environ);
-
-            if (dosenvec->de_TableSize >= DE_DOSTYPE) dostype = dosenvec->de_DosType;
-        }
-        if (dostype != ID_NO_DISK_PRESENT) {
-            b = strlen(devicelist->items[a]);
-            devicelist->items[a][b++] = dostype >> 24;
-            devicelist->items[a][b++] = (dostype >> 16) & 0xFF;
-            devicelist->items[a][b++] = (dostype >> 8) & 0xFF;
-            devicelist->items[a][b] = (dostype) & 0xFF;
-            if (devicelist->items[a][b] < 10) devicelist->items[a][b] += '0';
-            devicelist->items[a][++b] = 0;
-        }
-    }
+    add_dostypes(devicelist->items);
     tf = window->RPort->Font;
     ta.ta_Name = tf->tf_Message.mn_Node.ln_Name;
     ta.ta_YSize = tf->tf_YSize;
@@ -752,8 +783,7 @@ char quick;
                 switch (suc) {
                     case 0:
                         if (flags & FORMATFLAG_TRASHCAN) {
-                            GT_SetGadgetAttrs(border, reqbase->rb_window, NULL, GTTX_Text,
-                                              (Tag)string_table[STR_FORMAT_MAKINGTRASHCAN], TAG_END);
+                            border_text(reqbase, border, string_table[STR_FORMAT_MAKINGTRASHCAN]);
                             write_trashcan(/*reqbase,border,*/ device);
                         }
                         txt = STR_SUCCESS;

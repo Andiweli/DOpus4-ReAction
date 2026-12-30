@@ -72,6 +72,8 @@ char *argv[];
     struct Node *node;
     struct diskcopyP prefs;
 
+    if (ra_diskcopy(portname, argc, argv)) return;
+
     req.rb_width = 46;
     req.rb_height = 9;
     req.rb_widthfine = 16;
