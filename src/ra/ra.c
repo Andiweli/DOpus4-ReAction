@@ -116,6 +116,59 @@ int ra_begin(struct RaGui *g, struct Screen *screen, ULONG classes)
     return (1);
 }
 
+#ifdef RA_WITHPREFS /* only DirectoryOpus */
+#include <reaction/reaction_prefs.h>
+#ifdef RA_TESTSYMBOL /* the ClassAct classes on AROS */
+#define RA_PREFSNAME "CLASSACT-PREFS"
+#else
+#define RA_PREFSNAME RAPREFSSEMAPHORE
+#endif
+
+static ULONG ra_sumup(ULONG sum, APTR mem, int len)
+{
+    UBYTE *p = mem;
+
+    while (len-- > 0) sum = ((sum << 5) | (sum >> 27)) ^ *p++;
+    return (sum);
+}
+
+static ULONG ra_sumfont(ULONG sum, struct TextAttr *font)
+{
+    if (!font) return (sum + 1);
+    if (font->ta_Name) sum = ra_sumup(sum, font->ta_Name, strlen((char *)font->ta_Name));
+    return (ra_sumup(sum, &font->ta_YSize, sizeof(font->ta_YSize) + sizeof(font->ta_Style)));
+}
+
+/*
+ * A checksum of what the user has set in the ReAction preferences: another value = the look has changed. IPrefs keeps
+ * the settings in a public semaphore, where the classes read them when an object is made. 0 = there are none.
+ */
+ULONG ra_prefssum(void)
+{
+    struct UIPrefs *p;
+    ULONG sum = 1;
+
+    Forbid();
+    if ((p = (struct UIPrefs *)FindSemaphore(RA_PREFSNAME))) ObtainSemaphoreShared(&p->cap_Semaphore);
+    Permit();
+    if (!p) return (0);
+    sum = ra_sumup(sum, &p->cap_BevelType, sizeof(p->cap_BevelType));
+    sum = ra_sumup(sum, &p->cap_LayoutSpacing, sizeof(p->cap_LayoutSpacing));
+    sum = ra_sumup(sum, &p->cap_3DLook, sizeof(p->cap_3DLook));
+    sum = ra_sumup(sum, &p->cap_LabelPen, sizeof(p->cap_LabelPen));
+    sum = ra_sumup(sum, &p->cap_LabelPlace, sizeof(p->cap_LabelPlace));
+    sum = ra_sumup(sum, &p->cap_3DLabel, sizeof(p->cap_3DLabel));
+    sum = ra_sumup(sum, &p->cap_SimpleRefresh, sizeof(p->cap_SimpleRefresh));
+    sum = ra_sumup(sum, p->cap_Pattern, sizeof(p->cap_Pattern));
+    sum = ra_sumup(sum, &p->cap_3DProp, sizeof(p->cap_3DProp));
+    sum = ra_sumup(sum, &p->cap_GlyphType, sizeof(p->cap_GlyphType));
+    sum = ra_sumfont(sum, p->cap_FallbackAttr);
+    sum = ra_sumfont(sum, p->cap_LabelAttr);
+    ReleaseSemaphore(&p->cap_Semaphore);
+    return (sum);
+}
+#endif
+
 /* Close the window and free everything. Safe after a failed ra_begin() and when called twice. */
 void ra_end(struct RaGui *g)
 {

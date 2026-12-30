@@ -90,7 +90,7 @@ static void notify_reread(void)
 /* The event loop itself (never returns: the program ends inside quit()). See the file header. */
 void doidcmp()
 {
-    int x, y, a, function, wmes, stringgd = 0, waitbits, b, x1, y1, c, win, dir, num;
+    int x, y, a, function, wmes, stringgd = 0, newprefs = 0, waitbits, b, x1, y1, c, win, dir, num;
     ULONG class;
     USHORT code, gadgetid, menunum, itemnum, qual;
     UBYTE old_change_state;
@@ -108,18 +108,25 @@ void doidcmp()
     {
         notify_reread();
         scrollers_event();
+        /* also without the signal: a requester may have swallowed it, or the editor only tries its settings */
+        if (!path_editing()) {
+            scrollers_prefs(newprefs);
+            newprefs = 0;
+        }
         /*
          * Collect the signal bit of every port we listen to. mp_SigBit is the bit NUMBER, so 1 << it gives the
          * mask.
          */
         waitbits = 1 << Window->UserPort->mp_SigBit | 1 << count_port->mp_SigBit | rexx_signalbit | INPUTSIG_HOTKEY |
-                   1 << snm_port->mp_SigBit;
+                   1 << snm_port->mp_SigBit | scrollers_watch(1);
         if (/*system_version2 &&*/ WorkbenchBase && dopus_appwindow) waitbits |= 1 << appmsg_port->mp_SigBit;
         /*
          * Wait() puts the program to sleep (using no CPU at all) until at least one of these signals arrives
          * and returns which ones did. Several can arrive together, so each is tested separately below.
          */
-        if ((wmes = Wait(waitbits)) & INPUTSIG_HOTKEY) {
+        wmes = Wait(waitbits);
+        if (wmes & scrollers_watch(1)) newprefs = 1; /* the ReAction preferences: when the rest is done */
+        if (wmes & INPUTSIG_HOTKEY) {
             /*
              * The hotkey task leaves the hotkey that was pressed in dopus_globalhotkey; -1 and -2 are special
              * codes for the "quit" and "iconify" hotkeys.

@@ -170,6 +170,7 @@ the existing commercial status of Directory Opus 5.
 #define DATE_AUS    8
 #define DATE_SUBST  16
 #define DATE_12HOUR 32
+#define DATE_GER    64 /* "30. Dez 26" */
 
 /* AddIconFlags */
 

@@ -790,6 +790,7 @@ struct DefaultString default_strings[] = {
     { STR_RA_GRIDTITLE, "Grid of the file lists" },
     { STR_RA_HEADING, "Heading" },
     { STR_SCREEN_GENERAL_OLDBARS, "Classic scroll bars in the lists" },
+    { STR_OP_DATE_GERMAN, "DD. MMM YY  (22. Sep 92)" },
 
     { STR_STRING_COUNT, NULL }
 };

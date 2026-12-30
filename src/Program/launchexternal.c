@@ -156,6 +156,19 @@ int wait;
     return (func->startup.retcode);
 }
 
+/* The entries of the lists hold their date as text: write it anew after the date format was changed. */
+static void redate_lists(void)
+{
+    struct DirectoryWindow *dir;
+    struct Directory *entry;
+    int win, a;
+
+    for (win = 0; win < 2; win++)
+        for (a = 0, dir = dopus_firstwin[win]; dir && a < data_buffer_count[win]; a++, dir = dir->next)
+            for (entry = dir->firstentry; entry; entry = entry->next)
+                if (entry->datebuf[0]) seedate(&entry->date, entry->datebuf, 1);
+}
+
 /*
  * The "Configure" function: start ConfigOpus and exchange the configuration with it through message ports, then
  * apply the new configuration (re-open the window if screen settings changed).
@@ -163,7 +176,7 @@ int wait;
 void doconfig()
 {
     char buf[100], buf1[20], replyname[50], portname[50], funcpath[80];
-    int old_bufcount, a;
+    int old_bufcount, old_dateformat, a;
     struct MsgPort *conport, *cmdport;
     struct dopusconfigmsg *repmsg;
     struct configconfig cfg, *rcfg;
@@ -228,6 +241,7 @@ void doconfig()
     status_configuring = -1;
     shutthingsdown(1);
     old_bufcount = config->bufcount;
+    old_dateformat = config->dateformat;
     strcpy(old_language, config->language);
     dotaskmsg(hotkeymsg_port, HOTKEY_KILLHOTKEYS, 0, 0, NULL, 0);
 
@@ -275,6 +289,7 @@ void doconfig()
     }
 
 configdone:
+    if (config->dateformat != old_dateformat) redate_lists();
     kb_init(); /* the Options page may have changed DirectoryOpus.opts */
     cursor_refresh(); /* cursor.show may have changed */
     config_func.flags = (config->loadexternal & LOAD_CONFIG) ? FF_SAVESEG : 0;

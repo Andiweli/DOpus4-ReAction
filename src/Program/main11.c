@@ -305,7 +305,7 @@ int louise, buttons, banknum;
                 strcat(buf, " ");
             }
             if (icon_type & ICON_CPU) strcat(buf, "CPU:100% ");
-            if (icon_type & ICON_DATE) strcat(buf, "88-WWW-88 ");
+            if (icon_type & ICON_DATE) strcat(buf, (config->dateformat & DATE_GER) ? "88. WWW 88 " : "88-WWW-88 ");
             if (icon_type & ICON_TIME) {
                 strcat(buf, "88:88:88");
                 if (config->dateformat & DATE_12HOUR) strcat(buf, "P");

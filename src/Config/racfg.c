@@ -658,11 +658,11 @@ static const struct {
     short page, text;
     int (*func)(void);
 } mainpage[] = {
-    { CFG_GADGET, STR_MAINMENU_GADGETS, ra_buttons },   { CFG_DRIVE, STR_MAINMENU_DRIVES, ra_drives },
-    { CFG_MENU, STR_MAINMENU_MENUS, ra_menus },         { CFG_OPERATION, STR_MAINMENU_OPERATION, ra_operation },
-    { CFG_SYSTEM, STR_MAINMENU_SYSTEM, ra_system },     { CFG_SCREEN, STR_MAINMENU_SCREEN, ra_screen },
-    { CFG_FILETYPE, STR_MAINMENU_FILETYPES, ra_filetypes }, { CFG_HOTKEYS, STR_MAINMENU_HOTKEYS, ra_hotkeys },
-    { CFG_KEYS, STR_KEYS_PAGE, ra_keys },
+    { CFG_DRIVE, STR_MAINMENU_DRIVES, ra_drives },          { CFG_GADGET, STR_MAINMENU_GADGETS, ra_buttons },
+    { CFG_MENU, STR_MAINMENU_MENUS, ra_menus },             { CFG_OPERATION, STR_MAINMENU_OPERATION, ra_operation },
+    { CFG_HOTKEYS, STR_MAINMENU_HOTKEYS, ra_hotkeys },      { CFG_KEYS, STR_KEYS_PAGE, ra_keys },
+    { CFG_FILETYPE, STR_MAINMENU_FILETYPES, ra_filetypes }, { CFG_SYSTEM, STR_MAINMENU_SYSTEM, ra_system },
+    { CFG_SCREEN, STR_MAINMENU_SCREEN, ra_screen },
 };
 #define NUMPAGES (sizeof(mainpage) / sizeof(mainpage[0]))
 

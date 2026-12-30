@@ -36,6 +36,52 @@ the existing commercial status of Directory Opus 5.
 #include "dopus.h"
 
 /*
+ * The German date format is made of the one of DOS: "30-Dez-26" -> "30. Dez 26". Names of days stay as they are. BUF
+ * needs one character more.
+ */
+void germandate(char *buf)
+{
+    char *second;
+
+    if (!(config->dateformat & DATE_GER) || !_isdigit(buf[0]) || !_isdigit(buf[1]) || buf[2] != '-') return;
+    if (!(second = strchr(buf + 3, '-'))) return;
+    *second = ' ';
+    memmove(buf + 4, buf + 3, strlen(buf + 3) + 1);
+    buf[2] = '.';
+    buf[3] = ' ';
+}
+
+/* Back: every "30. Dez 26" in the text the user has typed becomes "30-Dez-26", for StrToDate(). */
+void plaindates(char *buf)
+{
+    char *p, *day, *month, *year;
+
+    for (p = buf; *p; p++) {
+        if (!_isdigit(*p)) continue;
+        for (day = p; _isdigit(*p); p++);
+        if (*p != '.') {
+            if (!*p) return;
+            continue;
+        }
+        for (month = p + 1; *month == ' '; month++);
+        for (year = month; (UBYTE)*year > ' ' && !_isdigit(*year) && *year != '.' && *year != '-'; year++);
+        if (year == month || year - month > 12) continue;
+        *p++ = '-';
+        memmove(p, month, strlen(month) + 1);
+        p += year - month;
+        for (year = p; *year == '.' || *year == ' '; year++);
+        if (year == p || !_isdigit(*year)) {
+            if (!*p) return;
+            continue;
+        }
+        *p++ = '-';
+        memmove(p, year, strlen(year) + 1);
+        while (_isdigit(*p)) p++;
+        if (!*p) return;
+    }
+}
+
+/*
  * Prepare a DOpusDateTime for DateToStr() (dos.library: turns a DateStamp into date/time text in the configured
  * format).
  */
@@ -54,6 +100,7 @@ int foo;
         datetime->dat_Flags = 0;
     if (foo > 0 && config->dateformat & DATE_12HOUR) datetime->dat_Flags |= DDTF_12HOUR;
     StampToStr(datetime);
+    if (datebuf) germandate(datebuf);
 }
 
 /* The "ARexx" function: ask for an ARexx command line and send it. */
@@ -267,6 +314,28 @@ struct NewWindow *wind;
     }
 }
 
+/*
+ * A time as the 12 hour clock shows it ("4:05:00P") in the 24 hour form that StrToDate() needs. TIME is unchanged if it
+ * is something else. BUF holds 12 characters.
+ */
+static char *plaintime(char *time, char *buf)
+{
+    int part[3] = { 0, 0, 0 }, a, pm;
+    char *p = time;
+
+    for (a = 0; a < 3; a++) {
+        if (!_isdigit(*p)) return (time);
+        for (; _isdigit(*p) && part[a] < 100; p++) part[a] = part[a] * 10 + *p - '0';
+        if (*p != ':') break;
+        p++;
+    }
+    pm = (*p | 32) == 'p';
+    if ((!pm && (*p | 32) != 'a') || part[0] < 1 || part[0] > 12 || part[1] > 59 || part[2] > 59) return (time);
+    if (p[1] && ((p[1] | 32) != 'm' || p[2])) return (time);
+    lsprintf(buf, "%02ld:%02ld:%02ld", part[0] % 12 + (pm ? 12 : 0), part[1], part[2]);
+    return (buf);
+}
+
 /* Split user input like "12-Mar-25 14:00" into date and time parts (DIS says which parts were present). */
 char *parsedatetime(buf, dbuf, tbuf, dis)
 char *buf, *dbuf, *tbuf;
@@ -275,6 +344,7 @@ int *dis;
     unsigned char *datebuf, *timebuf, *ptr, *temp, dbuffer[80], mydtbuf[20], mytmbuf[20];
     struct DOpusDateTime datetime;
     int a, b, c, swap = 0;
+    char plain[12];
 
     timebuf = datebuf = NULL;
     *dis = 0;
@@ -332,6 +402,7 @@ getout:
         datebuf = timebuf;
         timebuf = temp;
     }
+    if (timebuf) timebuf = (unsigned char *)plaintime((char *)timebuf, plain);
     DateStamp(&(datetime.dat_Stamp));
     initdatetime(&datetime, mydtbuf, mytmbuf, -1);
     D(bug("parsedatetime: datebuf=%s, timebuf=%s\n\tmydtbuf=%s, mytmbuf=%s\n", datebuf, timebuf, mydtbuf, mytmbuf));

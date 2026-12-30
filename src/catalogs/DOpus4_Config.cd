@@ -2633,3 +2633,6 @@ Heading
 STR_SCREEN_GENERAL_OLDBARS (//)
 Classic scroll bars in the lists
 ;
+STR_OP_DATE_GERMAN (//)
+DD. MMM YY  (22. Sep 92)
+;

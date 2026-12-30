@@ -462,6 +462,11 @@ static const struct DefaultString default_strings[] = {
     /* the text viewer: same order as STR_VIEW_BUTTONS */
     { STR_RV_BUTTONS, "Page up\nPage down\nTop\nBottom\nSearch...\nPrint...\nClose" },
     { STR_RV_LINES, "Lines %ld - %ld of %ld" },
+    { STR_CLOCK_LONG, "Available memory - ChipRAM: %s, FastRAM: %s - Total memory: %s" },
+    { STR_CLOCK_SHORT, "Available memory - C: %s, F: %s - Total: %s" },
+    { STR_ABOUT_EDITION, "%s\nmodified by %s" },
+    { STR_ABOUT_TITLE, "About DOpus" },
+    { STR_ABOUT_LICENCE, "License" },
     { STR_STRING_COUNT, NULL }
 };
 

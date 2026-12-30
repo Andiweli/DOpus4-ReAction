@@ -15,7 +15,7 @@ Einstellungen
 ;#DEF Configuration main screen
 ;
 STR_OPERATION_SCREEN
-Einstellungen: Funktion
+Einstellungen: Funktionen
 ;#DEF Operation configuration screen
 ;
 STR_MENU_SCREEN
@@ -815,7 +815,7 @@ Menüs
 ;#DEF Menus
 ;
 STR_MAINMENU_OPERATION
-Funktion
+Funktionen
 ;#DEF Operation
 ;
 STR_MAINMENU_SCREEN
@@ -2961,4 +2961,8 @@ STR_RA_HEADING
 STR_SCREEN_GENERAL_OLDBARS
 Klassische Rollbalken in den Listen
 ;#DEF Classic scroll bars in the lists
+;
+STR_OP_DATE_GERMAN
+TT. MMM JJ  (22. Sep 92)
+;#DEF DD. MMM YY  (22. Sep 92)
 ;

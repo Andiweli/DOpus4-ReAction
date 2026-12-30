@@ -1385,8 +1385,10 @@ int win;
                             break;
                         case DISPLAY_DATE:
                             if ((sptr = display->datebuf)) {
-                                for (c = sptr; *c; c++)
-                                    if (*c == ' ') break;
+                                /* the time is behind the last blank (a date can have some, too) */
+                                for (c = sptr + strlen(sptr); c > sptr && *c != ' '; c--);
+                                if (c == sptr) c += strlen(sptr);
+                                while (c > sptr && *c == ' ' && c[-1] == ' ') c--;
                                 w = TextLength(&dir_rp[win], sptr, b = (int)c - (int)sptr) + scrdata_font_xsize;
                                 for (; *c == ' '; c++);
                                 if (w + TextLength(&dir_rp[win], c, strlen(c)) > config->displaylength[win][DISPLAY_DATE]) {
@@ -1520,6 +1522,9 @@ void getprotdatelengths(struct RastPort *rp)
 
             if (a < 4) {
                 for (l = 0; date[l] && (date[l] != ' '); l++);
+                date[l] = 0;
+                germandate(date);
+                l = strlen(date);
                 b = TextLength(rp, date, l);
                 D(bug("Date: %s (%ld px)\n", date, b));
                 if (b > config->displaylength[0][DISPLAY_DATE]) config->displaylength[0][DISPLAY_DATE] = b;
@@ -1535,6 +1540,9 @@ void getprotdatelengths(struct RastPort *rp)
         dt.dat_Stamp.ds_Days = testdays[a];
         DateToStr(&dt);
         for (l = 0; date[l] && (date[l] != ' '); l++);
+        date[l] = 0;
+        germandate(date);
+        l = strlen(date);
         b = TextLength(rp, date, l);
         D(bug("Date: %s (%ld px)\n", date, b));
         if (b > config->displaylength[0][DISPLAY_DATE]) config->displaylength[0][DISPLAY_DATE] = b;

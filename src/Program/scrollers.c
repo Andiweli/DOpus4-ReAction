@@ -7,13 +7,19 @@ and arrows that DirectoryOpus draws itself (vert_propgad, horiz_propgad, screen_
 main8.c stays the one of those, a scroller covers its slider with both arrows. The main window is an ordinary Intuition
 window; the scrollers tell about a new position with IDCMP_IDCMPUPDATE.
 
+The arrows beside the path fields are button.gadgets here, with the IDs of the gadgets they replace (SCRGAD_BUFFER...).
+
 DirectoryOpus's own ones are used if ReAction is missing or switched off, and if the user prefers them
 (SCR_GENERAL_OLDBARS: they have sizes and colours of their own).
+
+All of them are made anew when the user changes the ReAction preferences (scrollers_prefs()): the classes read these
+settings only when an object is made.
 */
 
 #include "dopus.h"
 #include "../ra/ra.h"
 #include <intuition/icclass.h>
+#include <dos/notify.h>
 
 #undef MIN
 #undef MAX
@@ -21,11 +27,16 @@ DirectoryOpus's own ones are used if ReAction is missing or switched off, and if
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 static struct RaGui *sc_gui;
-static struct Gadget *sc_gad[4]; /* vertical left, right, horizontal left, right; NULL = not in use */
+#define SC_NUM 8
+/* 4 scrollers: vertical left, right, horizontal left, right; 4 arrows of the path fields. NULL = not in use */
+static struct Gadget *sc_gad[SC_NUM];
 static struct ScrollPos {
     LONG total, visible, top; /* what the gadget shows */
 } sc_pos[4];
 static int sc_moved; /* an IDCMP_IDCMPUPDATE has come */
+static struct NotifyRequest *sc_notify; /* the file of the ReAction preferences */
+static int sc_signal = -1;
+static ULONG sc_prefs; /* ra_prefssum() of the present gadgets */
 
 int scrollers_on()
 {
@@ -39,7 +50,7 @@ void scrollers_free()
     int a;
 
     if (!sc_gui) return;
-    for (a = 0; a < 4; a++) {
+    for (a = 0; a < SC_NUM; a++) {
         if (!sc_gad[a] || !Window) continue;
         for (gad = Window->FirstGadget; gad && gad != sc_gad[a]; gad = gad->NextGadget);
         if (gad) RemoveGList(Window, gad, 1);
@@ -47,7 +58,7 @@ void scrollers_free()
     ra_end(sc_gui);
     FreeVec(sc_gui);
     sc_gui = NULL;
-    for (a = 0; a < 4; a++) sc_gad[a] = NULL;
+    for (a = 0; a < SC_NUM; a++) sc_gad[a] = NULL;
     sc_moved = 0;
 }
 
@@ -60,6 +71,45 @@ static struct Gadget *sc_new(int horiz, int x, int y, int w, int h)
                                     horiz ? scrdata_font_xsize : 1, ICA_TARGET, ICTARGET_IDCMP, TAG_END));
 }
 
+/* An arrow of a path field: GAD is the gadget of DirectoryOpus. */
+static struct Gadget *sc_arrow(struct Gadget *gad, int right)
+{
+    return ((struct Gadget *)ra_new(sc_gui, RA_BUTTON, GA_ID, gad->GadgetID, GA_Left, gad->LeftEdge, GA_Top, gad->TopEdge,
+                                    GA_Width, gad->Width, GA_Height, gad->Height, GA_RelVerify, TRUE, GA_DrawInfo,
+                                    (ULONG)sc_gui->dri, BUTTON_AutoButton, right ? BAG_RTARROW : BAG_LFARROW, TAG_END));
+}
+
+/* Open the classes. Returns 0 if DirectoryOpus has to draw its own bars; scrollers_free() is needed in both cases. */
+static int sc_begin(struct Screen *screen)
+{
+    if (config->generalscreenflags & SCR_GENERAL_OLDBARS || !screen) return (0);
+    if (!(sc_gui = AllocVec(sizeof(struct RaGui), MEMF_CLEAR))) return (0);
+    /* the class of AROS has no arrows and does nothing outside of a layout.gadget */
+    return (ra_begin(sc_gui, screen, RAF_ONLY | RAF(RA_SCROLLER) | RAF(RA_BUTTON)) && !sc_gui->aros);
+}
+
+/*
+ * The height of the horizontal sliders for the layout of the window on SCREEN (without the 4 lines of their frame).
+ * DirectoryOpus's own ones can be very low; a scroller.gadget needs the usual size, or its arrows and knob are only a
+ * few lines. So it gets the size of the vertical ones, on screens with flat pixels less.
+ */
+int scrollers_height(struct Screen *screen)
+{
+    struct Screen *pub = NULL;
+    struct Gadget *gad;
+    int h = config->sliderheight, need;
+
+    scrollers_free();
+    if (!screen) screen = pub = LockPubScreen("Workbench");
+    if (sc_begin(screen) && (gad = sc_new(1, 0, 0, 100, 12)) && ra_get((Object *)gad, SCROLLER_Top) == 5) {
+        need = (screen->Height < 300) ? 6 : MIN(MAX(config->sliderwidth, 6) + 4, 16);
+        if (h < need) h = need;
+    }
+    scrollers_free();
+    if (pub) UnlockPubScreen(NULL, pub);
+    return (h);
+}
+
 /* Make the scrollers for the present layout of the window. They are added by scrollers_add(). */
 void scrollers_make()
 {
@@ -67,10 +117,9 @@ void scrollers_make()
     int a, x, x2;
 
     scrollers_free();
-    if (config->generalscreenflags & SCR_GENERAL_OLDBARS || !Window) return;
-    if (!(sc_gui = AllocVec(sizeof(struct RaGui), MEMF_CLEAR))) return;
-    /* the class of AROS has no arrows and does nothing outside of a layout.gadget */
-    if (ra_begin(sc_gui, Window->WScreen, RAF_ONLY | RAF(RA_SCROLLER)) && !sc_gui->aros) {
+    if (!Window) return;
+    if (sc_begin(Window->WScreen)) {
+        sc_prefs = ra_prefssum();
         for (a = 0; a < 2; a++) {
             sc_gad[a] = sc_new(0, vert_propgad[a].LeftEdge - 4, scrdata_dispwin_ypos - 1, config->sliderwidth + 8,
                                scrdata_dispwin_height + 2);
@@ -80,7 +129,9 @@ void scrollers_make()
             x = MIN(left->LeftEdge, MIN(right->LeftEdge, prop->LeftEdge - 4));
             x2 = MAX(left->LeftEdge + left->Width, right->LeftEdge + right->Width);
             x2 = MAX(x2, prop->LeftEdge + prop->Width + 4);
-            sc_gad[a + 2] = sc_new(1, x, prop->TopEdge - 2, x2 - x, config->sliderheight + 4);
+            sc_gad[a + 2] = sc_new(1, x, prop->TopEdge - 2, x2 - x, scrdata_sliderheight + 4);
+            sc_gad[a + 4] = sc_arrow(&screen_gadgets[SCRGAD_BUFFERLEFT1 + a], 0);
+            sc_gad[a + 6] = sc_arrow(&screen_gadgets[SCRGAD_BUFFERRIGHT1 + a], 1);
         }
         for (a = 0; a < 4 && !sc_gui->failed; a++) {
             if (ra_get((Object *)sc_gad[a], SCROLLER_Top) != 5) sc_gui->failed = 1; /* a class that can do less */
@@ -101,7 +152,7 @@ void scrollers_add()
 
     if (!sc_gui) return;
     sc_gui->win = Window;
-    for (a = 0; a < 4; a++) {
+    for (a = 0; a < SC_NUM; a++) {
         AddGList(Window, sc_gad[a], -1, 1, NULL);
         layout.MethodID = GM_LAYOUT; /* as layout.gadget does: Intuition sends it to relative gadgets only */
         layout.gpl_GInfo = NULL;
@@ -169,4 +220,51 @@ void scrollers_event()
         }
         displaydir(win);
     }
+}
+
+/* ON: ask the file system for a signal when the ReAction preferences are saved or used. Returns the signal mask. */
+ULONG scrollers_watch(int on)
+{
+    if (on && !sc_notify && sc_signal < 0 && (sc_signal = AllocSignal(-1)) >= 0 &&
+        (sc_notify = AllocVec(sizeof(struct NotifyRequest), MEMF_CLEAR | MEMF_PUBLIC))) {
+        sc_notify->nr_Name = (UBYTE *)"ENV:Sys/reaction.prefs";
+        sc_notify->nr_Flags = NRF_SEND_SIGNAL;
+        sc_notify->nr_stuff.nr_Signal.nr_Task = FindTask(NULL);
+        sc_notify->nr_stuff.nr_Signal.nr_SignalNum = sc_signal;
+        if (!StartNotify(sc_notify)) {
+            FreeVec(sc_notify);
+            sc_notify = NULL;
+        }
+    }
+    if (!on) {
+        if (sc_notify) {
+            EndNotify(sc_notify);
+            FreeVec(sc_notify);
+            sc_notify = NULL;
+        }
+        if (sc_signal >= 0) FreeSignal(sc_signal);
+        sc_signal = -1;
+    }
+    return ((sc_signal >= 0) ? 1 << sc_signal : 0);
+}
+
+/*
+ * Have the ReAction preferences changed? Then the main window gets new gadgets. SAVED = the file has been written:
+ * IPrefs may still be busy reading it.
+ */
+void scrollers_prefs(int saved)
+{
+    char text[256];
+    int a;
+
+    if (!sc_gui || !Window || status_iconified || Window->FirstRequest) return;
+    for (a = 0; ra_prefssum() == sc_prefs; a++) {
+        if (!saved || a == 4) return;
+        Delay(25);
+    }
+    strncpy(text, str_last_statustext, sizeof(text) - 1);
+    text[sizeof(text) - 1] = 0;
+    sc_prefs = ra_prefssum(); /* once only, whatever happens to the gadgets */
+    relayout();
+    dostatustext(text);
 }

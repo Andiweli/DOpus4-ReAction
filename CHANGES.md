@@ -554,3 +554,26 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
   slider and its two arrow buttons. The main window stays an ordinary Intuition window, the new position comes with
   IDCMP_IDCMPUPDATE. ConfigOpus / Screen / General "Classic scroll bars in the lists" (bit 64 of generalscreenflags) brings
   the former ones back; they are also used without ReAction and with the classes of AROS.
+
+## ReAction edition, step 7
+
+- **Changes made with the ReAction preferences editor are seen at once** (Program/scrollers.c, doidcmp.c, ra/ra.c
+  ra_prefssum()). The classes read the preferences only when a gadget is made. DirectoryOpus asks for a signal when
+  ENV:Sys/reaction.prefs is written and also compares a checksum of the preferences (public semaphore "REACTION-PREFS")
+  whenever it gets input. After a change the main window makes its gadgets anew. All other windows are made when they open.
+- **The arrows next to the path fields are gadgets of ReAction** (button.gadget with an arrow), with the same rule as the
+  scroll bars: classic with "Classic scroll bars in the lists", without ReAction and with the classes of AROS.
+- **The horizontal scroll bars are as thick as the vertical ones** (scrdata_sliderheight; 10 lines on screens lower than 300
+  lines). With the 9 lines they had before, the bevels and arrows of the classes were too low to be recognised.
+- **Text of the memory display** (Program/tasks.c memoryformat()): "Available memory - ChipRAM: ..., FastRAM: ... - Total
+  memory: ..." or, with "C: and F:", "Available memory - C: ..., F: ... - Total: ...". The shorter forms are used if the line is
+  too narrow. The window and the title bar in the iconified state keep the short form.
+- The two status lines have 2 pixels, the buttons and drives 1 pixel more room above and below the text (not on screens lower
+  than 300 lines).
+- **Date format "DD. MMM YY"** ("30. Dez 26"), DATE_GER = 64 in config->dateformat. Dates typed in this form are understood in
+  Datestamp and in the selection by date (main10.c germandate(), plaindates()).
+- A new date format is used at once for the directories that are already in memory (launchexternal.c redate_lists()).
+- **Datestamp set the time to 0:00** when the 12 hour clock was on and the time shown was accepted: StrToDate() knows no
+  "4:05:00P" (main10.c plaintime()). This was so in 4.22, too.
+- ConfigOpus: new order of the nine buttons; "Funktion" is called "Funktionen" in German.
+- About: new lines with the name of this edition. The right mouse button on the small "?" button opens it, too.

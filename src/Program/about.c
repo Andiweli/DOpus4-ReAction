@@ -56,13 +56,21 @@ the existing commercial status of Directory Opus 5.
 
 char *version = "$VER: Directory Opus " DOPUS_VERSION "." DOPUS_REVISION DOPUS_BETAREV " (" __DATE__ ")";
 
-/* Show the About requester (version, build id, authors, translator). */
+/* Show the About requester (this edition, then version, build id and authors of Directory Opus, licence). */
 void about()
 {
-    char buf[1024];
+    char buf[1400], *licence;
 
-    lsprintf(buf, globstring[STR_ABOUT], "Directory Opus " DOPUS_VERSION "." DOPUS_REVISION DOPUS_BETAREV,
+    lsprintf(buf, globstring[STR_ABOUT_EDITION], "DOpus4-ReAction " DOPUS_VERSION "." DOPUS_REVISION, "Andreas St\374rmer");
+    strcat(buf, "\n\n");
+    lsprintf(buf + strlen(buf), globstring[STR_ABOUT], "Directory Opus " DOPUS_VERSION "." DOPUS_REVISION DOPUS_BETAREV,
              "Jacek Rzeuski\nCopyright 1993-2000 Jonathan Potter");
+    /* the ReAction window has a frame of its own for the licence: the text behind the second empty line */
+    if ((licence = strstr(buf, "\n\n")) && (licence = strstr(licence + 2, "\n\n"))) {
+        *licence = 0;
+        if (ra_about(buf, licence + 2) != RA_FAILED) return;
+        *licence = '\n';
+    }
     simplerequest(buf, globstring[STR_CONTINUE], NULL);
 }
 #ifndef __MORPHOS__

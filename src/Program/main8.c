@@ -375,17 +375,17 @@ int off;
     }
 
     for (a = 0; a < 2; a++) {
-        path_strgadget[a].TopEdge = scrdata_dirwin_bottom + 30 + config->sliderheight;
+        path_strgadget[a].TopEdge = scrdata_dirwin_bottom + 30 + scrdata_sliderheight;
         path_strgadget[a].Width = scrdata_dispwin_width[a] - ((config->arrowsize[2] * 2) + 20);
         path_strgadget[a].Height = scrdata_string_height;
 
         horiz_propgad[a].TopEdge = scrdata_dirwin_bottom + 26;
         horiz_propgad[a].Width = scrdata_dispwin_width[a] - ((config->arrowsize[1] * 2) + 20);
-        horiz_propgad[a].Height = config->sliderheight;
+        horiz_propgad[a].Height = scrdata_sliderheight;
 
         screen_gadgets[SCRGAD_TINYBUFFERLIST + a].TopEdge = scrdata_dirwin_bottom + 24;
-        screen_gadgets[SCRGAD_TINYBUFFERLIST + a].Height = config->sliderheight + 4;
-        screen_gadgets[SCRGAD_TINYSELECT + a].TopEdge = scrdata_dirwin_bottom + 28 + config->sliderheight;
+        screen_gadgets[SCRGAD_TINYBUFFERLIST + a].Height = scrdata_sliderheight + 4;
+        screen_gadgets[SCRGAD_TINYSELECT + a].TopEdge = scrdata_dirwin_bottom + 28 + scrdata_sliderheight;
         screen_gadgets[SCRGAD_TINYSELECT + a].Height = scrdata_string_height + 4;
         screen_gadgets[SCRGAD_MOVEUP1 + a].LeftEdge = screen_gadgets[SCRGAD_MOVEDOWN1 + a].LeftEdge =
             vert_propgad[a].LeftEdge - 4;
@@ -466,10 +466,10 @@ int off;
     }
 
     for (a = 0; a < 4; a++) {
-        screen_gadgets[SCRGAD_BUFFERLEFT1 + a].TopEdge = scrdata_dirwin_bottom + 28 + config->sliderheight;
+        screen_gadgets[SCRGAD_BUFFERLEFT1 + a].TopEdge = scrdata_dirwin_bottom + 28 + scrdata_sliderheight;
         screen_gadgets[SCRGAD_BUFFERLEFT1 + a].Height = scrdata_string_height + 4;
         screen_gadgets[SCRGAD_MOVELEFT1 + a].TopEdge = scrdata_dirwin_bottom + 24;
-        screen_gadgets[SCRGAD_MOVELEFT1 + a].Height = config->sliderheight + 4;
+        screen_gadgets[SCRGAD_MOVELEFT1 + a].Height = scrdata_sliderheight + 4;
         screen_gadgets[SCRGAD_MOVEUP1 + a].Width = screen_gadgets[SCRGAD_TINYBUFFERLIST + a].Width =
             config->sliderwidth + 8;
     }
@@ -522,6 +522,10 @@ void fix_rmb_gadgets()
 
     for (a = 0; a < 4; a++) makermbgad(&mainrmbgads[a + 1], &screen_gadgets[SCRGAD_TINYBUFFERLIST + a], 1);
     for (a = 0; a < 2; a++) makermbgad(&mainrmbgads[a + 5], &screen_gadgets[SCRGAD_LEFTPARENT + a], 0);
+    if (config->generalscreenflags & SCR_GENERAL_TINYGADS)
+        makermbgad(&mainrmbgads[7], &screen_gadgets[SCRGAD_TINYHELP], 1);
+    else
+        mainrmbgads[7].w = mainrmbgads[7].h = 0;
 }
 
 /*
@@ -601,19 +605,28 @@ int size;
         Window->Flags &= ~WFLG_REPORTMOUSE;
     }
     if (fail == -1 && ox != config->windowdelta && !status_iconified) {
-        busy();
-        layoutcenter((config->windowdelta = ox));
-        fix_rmb_gadgets();
-        SetAPen(main_rp, screen_pens[0].pen);
-        rectfill(main_rp, scrdata_dispwin_center - config->sliderwidth - 7, scrdata_dispwin_ypos - 1,
-                 (config->sliderwidth * 2) + 13, scrdata_dispwin_height + 2);
-        RectFill(main_rp, scrdata_xoffset, horiz_propgad[0].TopEdge - 2, scrdata_xoffset + scrdata_width - 1,
-                 path_strgadget[0].TopEdge + path_strgadget[0].Height + 1);
-        setupdisplay(0);
-        for (x = 0; x < 2; x++) RefreshStrGad(&path_strgadget[x], Window);
+        config->windowdelta = ox;
+        relayout();
         okay();
-        unbusy();
     }
+}
+
+/* Place and draw the listers with their gadgets again. */
+void relayout()
+{
+    int x;
+
+    busy();
+    layoutcenter(config->windowdelta);
+    fix_rmb_gadgets();
+    SetAPen(main_rp, screen_pens[0].pen);
+    rectfill(main_rp, scrdata_dispwin_center - config->sliderwidth - 7, scrdata_dispwin_ypos - 1,
+             (config->sliderwidth * 2) + 13, scrdata_dispwin_height + 2);
+    RectFill(main_rp, scrdata_xoffset, horiz_propgad[0].TopEdge - 2, scrdata_xoffset + scrdata_width - 1,
+             path_strgadget[0].TopEdge + path_strgadget[0].Height + 1);
+    setupdisplay(0);
+    for (x = 0; x < 2; x++) RefreshStrGad(&path_strgadget[x], Window);
+    unbusy();
 }
 
 /* Draw (in COMPLEMENT mode, so drawing it again removes it) the line that shows the new split position. */

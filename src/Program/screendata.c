@@ -190,6 +190,8 @@ USHORT scrdata_diskname_pad;      /* Free lines above and below the disk name */
 USHORT scrdata_diskname_ypos;     /* Y-Position of the diskname displays */
 USHORT scrdata_diskname_xpos[2];  /* X-Position of each diskname display */
 USHORT scrdata_prop_height;       /* Height of the vertical sliders */
+USHORT scrdata_sliderheight;      /* Height of the horizontal sliders (higher for those of ReAction) */
+USHORT scrdata_textpad;           /* Free lines above and below the text of the buttons; status and clock: twice */
 USHORT scrdata_string_height;     /* Height of the path string gadgets */
 USHORT scrdata_closegad_width;    /* Width of the screen close gadget */
 
@@ -433,7 +435,7 @@ struct Gadget
         GTYP_SIZING,NULL,NULL,NULL,NULL,
         NULL,65000,NULL}};
 
-struct RMBGadget mainrmbgads[7] = {
+struct RMBGadget mainrmbgads[8] = {
     /* Screen right mouse button gadgets */
     { &mainrmbgads[1], 0, 0, 0, 0, 0, FUNC_NEXTDRIVES },   /* Drive banks (NextDrives) */
     { &mainrmbgads[2], 0, 0, 0, 0, 0, FUNC_CLEARBUFFERS }, /* B tiny gadget (clear buffers) */
@@ -441,8 +443,9 @@ struct RMBGadget mainrmbgads[7] = {
     { &mainrmbgads[4], 0, 0, 0, 0, 0, FUNC_DEVICELIST },   /* S tiny gadget (device list) */
     { &mainrmbgads[5], 0, 0, 0, 0, 0, FUNC_DIRTREE },      /* A tiny gadget (dir tree) */
     { &mainrmbgads[6], 0, 0, 0, 0, 0, FUNC_ROOT },         /* Left parent gadget (root) */
-    { NULL, 0, 0, 0, 0, 0, FUNC_ROOT }
-}; /* Right parent gadget (root) */
+    { &mainrmbgads[7], 0, 0, 0, 0, 0, FUNC_ROOT },         /* Right parent gadget (root) */
+    { NULL, 0, 0, 0, 0, 0, FUNC_ABOUT }                    /* ? tiny gadget (about) */
+};
 
 /* Click-M-Click dragging data */
 

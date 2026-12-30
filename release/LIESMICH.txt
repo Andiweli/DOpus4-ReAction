@@ -1,14 +1,30 @@
-Directory Opus 4.22 mit ReAction, Etappe 6
+Directory Opus 4.22 mit ReAction, Etappe 7
 ==========================================
 
 Das ist eine inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
 Quelltext: https://github.com/Andiweli/DOpus4-ReAction
 
-Neu in Etappe 6:
+Neu in Etappe 7:
+  - ReAction-Voreinstellungen: Nach "Benutzen" oder "Speichern" im Editor ändert sich das Hauptfenster sofort.
+    Alle anderen Fenster zeigen die Änderung, wenn sie das nächste Mal aufgehen.
+  - Die Pfeile neben den beiden Pfadfeldern sind Knöpfe von ReAction.
+  - Die waagerechten Rollbalken sind so dick wie die senkrechten, damit die Rahmen und Pfeile von ReAction zu sehen
+    sind. Auf Schirmen unter 300 Zeilen bleiben sie schmal.
+  - Fußzeile: "Verfügbarer Speicher - ChipRAM: ..., FastRAM: ... - Gesamter Speicher: ...", bei "C: und F:" die
+    kürzere Fassung. Passt der Text nicht neben Datum und Uhrzeit, erscheint automatisch eine kürzere Form.
+  - Mehr Platz über und unter dem Text: 2 Punkte in den beiden Statuszeilen, 1 Punkt in Knöpfen und Laufwerken
+    (nicht auf Schirmen unter 300 Zeilen).
+  - Datumsformat "TT. MMM JJ" (30. Dez 26): Einstellungen, "Funktionen", Eintrag "Datumsformat".
+    Ein neues Datumsformat gilt sofort auch für Verzeichnisse, die schon eingelesen sind.
+  - Einstellungen: neue Reihenfolge der neun Knöpfe, "Funktion" heißt jetzt "Funktionen".
+  - "Über DOpus" nennt oben diese Fassung. Es öffnet sich auch mit der rechten Maustaste auf dem kleinen Knopf "?"
+    unten rechts.
+  - Behoben: "Datestamp" setzte die Uhrzeit auf 0:00, wenn die 12-Stunden-Anzeige gewählt war.
+Seit Etappe 6:
   - Die Symbole in Meldungen sind durchsichtig: Rundherum ist der Hintergrund zu sehen, der in den
     ReAction-Voreinstellungen gewählt ist.
   - Icon-Info: Das Icon steht links, ist größer und ohne Kasten. "Letzte Änderung" steht darunter.
-  - Dateilisten mit Raster: Einstellungen, "Funktion", Eintrag "Listenraster". Zur Wahl stehen keine, gepunktete,
+  - Dateilisten mit Raster: Einstellungen, "Funktionen", Eintrag "Listenraster". Zur Wahl stehen keine, gepunktete,
     gestrichelte und dünne Linien, jeweils zwischen den Spalten, den Zeilen oder beiden.
   - Dateilisten mit Rollbalken und Pfeilen von ReAction. Die bisherigen Rollbalken gibt es weiter:
     Einstellungen, "Bildschirm", Eintrag "Aussehen", "Klassische Rollbalken in den Listen".

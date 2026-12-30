@@ -122,6 +122,7 @@ struct RaGui {
 };
 
 int ra_begin(struct RaGui *g, struct Screen *screen, ULONG classes);
+ULONG ra_prefssum(void);
 void ra_end(struct RaGui *g);
 APTR ra_alloc(struct RaGui *g, ULONG size);
 Object *ra_newa(struct RaGui *g, int class, struct TagItem *tags);

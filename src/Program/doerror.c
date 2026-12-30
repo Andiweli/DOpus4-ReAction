@@ -84,7 +84,7 @@ char *text;
             default /*case TOPTEXT_LEFT*/: x = scrdata_status_xpos + 2; break;
         }
         if (x < scrdata_status_xpos) x = scrdata_status_xpos;
-        Move(r, x, scr_font[FONT_STATUS]->tf_Baseline + 2 + scrdata_yoffset);
+        Move(r, x, scr_font[FONT_STATUS]->tf_Baseline + 2 + scrdata_textpad + scrdata_yoffset);
         Text(r, text, len);
         SetFont(r, scr_font[FONT_GENERAL]);
         SetAPen(r, screen_pens[config->statusbg].pen);

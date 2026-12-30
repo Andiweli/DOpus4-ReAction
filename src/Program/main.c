@@ -785,9 +785,17 @@ tryfonts:
 
     if (config->generalscreenflags & SCR_GENERAL_WINBORDERS && MainScreen) status_publicscreen = 1;
 
+    /* Horizontal sliders */
+
+    scrdata_sliderheight = scrollers_height(MainScreen ? MainScreen : pubscr);
+
+    /* Free lines above and below the text of the buttons (twice as much for status and clock); not on low screens */
+
+    scrdata_textpad = (scrbuf.Height < 300) ? 0 : 1;
+
     /* Screen clock bar */
 
-    scrdata_clock_height = scr_font[FONT_CLOCK]->tf_YSize + 2;
+    scrdata_clock_height = scr_font[FONT_CLOCK]->tf_YSize + 2 + scrdata_textpad * 4;
     if (scrdata_clock_height < 10) scrdata_clock_height = 10;
 
     /* Status bar */
@@ -795,7 +803,7 @@ tryfonts:
     if (config->generalscreenflags & SCR_GENERAL_TITLESTATUS)
         scrdata_status_height = 0;
     else
-        scrdata_status_height = scr_font[FONT_STATUS]->tf_YSize + 3;
+        scrdata_status_height = scr_font[FONT_STATUS]->tf_YSize + (scrdata_textpad ? 6 : 3);
 
     /* Disk name bars */
 
@@ -840,8 +848,8 @@ tryfonts:
     scr_min_width += scrdata_font_xsize * 8;
 
     scr_min_height = ((status_publicscreen) ? scrdata_yoffset : 0) + scrdata_status_height + (scrdata_diskname_height - scrdata_diskname_pad * 2) +
-                     (config->arrowsize[0] * 3) + config->sliderheight + scrdata_string_height + scrdata_clock_height +
-                     (scr_font[FONT_GADGETS]->tf_YSize * 2) + 20;
+                     (config->arrowsize[0] * 3) + scrdata_sliderheight + scrdata_string_height + scrdata_clock_height +
+                     (scr_font[FONT_GADGETS]->tf_YSize * 2) + 20 + scrdata_textpad * 4;
 
     if (main_scr.Width < scr_min_width) main_scr.Width = scr_min_width;
     if (main_scr.Height < scr_min_height) main_scr.Height = scr_min_height;
@@ -904,7 +912,7 @@ tryfonts:
     /* Fuck knows */
 
     scrdata_scr_height = scrdata_height;
-    scrdata_gadget_height = scr_font[FONT_GADGETS]->tf_YSize + 2;
+    scrdata_gadget_height = scr_font[FONT_GADGETS]->tf_YSize + 2 + scrdata_textpad * 2;
 
     kb_init(); /* key bindings + options file (keys.c); lister.header is needed here */
     colhead_height = kb_opt_lister_header ? scr_font[FONT_DIRS]->tf_YSize + 4 : 0; /* columns.c */
@@ -916,7 +924,7 @@ tryfonts:
     FOREVER
     {
         other_offset = (scrdata_diskname_ypos - scrdata_yoffset) + scrdata_diskname_height + scrdata_string_height +
-                       config->sliderheight + (scr_gadget_rows * scrdata_gadget_height) + scrdata_clock_height + 9 +
+                       scrdata_sliderheight + (scr_gadget_rows * scrdata_gadget_height) + scrdata_clock_height + 9 +
                        colhead_height;
 
         colhead_ypos = scrdata_diskname_ypos + scrdata_diskname_height - 1;
@@ -925,7 +933,7 @@ tryfonts:
         scrdata_dispwin_height = scrdata_scr_height - other_offset; /*+scrdata_yoffset;*/
 
         if (((config->arrowsize[0] * 2) + 8 + scrdata_font_ysize) > scrdata_dispwin_height ||
-            (other_offset > scrdata_scr_height - (config->sliderheight + 32))) {
+            (other_offset > scrdata_scr_height - (scrdata_sliderheight + 32))) {
             if (scrdata_diskname_pad) { /* a very low screen: first a lower disk name bar... */
                 scrdata_diskname_height -= scrdata_diskname_pad * 2;
                 scrdata_diskname_pad = 0;
@@ -948,10 +956,10 @@ tryfonts:
 
     scrdata_dispwin_lines = scrdata_dispwin_height / scrdata_font_ysize;
     scrdata_dirwin_height = scrdata_dispwin_lines * scrdata_font_ysize;
-    scrdata_dirwin_bottom = scrdata_yoffset + (scrdata_scr_height - scrdata_string_height - config->sliderheight -
+    scrdata_dirwin_bottom = scrdata_yoffset + (scrdata_scr_height - scrdata_string_height - scrdata_sliderheight -
                                                (scr_gadget_rows * scrdata_gadget_height) - scrdata_clock_height - 32);
 
-    scrdata_gadget_ypos = scrdata_dirwin_bottom + 33 + scrdata_string_height + config->sliderheight;
+    scrdata_gadget_ypos = scrdata_dirwin_bottom + 33 + scrdata_string_height + scrdata_sliderheight;
 
     scrdata_prop_height = scrdata_dispwin_height - ((config->arrowsize[0] + 2) * 2);
 
@@ -1100,7 +1108,7 @@ tryfonts:
             vert_propimage[y].TopEdge = horiz_propimage[y].TopEdge = 0;
             vert_propimage[y].Width = config->sliderwidth;
             vert_propimage[y].Height = 0;
-            horiz_propimage[y].Height = config->sliderheight;
+            horiz_propimage[y].Height = scrdata_sliderheight;
             vert_propimage[y].ImageData = horiz_propimage[y].ImageData = NULL;
             vert_propimage[y].PlanePick = horiz_propimage[y].PlanePick = 0;
             vert_propimage[y].NextImage = horiz_propimage[y].NextImage = NULL;
@@ -1410,7 +1418,7 @@ void drawscreen()
             do3dbox(main_rp, vert_propgad[a].LeftEdge - 2, vert_propgad[a].TopEdge - 1, config->sliderwidth + 4,
                     scrdata_prop_height + 2);
             do3dbox(main_rp, horiz_propgad[a].LeftEdge - 2, horiz_propgad[a].TopEdge - 1, horiz_propgad[a].Width + 4,
-                    config->sliderheight + 2);
+                    scrdata_sliderheight + 2);
         }
         Do3DStringBox(main_rp, path_strgadget[a].LeftEdge, path_strgadget[a].TopEdge, path_strgadget[a].Width,
                       scrdata_string_height, screen_pens[config->gadgettopcol].pen,
@@ -1424,9 +1432,9 @@ void drawscreen()
         doarrowgadgets(&screen_gadgets[SCRGAD_MOVEDOWN1], 1);
         doarrowgadgets(&screen_gadgets[SCRGAD_MOVELEFT1], 3);
         doarrowgadgets(&screen_gadgets[SCRGAD_MOVERIGHT1], 2);
+        doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERLEFT1], 3);
+        doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERRIGHT1], 2);
     }
-    doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERLEFT1], 3);
-    doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERRIGHT1], 2);
 
     /* Status bar */
 

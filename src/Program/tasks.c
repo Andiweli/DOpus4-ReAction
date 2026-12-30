@@ -797,7 +797,44 @@ struct InputEvent *__saveds keyhandler(register struct InputEvent *oldevent __as
 }
 #endif
 
-static char *Kstr = "K  ";
+/*
+ * The format of the memory display: STYLE 0 = with words, 1 = with words but short, 2 = "CHIP:1234K" (or "C:1234K"),
+ * for windows that are too narrow for the other two. The numbers are free chip, free fast and both.
+ */
+static void memoryformat(char *buf, int style)
+{
+    int bytes = config->scrclktype & SCRCLOCK_BYTES, fast, a, b, len[3], *num = len;
+    static short names[3] = { STR_CLOCK_CHIP, STR_CLOCK_FAST, STR_CLOCK_TOTAL };
+    char *p, *to = buf;
+
+    len[0] = getmaxmem(MEMF_CHIP);
+    len[1] = fast = getmaxmem(MEMF_FAST);
+    len[2] = getmaxmem(MEMF_ANY);
+    *buf = 0;
+    if (style < 2) {
+        /* the catalog has "%s" for each number */
+        for (p = globstring[style ? STR_CLOCK_SHORT : STR_CLOCK_LONG]; *p; p++) {
+            if (*p == ',' && fast < 2) break; /* no fast memory: only the first part */
+            if (*p == '%' && p[1] == 's') {
+                p++;
+                strcpy(to, bytes ? "%ld" : "%ldK");
+                to += strlen(to);
+            }
+            else
+                *to++ = *p;
+        }
+        strcpy(to, "  ");
+        return;
+    }
+    for (a = 0, b = (fast > 1) ? 3 : 1; a < b; a++, num++) {
+        if (config->scrclktype & SCRCLOCK_C_AND_F)
+            lsprintf(to, "%lc:", globstring[names[a]][0]);
+        else
+            strcpy(to, globstring[names[a]]);
+        lsprintf(to + strlen(to), bytes ? "%%-%ldld  " : "%%-%ldldK  ", *num + (bytes ? 3 : 0));
+        to += strlen(to);
+    }
+}
 
 /*
  * The clock bar task. timer.device is used asynchronously (AMIGA-PRIMER section 3): SendIO() starts a "wake me
@@ -807,9 +844,10 @@ static char *Kstr = "K  ";
  */
 void __saveds clocktask()
 {
-    ULONG chipc, fast, wmes, h, m, s, /*secs,micro,*/ cx, sig, cy, len, ct, chipnum, fastnum, a, active = 1, usage;
+    ULONG chipc, fast, wmes, h, m, s, /*secs,micro,*/ cx, sig, cy, len, ct, active = 1, usage;
     USHORT clock_width, clock_height, scr_height;
-    char buf[160], date[20], time[20], formstring[160], memstring[160], ampm;
+    char buf[200], date[20], time[20], formstring[260], memstring[200], ampm;
+    int style, first = 1, len2;
     struct MsgPort *clock_time_port;
     struct timerequest ctimereq;
     struct DOpusDateTime datetime = { 0 };
@@ -825,7 +863,7 @@ void __saveds clocktask()
     clock_width = scrdata_clock_width;
     clock_height = scrdata_clock_height;
     ct = scr_height - (clock_height - 1);
-    cy = scrdata_clock_ypos + scr_font[FONT_CLOCK]->tf_Baseline - 1;
+    cy = scrdata_clock_ypos + scr_font[FONT_CLOCK]->tf_Baseline - 1 + scrdata_textpad * 2;
     Permit();
 
     clockmsg_port = LCreatePort(NULL, 0);
@@ -843,28 +881,8 @@ void __saveds clocktask()
     ctimereq.tr_time.tv_micro = 2;
     SendIO(&ctimereq.tr_node);
 
-    chipnum = getmaxmem(MEMF_CHIP /*,MEMF_ANY*/);
-    fastnum = getmaxmem(MEMF_FAST /*ANY,MEMF_CHIP*/);
-    a = getmaxmem(MEMF_ANY /*,MEMF_ANY*/);
-
-    m = (config->scrclktype & SCRCLOCK_BYTES) ? 3 : 0;
-    s = (config->scrclktype & SCRCLOCK_BYTES) ? 1 : 0;
-
-    if (config->scrclktype & SCRCLOCK_C_AND_F) {
-        lsprintf(memstring, "%lc:%%-%ldld%s", globstring[STR_CLOCK_CHIP][0], chipnum + m, Kstr + s);
-        if (fastnum > 1) {
-            lsprintf(memstring + strlen(memstring), "%lc:%%-%ldld%s", globstring[STR_CLOCK_FAST][0], fastnum + m,
-                     Kstr + s);
-            lsprintf(memstring + strlen(memstring), "%lc:%%-%ldld%s", globstring[STR_CLOCK_TOTAL][0], a + m, Kstr + s);
-        }
-    }
-    else {
-        lsprintf(memstring, "%s%%-%ldld%s", globstring[STR_CLOCK_CHIP], chipnum + m, Kstr + s);
-        if (fastnum > 1) {
-            lsprintf(memstring + strlen(memstring), "%s%%-%ldld%s", globstring[STR_CLOCK_FAST], fastnum + m, Kstr + s);
-            lsprintf(memstring + strlen(memstring), "%s%%-%ldld%s", globstring[STR_CLOCK_TOTAL], a + m, Kstr + s);
-        }
-    }
+    style = (config->scrclktype & SCRCLOCK_C_AND_F) ? 1 : 0;
+    memoryformat(memstring, style);
 
     if (!(config->scrclktype & (SCRCLOCK_MEMORY | SCRCLOCK_CPU | SCRCLOCK_DATE | SCRCLOCK_TIME)))
         lsprintf(formstring, "Directory Opus  Version %s  Compiled %s  %s", str_version_string, comp_time, comp_date);
@@ -899,6 +917,12 @@ void __saveds clocktask()
         if (wmes & 1 << clock_time_port->mp_SigBit) {
             if (active && !(Window->Flags & WFLG_MENUSTATE)) {
                 if (scr_height > ct + 1) {
+                    if (first) { /* the lines above and below the text */
+                        SetAPen(&clock_rp, screen_pens[config->clockbg].pen);
+                        RectFill(&clock_rp, scrdata_clock_xpos, ct, clock_width - 2, scr_height - 2);
+                        first = 0;
+                    }
+                again:
                     if (config->scrclktype & (SCRCLOCK_MEMORY | SCRCLOCK_CPU | SCRCLOCK_DATE | SCRCLOCK_TIME)) {
                         formstring[0] = 0;
                         if (config->scrclktype & SCRCLOCK_MEMORY) {
@@ -950,7 +974,12 @@ void __saveds clocktask()
                     }
                     len = strlen(formstring);
                     if (len > 1 && formstring[len - 2] == ' ') len -= 2;
+                    len2 = len;
                     cx = (clock_width - dotextlength(&clock_rp, formstring, (int *)&len, clock_width - 4)) / 2;
+                    if (len < len2 && config->scrclktype & SCRCLOCK_MEMORY && style < 2) {
+                        memoryformat(memstring, ++style); /* too long for this window */
+                        goto again;
+                    }
                     cx += scrdata_clock_xpos;
                     if (cx < scrdata_clock_xpos) cx = scrdata_clock_xpos;
 

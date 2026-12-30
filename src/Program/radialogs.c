@@ -438,6 +438,29 @@ static Object *ra_table(struct RaGui *g, char *title, char *names, char *values,
                    ADD(ra_textlines(g, values, LALIGN_TOP)), TAG_END));
 }
 
+/* About: PROGRAM = names and authors, LICENCE = the text of the licence. Returns RA_FAILED or 0. */
+int ra_about(char *program, char *licence)
+{
+    char *button[1] = { globstring[STR_CONTINUE] };
+    struct RaGui *g;
+    Object *root;
+    int id, code, event;
+
+    if (!(g = ra_dialog(Window, 0))) return (RA_FAILED);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, ADD(ra_textlines(g, program, LALIGN_TOP)), TAG_END)),
+                  ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, LAYOUT_Label, (ULONG)globstring[STR_ABOUT_LICENCE],
+                             ADD(ra_textlines(g, licence, LALIGN_TOP)), TAG_END)),
+                  ADD(ra_buttonrow(g, 1, button, 1)), CHILD_WeightedHeight, 0, TAG_END);
+    if (!ra_open(g, globstring[STR_ABOUT_TITLE], Window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+    do event = ra_event(g, &id, &code);
+    while (event == EV_NONE || event == EV_OTHER);
+    ra_enddialog(g);
+    return (0);
+}
+
 /* Version: the values of about.c, one line each. Returns RA_FAILED or 0. */
 int ra_versioninfo(char *program, char *system, char *configfile)
 {

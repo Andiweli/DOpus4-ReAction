@@ -139,6 +139,7 @@ void quit()
     if (func_reselection.reselection_list)
         FreeMem(func_reselection.reselection_list, func_reselection.reselection_size);
     if (count_port) LDeletePort(count_port);
+    scrollers_watch(0);
     if (arexx_port) LDeletePort(arexx_port);
     if (general_port) LDeletePort(general_port);
     if (appmsg_port) LDeletePort(appmsg_port);

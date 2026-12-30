@@ -1665,13 +1665,14 @@ int act, inact, rexx;
                         strcpy(buf2, rexx_args[rexarg]);
                     else {
                         seedate(&(file->date), buf2, 0); // buf2[0]=0;
-                        if (!(a = whatsit(globstring[STR_ENTER_DATE_AND_TIME], 20, buf2, globstring[STR_ALL]))) {
+                        if (!(a = whatsit(globstring[STR_ENTER_DATE_AND_TIME], 24, buf2, globstring[STR_ALL]))) {
                             myabort();
                             break;
                         }
                         if (a == 2) askeach = 0;
                     }
                     if (buf2[0]) {
+                        plaindates(buf2);
                         parsedatetime(buf2, buf, buf1, &a);
                         strtostamp(buf, buf1, &datetime.dat_Stamp);
                     }

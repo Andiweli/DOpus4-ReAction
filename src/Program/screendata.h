@@ -125,6 +125,8 @@ extern USHORT scrdata_diskname_pad;      /* Free lines above and below the disk 
 extern USHORT scrdata_diskname_ypos;     /* Y-Position of the diskname displays */
 extern USHORT scrdata_diskname_xpos[2];  /* X-Position of each diskname display */
 extern USHORT scrdata_prop_height;       /* Height of the vertical sliders */
+extern USHORT scrdata_sliderheight;      /* Height of the horizontal sliders */
+extern USHORT scrdata_textpad;           /* Free lines above and below the text of the buttons */
 extern USHORT scrdata_string_height;     /* Height of the path string gadgets */
 extern USHORT scrdata_closegad_width;    /* Width of the screen close gadget */
 
@@ -212,7 +214,7 @@ extern struct Gadget size_gadgets[];
 
 extern struct Gadget iconbutpropgad; /* Button iconify slider */
 
-extern struct RMBGadget mainrmbgads[7]; /* Screen right mouse button gadgets */
+extern struct RMBGadget mainrmbgads[8]; /* Screen right mouse button gadgets */
 
 
 /* Click-M-Click dragging data */

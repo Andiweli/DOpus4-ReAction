@@ -105,9 +105,9 @@ void setupgadgets()
 
     AddGList(Window, &path_strgadget[0], -1, 2, NULL);
     before = (num == 24) ? arrows - 1 : &screen_gadgets[SCRGAD_TINYAREXX];
-    if (scrollers_on()) { /* they have their own arrows: leave out the 8 of the listers */
-        before->NextGadget = &screen_gadgets[SCRGAD_BUFFERLEFT1];
-        num -= 8;
+    if (scrollers_on()) { /* they have their own arrows: leave out all 12 */
+        before->NextGadget = NULL;
+        num -= 12;
     }
     else {
         before->NextGadget = arrows;

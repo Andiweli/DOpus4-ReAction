@@ -11,6 +11,7 @@ int ra_getmakelinkdata(char *namebuf, char *destbuf, int *type);
 int ra_get_search_data(char *buffer, int *flagptr, struct Window *window);
 int ra_choosedir(char **table, char *buf);
 int ra_versioninfo(char *program, char *system, char *configfile);
+int ra_about(char *program, char *licence);
 int ra_diskinfo(short *heads, char **values, int used, int (*changed)(void));
 int ra_columns(char **names, int count, ULONG *shown);
 int ra_printpicture(char *names, char *values, char *sel, int *formfeed, int *title);

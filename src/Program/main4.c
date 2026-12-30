@@ -374,7 +374,7 @@ int flag;
     for (a = 0; a < 4; a++) {
         if (flag & (1 << a)) return (a);
     }
-    return (a);
+    return (FORMAT_DOS); /* also the German one, see germandate() */
 }
 
 /*
