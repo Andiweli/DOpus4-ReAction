@@ -26,7 +26,7 @@ An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter
 - The file lists have ReAction scroll bars and, if you like, a dotted, dashed or thin grid.
 - Buttons and drives can be headings: they show their name and do nothing.
 - Changes made with the ReAction preferences editor are seen at once, without a restart.
-- Additional date format "30. Dez 26".
+- Additional date formats: "30. Dez 26", "30.12.26" and "30.12.2026".
 - German catalogs and German help are included.
 
 Still drawn by the program itself: the file lists and buttons of the main window (ReAction lists would be much slower) and the picture and font displays, which have no controls.
@@ -85,7 +85,7 @@ Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL).
 - Die Dateilisten haben Rollbalken von ReAction und auf Wunsch ein Raster: gepunktet, gestrichelt oder dünne Linien.
 - Knöpfe und Laufwerke können Überschriften sein: Sie zeigen nur ihren Namen und lösen nichts aus.
 - Änderungen aus dem Editor der ReAction-Voreinstellungen sind sofort zu sehen, ohne Neustart.
-- Zusätzliches Datumsformat "30. Dez 26" (TT. MMM JJ).
+- Zusätzliche Datumsformate: "30. Dez 26", "30.12.26" und "30.12.2026".
 - Deutsche Kataloge und deutsche Hilfe liegen bei.
 
 Weiterhin selbst gezeichnet sind die Dateilisten und Knöpfe im Hauptfenster (Listen von ReAction wären deutlich langsamer) sowie Bild- und Schriftanzeige, die keine Bedienelemente haben.

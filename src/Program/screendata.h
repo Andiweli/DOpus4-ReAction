@@ -128,6 +128,8 @@ extern USHORT scrdata_prop_height;       /* Height of the vertical sliders */
 extern USHORT scrdata_sliderheight;      /* Height of the horizontal sliders */
 extern USHORT scrdata_textpad;           /* Free lines above and below the text of the buttons */
 extern USHORT scrdata_string_height;     /* Height of the path string gadgets */
+extern USHORT scrdata_path_height;       /* Height of the row they are in */
+extern USHORT scrdata_arrowsize[3];      /* Size of the arrows: [1] horizontal sliders, [2] path fields */
 extern USHORT scrdata_closegad_width;    /* Width of the screen close gadget */
 
 extern USHORT scrdata_font_xsize;    /* X-Size of the dir window font */

@@ -785,10 +785,6 @@ tryfonts:
 
     if (config->generalscreenflags & SCR_GENERAL_WINBORDERS && MainScreen) status_publicscreen = 1;
 
-    /* Horizontal sliders */
-
-    scrdata_sliderheight = scrollers_height(MainScreen ? MainScreen : pubscr);
-
     /* Free lines above and below the text of the buttons (twice as much for status and clock); not on low screens */
 
     scrdata_textpad = (scrbuf.Height < 300) ? 0 : 1;
@@ -815,6 +811,17 @@ tryfonts:
     scrdata_string_height = config->stringheight;
     if (scrdata_string_height < scr_font[FONT_STRING]->tf_YSize)
         scrdata_string_height = scr_font[FONT_STRING]->tf_YSize;
+
+    /* The rows with the horizontal sliders and with the path fields. Those of ReAction are alike, with equal arrows. */
+
+    scrdata_path_height = scrdata_string_height;
+    scrdata_sliderheight = config->sliderheight;
+    scrdata_arrowsize[1] = config->arrowsize[1];
+    scrdata_arrowsize[2] = config->arrowsize[2];
+    if ((a = scrollers_height(MainScreen ? MainScreen : pubscr, scrdata_path_height))) {
+        scrdata_path_height = scrdata_sliderheight = a;
+        scrdata_arrowsize[1] = scrdata_arrowsize[2] = scrollers_arrow(a);
+    }
 
     /* Calculate window borders */
 
@@ -843,12 +850,12 @@ tryfonts:
 
     /* Calculcate minimum window width and height */
 
-    scr_min_width = (config->sliderwidth + 8) * 2 + (config->arrowsize[1] + config->arrowsize[2]) * 4;
+    scr_min_width = (config->sliderwidth + 8) * 2 + (scrdata_arrowsize[1] + scrdata_arrowsize[2]) * 4;
     if (scr_gadget_rows) scr_min_width += 8 * (scr_font[FONT_GADGETS]->tf_XSize * 2);
     scr_min_width += scrdata_font_xsize * 8;
 
     scr_min_height = ((status_publicscreen) ? scrdata_yoffset : 0) + scrdata_status_height + (scrdata_diskname_height - scrdata_diskname_pad * 2) +
-                     (config->arrowsize[0] * 3) + scrdata_sliderheight + scrdata_string_height + scrdata_clock_height +
+                     (config->arrowsize[0] * 3) + scrdata_sliderheight + scrdata_path_height + scrdata_clock_height +
                      (scr_font[FONT_GADGETS]->tf_YSize * 2) + 20 + scrdata_textpad * 4;
 
     if (main_scr.Width < scr_min_width) main_scr.Width = scr_min_width;
@@ -923,7 +930,7 @@ tryfonts:
      */
     FOREVER
     {
-        other_offset = (scrdata_diskname_ypos - scrdata_yoffset) + scrdata_diskname_height + scrdata_string_height +
+        other_offset = (scrdata_diskname_ypos - scrdata_yoffset) + scrdata_diskname_height + scrdata_path_height +
                        scrdata_sliderheight + (scr_gadget_rows * scrdata_gadget_height) + scrdata_clock_height + 9 +
                        colhead_height;
 
@@ -956,10 +963,10 @@ tryfonts:
 
     scrdata_dispwin_lines = scrdata_dispwin_height / scrdata_font_ysize;
     scrdata_dirwin_height = scrdata_dispwin_lines * scrdata_font_ysize;
-    scrdata_dirwin_bottom = scrdata_yoffset + (scrdata_scr_height - scrdata_string_height - scrdata_sliderheight -
+    scrdata_dirwin_bottom = scrdata_yoffset + (scrdata_scr_height - scrdata_path_height - scrdata_sliderheight -
                                                (scr_gadget_rows * scrdata_gadget_height) - scrdata_clock_height - 32);
 
-    scrdata_gadget_ypos = scrdata_dirwin_bottom + 33 + scrdata_string_height + scrdata_sliderheight;
+    scrdata_gadget_ypos = scrdata_dirwin_bottom + 33 + scrdata_path_height + scrdata_sliderheight;
 
     scrdata_prop_height = scrdata_dispwin_height - ((config->arrowsize[0] + 2) * 2);
 
@@ -1420,8 +1427,9 @@ void drawscreen()
             do3dbox(main_rp, horiz_propgad[a].LeftEdge - 2, horiz_propgad[a].TopEdge - 1, horiz_propgad[a].Width + 4,
                     scrdata_sliderheight + 2);
         }
-        Do3DStringBox(main_rp, path_strgadget[a].LeftEdge, path_strgadget[a].TopEdge, path_strgadget[a].Width,
-                      scrdata_string_height, screen_pens[config->gadgettopcol].pen,
+        path_margins(a, 0);
+        Do3DStringBox(main_rp, path_strgadget[a].LeftEdge, scrdata_dirwin_bottom + 30 + scrdata_sliderheight,
+                      path_strgadget[a].Width, scrdata_path_height, screen_pens[config->gadgettopcol].pen,
                       screen_pens[config->gadgetbotcol].pen);
     }
 

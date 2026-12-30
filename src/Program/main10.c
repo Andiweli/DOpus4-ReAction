@@ -36,8 +36,8 @@ the existing commercial status of Directory Opus 5.
 #include "dopus.h"
 
 /*
- * The German date format is made of the one of DOS: "30-Dez-26" -> "30. Dez 26". Names of days stay as they are. BUF
- * needs one character more.
+ * The German date formats are made of those of DOS: "30-Dez-26" -> "30. Dez 26", "30-12-26" -> "30.12.26" or
+ * "30.12.2026". Names of days stay as they are. BUF needs two characters more.
  */
 void germandate(char *buf)
 {
@@ -45,40 +45,88 @@ void germandate(char *buf)
 
     if (!(config->dateformat & DATE_GER) || !_isdigit(buf[0]) || !_isdigit(buf[1]) || buf[2] != '-') return;
     if (!(second = strchr(buf + 3, '-'))) return;
+    buf[2] = '.';
+    if (config->dateformat & DATE_AUS) {
+        *second++ = '.';
+        if (!(config->dateformat & DATE_USA)) return;
+        memmove(second + 2, second, strlen(second) + 1);
+        second[0] = (second[2] < '7' || (second[2] == '7' && second[3] < '8')) ? '2' : '1'; /* 1978 ... 2077 */
+        second[1] = (second[0] == '2') ? '0' : '9';
+        return;
+    }
     *second = ' ';
     memmove(buf + 4, buf + 3, strlen(buf + 3) + 1);
-    buf[2] = '.';
     buf[3] = ' ';
 }
 
-/* Back: every "30. Dez 26" in the text the user has typed becomes "30-Dez-26", for StrToDate(). */
+/* A date in numbers as the present date format of DOS writes it, for StrToDate(). BUF holds LEN_DATSTRING characters. */
+static void dosdate(char *buf, int day, int month, int year)
+{
+    struct DateTime dt;
+
+    lsprintf(buf, "%02ld-%02ld-%02ld", day, month, year);
+    if (dateformat(config->dateformat) == FORMAT_CDN) return;
+    memset(&dt, 0, sizeof(dt));
+    dt.dat_Format = FORMAT_CDN;
+    dt.dat_StrDate = buf;
+    if (!StrToDate(&dt)) return;
+    dt.dat_Format = dateformat(config->dateformat);
+    DateToStr(&dt);
+}
+
+/*
+ * Back: every "30. Dez 26", "30.12.26" and "30.12.2026" in the text the user has typed becomes a date that StrToDate()
+ * understands with the present date format. BUF needs 8 characters more. Longer texts than 99 characters are cut.
+ */
 void plaindates(char *buf)
 {
-    char *p, *day, *month, *year;
+    char text[100], *p = text, *q, *name, *year;
+    int day, month, y;
 
-    for (p = buf; *p; p++) {
-        if (!_isdigit(*p)) continue;
-        for (day = p; _isdigit(*p); p++);
-        if (*p != '.') {
-            if (!*p) return;
+    strncpy(text, buf, sizeof(text) - 1);
+    text[sizeof(text) - 1] = 0;
+    while (*p) {
+        if (!_isdigit(*p)) {
+            *buf++ = *p++;
             continue;
         }
-        for (month = p + 1; *month == ' '; month++);
-        for (year = month; (UBYTE)*year > ' ' && !_isdigit(*year) && *year != '.' && *year != '-'; year++);
-        if (year == month || year - month > 12) continue;
-        *p++ = '-';
-        memmove(p, month, strlen(month) + 1);
-        p += year - month;
-        for (year = p; *year == '.' || *year == ' '; year++);
-        if (year == p || !_isdigit(*year)) {
-            if (!*p) return;
-            continue;
+        for (day = 0, q = p; _isdigit(*q); q++) day = day * 10 + *q - '0';
+        if (*q == '.' && q - p < 3) {
+            for (name = q + 1; *name == ' '; name++);
+            if (_isdigit(*name)) { /* the month is a number, too: only with a year */
+                for (month = 0, q = name; _isdigit(*q); q++) month = month * 10 + *q - '0';
+                if (*q == '.' && q - name < 3 && day > 0 && day < 32 && month > 0 && month < 13) {
+                    for (year = q + 1; *year == ' '; year++);
+                    for (y = 0, q = year; _isdigit(*q); q++) y = y * 10 + *q - '0';
+                    if (q - year == 2 || q - year == 4) {
+                        dosdate(buf, day, month, y % 100);
+                        buf += strlen(buf);
+                        p = q;
+                        continue;
+                    }
+                }
+            }
+            else {
+                for (q = name; (UBYTE)*q > ' ' && !_isdigit(*q) && *q != '.' && *q != '-'; q++);
+                if (q > name && q - name <= 12) {
+                    while (_isdigit(*p)) *buf++ = *p++;
+                    *buf++ = '-';
+                    while (name < q) *buf++ = *name++;
+                    for (year = q; *year == '.' || *year == ' '; year++);
+                    if (year > q && _isdigit(*year)) {
+                        for (q = year; _isdigit(*q); q++);
+                        if (q - year == 4) year += 2;
+                        *buf++ = '-';
+                        while (year < q) *buf++ = *year++;
+                    }
+                    p = q;
+                    continue;
+                }
+            }
         }
-        *p++ = '-';
-        memmove(p, year, strlen(year) + 1);
-        while (_isdigit(*p)) p++;
-        if (!*p) return;
+        while (_isdigit(*p)) *buf++ = *p++;
     }
+    *buf = 0;
 }
 
 /*

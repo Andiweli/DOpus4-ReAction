@@ -808,11 +808,11 @@ void getseldatestamps(buf, ds1, ds2)
 char *buf;
 struct DateStamp *ds1, *ds2;
 {
-    char datebuf[2][85], timebuf[2][85], text[85], *ptr;
+    char datebuf[2][85], timebuf[2][85], text[100], *ptr;
     int a /*,b*/;
 
-    strncpy(text, buf, sizeof(text) - 1); /* a copy: the user will see his own text again */
-    text[sizeof(text) - 1] = 0;
+    strncpy(text, buf, 84); /* a copy: the user will see his own text again */
+    text[84] = 0;
     plaindates(text);
 
     datebuf[0][0] = datebuf[1][0] = timebuf[0][0] = timebuf[1][0] = a /*=b*/ = 0;

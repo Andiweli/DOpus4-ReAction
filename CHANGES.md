@@ -577,3 +577,14 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
   "4:05:00P" (main10.c plaintime()). This was so in 4.22, too.
 - ConfigOpus: new order of the nine buttons; "Funktion" is called "Funktionen" in German.
 - About: new lines with the name of this edition. The right mouse button on the small "?" button opens it, too.
+
+## ReAction edition, step 8
+
+- **All arrows of the horizontal scroll bars and of the path fields have the same size** (Program/scrollers.c). The horizontal
+  scroller.gadgets have no arrows of their own any more: their size differs between the versions of the class and cannot be
+  asked for. There are button.gadgets instead, as next to the path fields; holding one down keeps scrolling (scrollers_hold()).
+- The row with the path fields is as high as the row with the scroll bars (scrdata_path_height), the text is in the middle.
+  The lines around the text get the colour of the field that is being edited (main8.c path_margins()).
+- **Date formats "DD.MM.YY" and "DD.MM.YYYY"**: DATE_GER + DATE_AUS (72) and DATE_GER + DATE_AUS + DATE_USA (76) in
+  config->dateformat. So the radio buttons of ConfigOpus can now stand for several bits (racfg.c, main.c).
+- Dates can be typed as "30.12.26" or "30.12.2026" with every date format (main10.c plaindates()).

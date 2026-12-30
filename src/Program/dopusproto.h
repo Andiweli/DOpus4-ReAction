@@ -83,7 +83,10 @@ void scrollers_set(int, int, int, int);
 int scrollers_top(int);
 int scrollers_msg(struct IntuiMessage *);
 void scrollers_event(void);
-int scrollers_height(struct Screen *);
+int scrollers_height(struct Screen *, int);
+int scrollers_arrow(int);
+void path_margins(int, int);
+void scrollers_hold(struct Gadget *, int, int);
 ULONG scrollers_watch(int);
 void scrollers_prefs(int);
 /* columns.c */

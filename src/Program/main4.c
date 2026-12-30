@@ -371,10 +371,11 @@ int flag;
 {
     int a;
 
+    if (flag & DATE_GER) return ((flag & DATE_AUS) ? FORMAT_CDN : FORMAT_DOS); /* see germandate() */
     for (a = 0; a < 4; a++) {
         if (flag & (1 << a)) return (a);
     }
-    return (FORMAT_DOS); /* also the German one, see germandate() */
+    return (FORMAT_DOS);
 }
 
 /*

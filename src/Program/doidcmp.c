@@ -108,6 +108,7 @@ void doidcmp()
     {
         notify_reread();
         scrollers_event();
+        for (a = 0; a < 2; a++) path_margins(a, -1);
         /* also without the signal: a requester may have swallowed it, or the editor only tries its settings */
         if (!path_editing()) {
             scrollers_prefs(newprefs);
@@ -469,6 +470,10 @@ void doidcmp()
                             else
                                 win = 1;
                             if (config->generalflags & GENERAL_ACTIVATE) makeactive(win, 0);
+                            if (scrollers_on()) {
+                                scrollers_hold(gad, win, dir);
+                                break;
+                            }
                             horizontalscroll(win, dir);
                             while (!getintuimsg())
                                 if (gad->Flags & SELECTED) horizontalscroll(win, dir);

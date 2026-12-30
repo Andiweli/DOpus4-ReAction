@@ -1,10 +1,15 @@
-Directory Opus 4.22 mit ReAction, Etappe 7
+Directory Opus 4.22 mit ReAction, Etappe 8
 ==========================================
 
 Das ist eine inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
 Quelltext: https://github.com/Andiweli/DOpus4-ReAction
 
-Neu in Etappe 7:
+Neu in Etappe 8:
+  - Die Pfeile neben den Pfadfeldern und an den waagerechten Rollbalken sind alle gleich groß. Die Zeile mit den
+    Pfadfeldern ist dafür so hoch wie die Zeile mit den Rollbalken.
+  - Datumsformate "TT.MM.JJ" (30.12.26) und "TT.MM.JJJJ" (30.12.2026): Einstellungen, "Funktionen", Eintrag
+    "Datumsformat". Bei "Datestamp" und beim Auswählen nach Datum darf man ein Datum immer auch so eintippen.
+Seit Etappe 7:
   - ReAction-Voreinstellungen: Nach "Benutzen" oder "Speichern" im Editor ändert sich das Hauptfenster sofort.
     Alle anderen Fenster zeigen die Änderung, wenn sie das nächste Mal aufgehen.
   - Die Pfeile neben den beiden Pfadfeldern sind Knöpfe von ReAction.

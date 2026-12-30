@@ -375,18 +375,19 @@ int off;
     }
 
     for (a = 0; a < 2; a++) {
-        path_strgadget[a].TopEdge = scrdata_dirwin_bottom + 30 + scrdata_sliderheight;
-        path_strgadget[a].Width = scrdata_dispwin_width[a] - ((config->arrowsize[2] * 2) + 20);
+        path_strgadget[a].TopEdge =
+            scrdata_dirwin_bottom + 30 + scrdata_sliderheight + (scrdata_path_height - scrdata_string_height) / 2;
+        path_strgadget[a].Width = scrdata_dispwin_width[a] - ((scrdata_arrowsize[2] * 2) + 20);
         path_strgadget[a].Height = scrdata_string_height;
 
         horiz_propgad[a].TopEdge = scrdata_dirwin_bottom + 26;
-        horiz_propgad[a].Width = scrdata_dispwin_width[a] - ((config->arrowsize[1] * 2) + 20);
+        horiz_propgad[a].Width = scrdata_dispwin_width[a] - ((scrdata_arrowsize[1] * 2) + 20);
         horiz_propgad[a].Height = scrdata_sliderheight;
 
         screen_gadgets[SCRGAD_TINYBUFFERLIST + a].TopEdge = scrdata_dirwin_bottom + 24;
         screen_gadgets[SCRGAD_TINYBUFFERLIST + a].Height = scrdata_sliderheight + 4;
         screen_gadgets[SCRGAD_TINYSELECT + a].TopEdge = scrdata_dirwin_bottom + 28 + scrdata_sliderheight;
-        screen_gadgets[SCRGAD_TINYSELECT + a].Height = scrdata_string_height + 4;
+        screen_gadgets[SCRGAD_TINYSELECT + a].Height = scrdata_path_height + 4;
         screen_gadgets[SCRGAD_MOVEUP1 + a].LeftEdge = screen_gadgets[SCRGAD_MOVEDOWN1 + a].LeftEdge =
             vert_propgad[a].LeftEdge - 4;
         screen_gadgets[SCRGAD_LEFTPARENT + a].Height = scrdata_dispwin_height;
@@ -398,33 +399,33 @@ int off;
             horiz_propgad[0].LeftEdge = scrdata_xoffset + 4;
             screen_gadgets[SCRGAD_MOVELEFT1].LeftEdge = horiz_propgad[0].LeftEdge + horiz_propgad[0].Width + 4;
             screen_gadgets[SCRGAD_MOVERIGHT1].LeftEdge =
-                horiz_propgad[0].LeftEdge + horiz_propgad[0].Width + config->arrowsize[1] + 12;
+                horiz_propgad[0].LeftEdge + horiz_propgad[0].Width + scrdata_arrowsize[1] + 12;
 
             screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge = scrdata_dispwin_xpos[1] + tiny_extra;
             screen_gadgets[SCRGAD_MOVERIGHT2].LeftEdge =
-                screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge + config->arrowsize[1] + 8;
-            horiz_propgad[1].LeftEdge = screen_gadgets[SCRGAD_MOVERIGHT2].LeftEdge + config->arrowsize[1] + 12;
+                screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge + scrdata_arrowsize[1] + 8;
+            horiz_propgad[1].LeftEdge = screen_gadgets[SCRGAD_MOVERIGHT2].LeftEdge + scrdata_arrowsize[1] + 12;
             break;
 
         case ARROWS_OUTSIDE:
             screen_gadgets[SCRGAD_MOVELEFT1].LeftEdge = scrdata_xoffset;
-            screen_gadgets[SCRGAD_MOVERIGHT1].LeftEdge = scrdata_xoffset + config->arrowsize[1] + 8;
-            horiz_propgad[0].LeftEdge = scrdata_xoffset + (config->arrowsize[1] * 2) + 20;
+            screen_gadgets[SCRGAD_MOVERIGHT1].LeftEdge = scrdata_xoffset + scrdata_arrowsize[1] + 8;
+            horiz_propgad[0].LeftEdge = scrdata_xoffset + (scrdata_arrowsize[1] * 2) + 20;
 
             horiz_propgad[1].LeftEdge = scrdata_dispwin_xpos[1] + 4 + tiny_extra;
             screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge = horiz_propgad[1].LeftEdge + horiz_propgad[1].Width + 4;
             screen_gadgets[SCRGAD_MOVERIGHT2].LeftEdge =
-                screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge + config->arrowsize[1] + 8;
+                screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge + scrdata_arrowsize[1] + 8;
             break;
 
         case ARROWS_EACHSIDE:
             screen_gadgets[SCRGAD_MOVELEFT1].LeftEdge = scrdata_xoffset;
-            horiz_propgad[0].LeftEdge = scrdata_xoffset + config->arrowsize[1] + 12;
+            horiz_propgad[0].LeftEdge = scrdata_xoffset + scrdata_arrowsize[1] + 12;
             screen_gadgets[SCRGAD_MOVERIGHT1].LeftEdge =
-                scrdata_xoffset + horiz_propgad[0].Width + config->arrowsize[1] + 16;
+                scrdata_xoffset + horiz_propgad[0].Width + scrdata_arrowsize[1] + 16;
 
             screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge = scrdata_dispwin_xpos[1] + tiny_extra;
-            horiz_propgad[1].LeftEdge = screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge + config->arrowsize[1] + 12;
+            horiz_propgad[1].LeftEdge = screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge + scrdata_arrowsize[1] + 12;
             screen_gadgets[SCRGAD_MOVERIGHT2].LeftEdge = horiz_propgad[1].LeftEdge + horiz_propgad[1].Width + 4;
             break;
     }
@@ -434,40 +435,40 @@ int off;
             path_strgadget[0].LeftEdge = scrdata_xoffset + 4;
             screen_gadgets[SCRGAD_BUFFERLEFT1].LeftEdge = path_strgadget[0].LeftEdge + path_strgadget[0].Width + 4;
             screen_gadgets[SCRGAD_BUFFERRIGHT1].LeftEdge =
-                path_strgadget[0].LeftEdge + path_strgadget[0].Width + config->arrowsize[2] + 12;
+                path_strgadget[0].LeftEdge + path_strgadget[0].Width + scrdata_arrowsize[2] + 12;
 
             screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge = scrdata_dispwin_xpos[1] + tiny_extra;
             screen_gadgets[SCRGAD_BUFFERRIGHT2].LeftEdge =
-                screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge + config->arrowsize[2] + 8;
-            path_strgadget[1].LeftEdge = screen_gadgets[SCRGAD_BUFFERRIGHT2].LeftEdge + config->arrowsize[2] + 12;
+                screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge + scrdata_arrowsize[2] + 8;
+            path_strgadget[1].LeftEdge = screen_gadgets[SCRGAD_BUFFERRIGHT2].LeftEdge + scrdata_arrowsize[2] + 12;
             break;
 
         case ARROWS_OUTSIDE:
             screen_gadgets[SCRGAD_BUFFERLEFT1].LeftEdge = scrdata_xoffset;
-            screen_gadgets[SCRGAD_BUFFERRIGHT1].LeftEdge = scrdata_xoffset + config->arrowsize[2] + 8;
-            path_strgadget[0].LeftEdge = scrdata_xoffset + (config->arrowsize[2] * 2) + 20;
+            screen_gadgets[SCRGAD_BUFFERRIGHT1].LeftEdge = scrdata_xoffset + scrdata_arrowsize[2] + 8;
+            path_strgadget[0].LeftEdge = scrdata_xoffset + (scrdata_arrowsize[2] * 2) + 20;
 
             path_strgadget[1].LeftEdge = scrdata_dispwin_xpos[1] + 4 + tiny_extra;
             screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge = path_strgadget[1].LeftEdge + path_strgadget[1].Width + 4;
             screen_gadgets[SCRGAD_BUFFERRIGHT2].LeftEdge =
-                screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge + config->arrowsize[2] + 8;
+                screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge + scrdata_arrowsize[2] + 8;
             break;
 
         case ARROWS_EACHSIDE:
             screen_gadgets[SCRGAD_BUFFERLEFT1].LeftEdge = scrdata_xoffset;
-            path_strgadget[0].LeftEdge = scrdata_xoffset + config->arrowsize[2] + 12;
+            path_strgadget[0].LeftEdge = scrdata_xoffset + scrdata_arrowsize[2] + 12;
             screen_gadgets[SCRGAD_BUFFERRIGHT1].LeftEdge =
-                scrdata_xoffset + path_strgadget[0].Width + config->arrowsize[2] + 16;
+                scrdata_xoffset + path_strgadget[0].Width + scrdata_arrowsize[2] + 16;
 
             screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge = scrdata_dispwin_xpos[1] + tiny_extra;
-            path_strgadget[1].LeftEdge = screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge + config->arrowsize[2] + 12;
+            path_strgadget[1].LeftEdge = screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge + scrdata_arrowsize[2] + 12;
             screen_gadgets[SCRGAD_BUFFERRIGHT2].LeftEdge = path_strgadget[1].LeftEdge + path_strgadget[1].Width + 4;
             break;
     }
 
     for (a = 0; a < 4; a++) {
         screen_gadgets[SCRGAD_BUFFERLEFT1 + a].TopEdge = scrdata_dirwin_bottom + 28 + scrdata_sliderheight;
-        screen_gadgets[SCRGAD_BUFFERLEFT1 + a].Height = scrdata_string_height + 4;
+        screen_gadgets[SCRGAD_BUFFERLEFT1 + a].Height = scrdata_path_height + 4;
         screen_gadgets[SCRGAD_MOVELEFT1 + a].TopEdge = scrdata_dirwin_bottom + 24;
         screen_gadgets[SCRGAD_MOVELEFT1 + a].Height = scrdata_sliderheight + 4;
         screen_gadgets[SCRGAD_MOVEUP1 + a].Width = screen_gadgets[SCRGAD_TINYBUFFERLIST + a].Width =
@@ -479,15 +480,15 @@ int off;
     screen_gadgets[SCRGAD_MOVEUP2].Height = config->arrowsize[0] + 1;
     screen_gadgets[SCRGAD_MOVEDOWN2].Height = config->arrowsize[0] + 1;
 
-    screen_gadgets[SCRGAD_MOVELEFT1].Width = config->arrowsize[1] + 8;
-    screen_gadgets[SCRGAD_MOVERIGHT1].Width = config->arrowsize[1] + 8;
-    screen_gadgets[SCRGAD_MOVELEFT2].Width = config->arrowsize[1] + 8;
-    screen_gadgets[SCRGAD_MOVERIGHT2].Width = config->arrowsize[1] + 8;
+    screen_gadgets[SCRGAD_MOVELEFT1].Width = scrdata_arrowsize[1] + 8;
+    screen_gadgets[SCRGAD_MOVERIGHT1].Width = scrdata_arrowsize[1] + 8;
+    screen_gadgets[SCRGAD_MOVELEFT2].Width = scrdata_arrowsize[1] + 8;
+    screen_gadgets[SCRGAD_MOVERIGHT2].Width = scrdata_arrowsize[1] + 8;
 
-    screen_gadgets[SCRGAD_BUFFERLEFT1].Width = config->arrowsize[2] + 8;
-    screen_gadgets[SCRGAD_BUFFERRIGHT1].Width = config->arrowsize[2] + 8;
-    screen_gadgets[SCRGAD_BUFFERLEFT2].Width = config->arrowsize[2] + 8;
-    screen_gadgets[SCRGAD_BUFFERRIGHT2].Width = config->arrowsize[2] + 8;
+    screen_gadgets[SCRGAD_BUFFERLEFT1].Width = scrdata_arrowsize[2] + 8;
+    screen_gadgets[SCRGAD_BUFFERRIGHT1].Width = scrdata_arrowsize[2] + 8;
+    screen_gadgets[SCRGAD_BUFFERLEFT2].Width = scrdata_arrowsize[2] + 8;
+    screen_gadgets[SCRGAD_BUFFERRIGHT2].Width = scrdata_arrowsize[2] + 8;
 
     screen_gadgets[SCRGAD_TINYBUFFERLIST].LeftEdge = screen_gadgets[SCRGAD_TINYSELECT].LeftEdge =
         scrdata_dispwin_center - config->sliderwidth - 8;
@@ -611,6 +612,29 @@ int size;
     }
 }
 
+/*
+ * The path field of lister WIN can be higher than its text: fill the lines above and below it. ACTIVE = with the colour
+ * that Intuition uses while the user types, -1 = find out, and draw them only if that has changed.
+ */
+void path_margins(int win, int active)
+{
+    static char shown[2];
+    struct Gadget *gad = &path_strgadget[win];
+    int top = scrdata_dirwin_bottom + 30 + scrdata_sliderheight, h = gad->TopEdge - top;
+
+    if (scrdata_path_height <= scrdata_string_height) return;
+    if (active < 0) {
+        active = (gad->Flags & GFLG_SELECTED) || (gad->Activation & GACT_ACTIVEGADGET);
+        if (active == shown[win] || status_iconified) return;
+    }
+    shown[win] = active;
+    SetDrMd(main_rp, JAM1);
+    SetAPen(main_rp, screen_pens[active ? config->stringselbgcol : config->stringbgcol].pen);
+    if (h > 0) rectfill(main_rp, gad->LeftEdge, top, gad->Width, h);
+    h = scrdata_path_height - scrdata_string_height - h;
+    if (h > 0) rectfill(main_rp, gad->LeftEdge, gad->TopEdge + scrdata_string_height, gad->Width, h);
+}
+
 /* Place and draw the listers with their gadgets again. */
 void relayout()
 {
@@ -623,7 +647,7 @@ void relayout()
     rectfill(main_rp, scrdata_dispwin_center - config->sliderwidth - 7, scrdata_dispwin_ypos - 1,
              (config->sliderwidth * 2) + 13, scrdata_dispwin_height + 2);
     RectFill(main_rp, scrdata_xoffset, horiz_propgad[0].TopEdge - 2, scrdata_xoffset + scrdata_width - 1,
-             path_strgadget[0].TopEdge + path_strgadget[0].Height + 1);
+             horiz_propgad[0].TopEdge + scrdata_sliderheight + scrdata_path_height + 5);
     setupdisplay(0);
     for (x = 0; x < 2; x++) RefreshStrGad(&path_strgadget[x], Window);
     unbusy();

@@ -263,7 +263,8 @@ static void sec_add(struct RaGui *g, struct Section *s, char *label, Object *gad
 /* Is a radio button selected? */
 static int tab_radio(struct ConfigGadget *c, int flags)
 {
-    return ((c->type == CTYPE_MRAD) ? !(flags & c->mutualex & ~c->bit) : (flags & c->bit) != 0);
+    return ((c->type == CTYPE_MRAD) ? !(flags & c->mutualex & ~c->bit)
+                                    : (flags & (c->mutualex | c->bit)) == c->bit); /* BIT can be several bits */
 }
 
 /* The radio buttons with the flag word of line FIRST, up to line END, as a chooser. */
@@ -406,8 +407,9 @@ Object *cra_table(struct RaGui *g, struct CraTable *t, struct ConfigGadget *tab,
 int cra_readflags(struct CraTable *t, int value, int old)
 {
     struct ConfigGadget *tab = t->tab;
-    int a, sel = 0, n = 0, on;
+    int a, sel = 0, n = 0, on, set = 0;
 
+again: /* first clear, then set: radio buttons can have bits in common */
     for (a = 0; tab[a].type; a++) {
         if (tab[a].type == CTYPE_TEXT) sel = -1;
         if (tab[a].value != value) continue;
@@ -422,11 +424,12 @@ int cra_readflags(struct CraTable *t, int value, int old)
             on = (ra_get(t->gad[a], GA_Selected) != 0);
         else
             continue;
-        if (on)
+        if (on && set)
             old |= tab[a].bit;
-        else
+        else if (!on && !set)
             old &= ~tab[a].bit;
     }
+    if (!set++) goto again;
     return (old);
 }
 

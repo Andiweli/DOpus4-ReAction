@@ -2,12 +2,14 @@
 Directory Opus 4 - the scroll bars of the listers as gadgets of ReAction (ReAction edition, not part of the original
 sources). GPL, like the rest of the program.
 
-Each lister has a vertical and a horizontal scroller.gadget with its own arrows. They take the place of the sliders
-and arrows that DirectoryOpus draws itself (vert_propgad, horiz_propgad, screen_gadgets SCRGAD_MOVE...): the layout in
-main8.c stays the one of those, a scroller covers its slider with both arrows. The main window is an ordinary Intuition
-window; the scrollers tell about a new position with IDCMP_IDCMPUPDATE.
+Each lister has a vertical and a horizontal scroller.gadget. They take the place of the sliders and arrows that
+DirectoryOpus draws itself (vert_propgad, horiz_propgad, screen_gadgets SCRGAD_MOVE...): the layout in main8.c stays the
+one of those, a scroller covers its slider with both arrows. The main window is an ordinary Intuition window; the
+scrollers tell about a new position with IDCMP_IDCMPUPDATE.
 
-The arrows beside the path fields are button.gadgets here, with the IDs of the gadgets they replace (SCRGAD_BUFFER...).
+The arrows of the horizontal scrollers and those beside the path fields are button.gadgets, with the IDs of the gadgets
+they replace (SCRGAD_MOVELEFT..., SCRGAD_BUFFER...). So they have the same size: the size of the arrows that belong to a
+scroller.gadget is different in each version of the class and cannot be asked for.
 
 DirectoryOpus's own ones are used if ReAction is missing or switched off, and if the user prefers them
 (SCR_GENERAL_OLDBARS: they have sizes and colours of their own).
@@ -20,6 +22,8 @@ settings only when an object is made.
 #include "../ra/ra.h"
 #include <intuition/icclass.h>
 #include <dos/notify.h>
+#include <devices/input.h>
+#include <proto/input.h>
 
 #undef MIN
 #undef MAX
@@ -27,12 +31,16 @@ settings only when an object is made.
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 static struct RaGui *sc_gui;
-#define SC_NUM 8
-/* 4 scrollers: vertical left, right, horizontal left, right; 4 arrows of the path fields. NULL = not in use */
+#define SC_NUM 12
+/*
+ * 4 scrollers: vertical left, right, horizontal left, right; 4 arrows of the path fields (left 2x, right 2x); 4 arrows
+ * of the horizontal scrollers. NULL = not in use
+ */
 static struct Gadget *sc_gad[SC_NUM];
 static struct ScrollPos {
     LONG total, visible, top; /* what the gadget shows */
 } sc_pos[4];
+static int sc_low; /* a screen with less than 300 lines */
 static int sc_moved; /* an IDCMP_IDCMPUPDATE has come */
 static struct NotifyRequest *sc_notify; /* the file of the ReAction preferences */
 static int sc_signal = -1;
@@ -66,17 +74,18 @@ static struct Gadget *sc_new(int horiz, int x, int y, int w, int h)
 {
     return ((struct Gadget *)ra_new(sc_gui, RA_SCROLLER, GA_Left, x, GA_Top, y, GA_Width, w, GA_Height, h, GA_RelVerify,
                                     TRUE, GA_DrawInfo, (ULONG)sc_gui->dri, SCROLLER_Orientation,
-                                    horiz ? SORIENT_HORIZ : SORIENT_VERT, SCROLLER_Arrows, TRUE, SCROLLER_Total, 100,
+                                    horiz ? SORIENT_HORIZ : SORIENT_VERT, SCROLLER_Arrows, !horiz, SCROLLER_Total, 100,
                                     SCROLLER_Visible, 10, SCROLLER_Top, 5, SCROLLER_ArrowDelta,
                                     horiz ? scrdata_font_xsize : 1, ICA_TARGET, ICTARGET_IDCMP, TAG_END));
 }
 
-/* An arrow of a path field: GAD is the gadget of DirectoryOpus. */
-static struct Gadget *sc_arrow(struct Gadget *gad, int right)
+/* An arrow at X: GAD is the gadget of DirectoryOpus. HOLD = it works as long as it is pressed. */
+static struct Gadget *sc_arrow(struct Gadget *gad, int x, int right, int hold)
 {
-    return ((struct Gadget *)ra_new(sc_gui, RA_BUTTON, GA_ID, gad->GadgetID, GA_Left, gad->LeftEdge, GA_Top, gad->TopEdge,
-                                    GA_Width, gad->Width, GA_Height, gad->Height, GA_RelVerify, TRUE, GA_DrawInfo,
-                                    (ULONG)sc_gui->dri, BUTTON_AutoButton, right ? BAG_RTARROW : BAG_LFARROW, TAG_END));
+    return ((struct Gadget *)ra_new(sc_gui, RA_BUTTON, GA_ID, gad->GadgetID, GA_Left, x, GA_Top, gad->TopEdge, GA_Width,
+                                    gad->Width, GA_Height, gad->Height, GA_RelVerify, TRUE, GA_Immediate, hold,
+                                    GA_DrawInfo, (ULONG)sc_gui->dri, BUTTON_AutoButton,
+                                    right ? BAG_RTARROW : BAG_LFARROW, TAG_END));
 }
 
 /* Open the classes. Returns 0 if DirectoryOpus has to draw its own bars; scrollers_free() is needed in both cases. */
@@ -89,25 +98,68 @@ static int sc_begin(struct Screen *screen)
 }
 
 /*
- * The height of the horizontal sliders for the layout of the window on SCREEN (without the 4 lines of their frame).
- * DirectoryOpus's own ones can be very low; a scroller.gadget needs the usual size, or its arrows and knob are only a
- * few lines. So it gets the size of the vertical ones, on screens with flat pixels less.
+ * The height of the rows with the horizontal sliders and with the path fields for the layout of the window on SCREEN
+ * (without the 4 lines of their frames), 0 = DirectoryOpus draws its own ones. These can be very low; a scroller.gadget
+ * needs the usual size, or its knob is only a few lines. So it gets the size of the vertical ones, on screens with flat
+ * pixels less, but at least PATH, the height that the path fields need.
  */
-int scrollers_height(struct Screen *screen)
+int scrollers_height(struct Screen *screen, int path)
 {
     struct Screen *pub = NULL;
     struct Gadget *gad;
-    int h = config->sliderheight, need;
+    int h = 0, need;
 
     scrollers_free();
     if (!screen) screen = pub = LockPubScreen("Workbench");
     if (sc_begin(screen) && (gad = sc_new(1, 0, 0, 100, 12)) && ra_get((Object *)gad, SCROLLER_Top) == 5) {
-        need = (screen->Height < 300) ? 6 : MIN(MAX(config->sliderwidth, 6) + 4, 16);
-        if (h < need) h = need;
+        sc_low = (screen->Height < 300);
+        need = sc_low ? 6 : MIN(MAX(config->sliderwidth, 6) + 4, 16);
+        h = MAX(MAX(config->sliderheight, need), path);
     }
     scrollers_free();
     if (pub) UnlockPubScreen(NULL, pub);
     return (h);
+}
+
+/*
+ * The width of the arrows in rows of HEIGHT, both without the frame (8 and 4): squares, on screens with flat pixels
+ * wider. The class draws the arrow as high as the button, so in a narrower one it would become very steep.
+ */
+int scrollers_arrow(int height)
+{
+    return (MAX(height - (sc_low ? 0 : 4), 5));
+}
+
+/* An arrow of a horizontal scroller is pressed: scroll as long as it is held down. */
+void scrollers_hold(struct Gadget *gad, int win, int dir)
+{
+    struct IOStdReq req;
+    struct Device *InputBase; /* for PeekQualifier() */
+    int x, y, wait = 12;
+
+    memset(&req, 0, sizeof(req));
+    if (OpenDevice("input.device", 0, (struct IORequest *)&req, 0)) {
+        horizontalscroll(win, dir);
+        return;
+    }
+    InputBase = req.io_Device;
+    for (;;) {
+        horizontalscroll(win, dir);
+        do {
+            Delay(wait);
+            wait = 2;
+            if (!(PeekQualifier() & IEQUALIFIER_LEFTBUTTON)) {
+                CloseDevice((struct IORequest *)&req);
+                /* the class can leave an immediate button in the pressed state */
+                Delay(1);
+                ra_set(sc_gui, (Object *)gad, GA_Selected, FALSE, TAG_END);
+                RefreshGList(gad, Window, NULL, 1);
+                return;
+            }
+            x = Window->MouseX - gad->LeftEdge;
+            y = Window->MouseY - gad->TopEdge;
+        } while (x < 0 || y < 0 || x >= gad->Width || y >= gad->Height);
+    }
 }
 
 /* Make the scrollers for the present layout of the window. They are added by scrollers_add(). */
@@ -129,9 +181,13 @@ void scrollers_make()
             x = MIN(left->LeftEdge, MIN(right->LeftEdge, prop->LeftEdge - 4));
             x2 = MAX(left->LeftEdge + left->Width, right->LeftEdge + right->Width);
             x2 = MAX(x2, prop->LeftEdge + prop->Width + 4);
-            sc_gad[a + 2] = sc_new(1, x, prop->TopEdge - 2, x2 - x, scrdata_sliderheight + 4);
-            sc_gad[a + 4] = sc_arrow(&screen_gadgets[SCRGAD_BUFFERLEFT1 + a], 0);
-            sc_gad[a + 6] = sc_arrow(&screen_gadgets[SCRGAD_BUFFERRIGHT1 + a], 1);
+            sc_gad[a + 2] = sc_new(1, x, prop->TopEdge - 2, x2 - x - left->Width - right->Width, scrdata_sliderheight + 4);
+            sc_gad[a + 8] = sc_arrow(left, x2 - right->Width - left->Width, 0, 1);
+            sc_gad[a + 10] = sc_arrow(right, x2 - right->Width, 1, 1);
+            left = &screen_gadgets[SCRGAD_BUFFERLEFT1 + a];
+            right = &screen_gadgets[SCRGAD_BUFFERRIGHT1 + a];
+            sc_gad[a + 4] = sc_arrow(left, left->LeftEdge, 0, 0);
+            sc_gad[a + 6] = sc_arrow(right, right->LeftEdge, 1, 0);
         }
         for (a = 0; a < 4 && !sc_gui->failed; a++) {
             if (ra_get((Object *)sc_gad[a], SCROLLER_Top) != 5) sc_gui->failed = 1; /* a class that can do less */

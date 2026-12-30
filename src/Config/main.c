@@ -1030,6 +1030,8 @@ int flag, flag2;
                     b = gads[a].mutualex & (~gads[a].bit);
                     if (!(fl & b)) tickgad[gad].Flags |= SELECTED;
                 }
+                else if (gads[a].type == CTYPE_RAD && (fl & (gads[a].mutualex | gads[a].bit)) != gads[a].bit)
+                    ; /* BIT can be several bits */
                 else if (fl && fl & gads[a].bit)
                     tickgad[gad].Flags |= SELECTED;
                 tickgad[gad].GadgetType = BOOLGADGET;
