@@ -77,6 +77,7 @@ struct RaGui {
     int nummem;
     struct List list[RA_MAXLISTS]; /* chooser / listbrowser nodes */
     int listclass[RA_MAXLISTS];
+    UBYTE listcols[RA_MAXLISTS]; /* listbrowsers: 2 = a tab in the text starts the second column */
     int numlists;
     struct Screen *screen;
     struct DrawInfo *dri;
@@ -109,6 +110,7 @@ Object *ra_check(struct RaGui *g, int id, char *text, int on);
 Object *ra_string(struct RaGui *g, int id, char *value, int size, int visible);
 Object *ra_chooser(struct RaGui *g, int id, char **labels, int selected);
 Object *ra_listbrowser(struct RaGui *g, int id, char **items, int selected);
+Object *ra_listcolumns(struct RaGui *g, int id, char **items, int selected, int width);
 Object *ra_label(struct RaGui *g, char *text);
 Object *ra_text(struct RaGui *g, char *text, int center);
 struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object *root);

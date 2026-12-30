@@ -74,6 +74,7 @@ int cra_colourevent(struct RaGui *g, struct CraColours *c, int id, Object *page)
 int cra_pen(int colour);
 int cra_capturekey(char *text, USHORT *code, USHORT *qual);
 void cra_info(struct RaGui *g, Object *box, char *text);
+char *cra_nodots(char *text);
 int cra_list(char *title, char **items, char *marks, int *item, int lines);
 void cra_help(char *page, char *sub);
 int cra_mainloop(void);

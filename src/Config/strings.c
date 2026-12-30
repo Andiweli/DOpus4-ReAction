@@ -771,6 +771,11 @@ struct DefaultString default_strings[] = {
     { STR_RA_COLOUR, "Colour" },
     { STR_RA_CHANGED_SCREEN, "Shown" },
     { STR_RA_INSERTFUNC, "Insert..." },
+    { STR_RA_CLICKMODE, "A click" },
+    { STR_RA_PAINT, "Set colours" },
+    { STR_RA_SELECTBANK, "Select a bank" },
+    { STR_RA_COUNTFROM, "Count from here" },
+    { STR_RA_TWOCLICKS, "Click the first button, then the second one." },
 
     { STR_STRING_COUNT, NULL }
 };

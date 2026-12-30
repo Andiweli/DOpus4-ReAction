@@ -181,6 +181,18 @@ char *cra_plain(struct RaGui *g, char *text)
     return (new);
 }
 
+/* The same in a buffer of its own: for the title of a window that is opened at once. */
+char *cra_nodots(char *text)
+{
+    static char buf[100];
+    char *p;
+
+    LStrnCpy(buf, text, 99);
+    buf[99] = 0;
+    for (p = buf + strlen(buf); p > buf && (p[-1] == '.' || p[-1] == ' '); *--p = 0);
+    return (buf);
+}
+
 /* Text in a line made with ra_infobox(). */
 void cra_info(struct RaGui *g, Object *box, char *text)
 {
@@ -491,6 +503,7 @@ Object *cra_colours(struct RaGui *g, struct CraColours *c, int id, int sel)
         c->gad[a] = ra_new(g, RA_BUTTON, GA_ID, id + a, GA_RelVerify, TRUE, GA_Text, (ULONG)((a == sel) ? "X" : " "),
                            BUTTON_BackgroundPen, cra_pen(a), BUTTON_TextPen, cra_pen(cra_contrast(a)), TAG_END);
         cra_tag(&t, LAYOUT_AddChild, (ULONG)c->gad[a]);
+        cra_tag(&t, CHILD_MinWidth, cra_width(g, "X") + 10);
     }
     cra_tag(&t, LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ);
     cra_tag(&t, LAYOUT_EvenSize, TRUE);
@@ -587,7 +600,8 @@ int cra_list(char *title, char **items, char *marks, int *item, int lines)
     if ((w += 40) > g->screen->Width - 40) w = g->screen->Width - 40;
     h = lines * (g->dri->dri_Font->tf_YSize + 1) + 6;
     if (h > g->screen->Height - 80) h = g->screen->Height - 80;
-    list = ra_listbrowser(g, ID_LISTGAD, show, -1);
+    list = (!marks && num && strchr(items[0], '\t')) ? ra_listcolumns(g, ID_LISTGAD, show, -1, 35)
+                                                       : ra_listbrowser(g, ID_LISTGAD, show, -1);
     all = marks ? ra_button(g, ID_USER, cfg_string[STR_ALL]) : NULL;
     row = ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(ra_button(g, ID_OKAY, cfg_string[STR_OKAY])),
                  all ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)all, (marks || item) ? LAYOUT_AddChild : TAG_IGNORE,

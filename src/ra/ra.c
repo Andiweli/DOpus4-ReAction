@@ -322,13 +322,37 @@ Object *ra_chooser(struct RaGui *g, int id, char **labels, int selected)
 }
 
 /* Make a list node for each of the NULL-terminated ITEMS. */
-static int ra_fillbrowser(struct RaGui *g, struct List *list, char **items)
+static int ra_fillbrowser(struct RaGui *g, struct List *list, char **items, int columns)
 {
     struct Library *ListBrowserBase = g->base[RA_LISTBROWSER];
-    struct TagItem tags[3];
+    struct TagItem tags[7];
     struct Node *node;
+    char buf[256];
+    int a, len;
 
     for (; items && *items; items++) {
+        if (columns == 2) {
+            for (len = 0; len < 255 && (*items)[len]; len++) buf[len] = (*items)[len];
+            buf[len] = 0;
+            for (a = 0; buf[a] && buf[a] != '\t'; a++);
+            buf[a] = 0;
+            tags[0].ti_Tag = LBNA_Column;
+            tags[0].ti_Data = 0;
+            tags[1].ti_Tag = LBNCA_CopyText; /* has to be in front of the text */
+            tags[1].ti_Data = TRUE;
+            tags[2].ti_Tag = LBNCA_Text;
+            tags[2].ti_Data = (ULONG)buf;
+            tags[3].ti_Tag = LBNA_Column;
+            tags[3].ti_Data = 1;
+            tags[4].ti_Tag = LBNCA_CopyText;
+            tags[4].ti_Data = TRUE;
+            tags[5].ti_Tag = LBNCA_Text;
+            tags[5].ti_Data = (ULONG)(a < len ? buf + a + 1 : buf + len);
+            tags[6].ti_Tag = TAG_END;
+            if (!(node = AllocListBrowserNodeA(2, tags))) return (0);
+            AddTail(list, node);
+            continue;
+        }
         tags[0].ti_Tag = LBNA_Column;
         tags[0].ti_Data = 0;
         tags[1].ti_Tag = LBNCA_Text;
@@ -340,20 +364,24 @@ static int ra_fillbrowser(struct RaGui *g, struct List *list, char **items)
     return (1);
 }
 
-/* One-column list of the NULL-terminated ITEMS (the texts must stay valid until ra_end() or ra_listset()). */
-Object *ra_listbrowser(struct RaGui *g, int id, char **items, int selected)
+/* List with one column, or two if the first has a WIDTH (percent). */
+static Object *ra_browser(struct RaGui *g, int id, char **items, int selected, int width)
 {
     struct ColumnInfo *ci;
     struct List *list;
     Object *obj;
+    int a;
 
-    if (!(ci = ra_alloc(g, sizeof(struct ColumnInfo) * 2)) || !(list = ra_newlist(g, RA_LISTBROWSER))) return (NULL);
-    ci[0].ci_Width = 100;
-    ci[1].ci_Width = -1;
-    ci[1].ci_Title = (STRPTR)-1;
-    ci[1].ci_Flags = -1;
+    if (!(ci = ra_alloc(g, sizeof(struct ColumnInfo) * 3)) || !(list = ra_newlist(g, RA_LISTBROWSER))) return (NULL);
+    ci[0].ci_Width = width ? width : 100;
+    ci[1].ci_Width = 100 - width;
+    a = width ? 2 : 1;
+    ci[a].ci_Width = -1;
+    ci[a].ci_Title = (STRPTR)-1;
+    ci[a].ci_Flags = -1;
+    g->listcols[g->numlists - 1] = a;
 
-    if (!ra_fillbrowser(g, list, items)) {
+    if (!ra_fillbrowser(g, list, items, a)) {
         g->failed = 1;
         return (NULL);
     }
@@ -362,6 +390,18 @@ Object *ra_listbrowser(struct RaGui *g, int id, char **items, int selected)
                  TAG_END);
     g->listgad[g->numlists - 1] = obj;
     return (obj);
+}
+
+/* One-column list of the NULL-terminated ITEMS (the texts must stay valid until ra_end() or ra_listset()). */
+Object *ra_listbrowser(struct RaGui *g, int id, char **items, int selected)
+{
+    return (ra_browser(g, id, items, selected, 0));
+}
+
+/* Two columns, separated by a tab in each of the ITEMS (these are copied). WIDTH = percent for the first one. */
+Object *ra_listcolumns(struct RaGui *g, int id, char **items, int selected, int width)
+{
+    return (ra_browser(g, id, items, selected, width));
 }
 
 /* Show other ITEMS in listbrowser GAD. SELECTED = -1: none. */
@@ -375,7 +415,7 @@ void ra_listset(struct RaGui *g, Object *gad, char **items, int selected)
         if (g->listgad[a] == gad) {
             ra_set(g, gad, LISTBROWSER_Labels, ~0, TAG_END);
             while ((node = RemHead(&g->list[a]))) FreeListBrowserNode(node);
-            ra_fillbrowser(g, &g->list[a], items);
+            ra_fillbrowser(g, &g->list[a], items, g->listcols[a]);
             ra_set(g, gad, LISTBROWSER_Labels, (ULONG)&g->list[a], LISTBROWSER_Selected, selected,
                    selected < 0 ? TAG_IGNORE : LISTBROWSER_MakeVisible, selected, TAG_END);
             break;
