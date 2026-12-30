@@ -132,7 +132,9 @@ int __saveds DoReadStringFile(register struct StringData *stringdata __asm("a0")
         DoReadStringFile(&stringdata_lib, "dopus4_lib.catalog");
         initstrings();
     }
-    if (!stringdata->string_table) {
+    if (!stringdata->string_table) { /* the first call: the modules do not set all fields */
+        stringdata->LocaleBase = NULL;
+        stringdata->catalog = NULL;
         if (!(stringdata->string_table = AllocMem(stringdata->string_count * 4, MEMF_CLEAR))) return (0);
     }
 

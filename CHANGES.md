@@ -513,3 +513,5 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
 - Settings: titles on the two groups of buttons. The window with the file classes fits on a screen of 640 pixels in German too.
 - Check Fit showed "%11qd" instead of the numbers: sprintf() of this compiler does not know %qd. New string STR_CHECKFIT_TEXT, and no
   overflow of the needed bytes above 2 GB (Program/main22.c).
+- Fixed (broken since step 4b): DOpus could hang after Icon Info, whose texts were English. The module does not set all fields of its struct
+  StringData, and DoReadStringFile() took what was there for an open locale.library (Library/language.c).
