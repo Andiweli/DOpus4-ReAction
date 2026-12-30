@@ -444,6 +444,14 @@ static const struct DefaultString default_strings[] = {
     { STR_CRC_TITLE, "Checksum..." },
     { STR_CRC_RESULT, "%s: CRC32 %s" },
     { STR_DEFAULT_COLUMNS, "Default columns" },
+    /* the Version window: the names have one line for each value, see give_version_info() */
+    { STR_VER_PROGRAM, "Program" },
+    { STR_VER_PROGNAMES, "Directory Opus\ndopus.library\nCompiled\nPort/screen name" },
+    { STR_VER_SYSTEM, "System" },
+    { STR_VER_SYSNAMES, "Kickstart\nWorkbench\nProcessor\nFPU\nGraphics chipset\nVideo system" },
+    { STR_VER_CONFIG, "Configuration file" },
+    { STR_VER_NOCONFIG, "(not found, built-in defaults in use)" },
+    { STR_CHECKFIT_TEXT, "Bytes needed : %11s   Bytes free : %11s   Fit : %.1f%%" },
     { STR_STRING_COUNT, NULL }
 };
 

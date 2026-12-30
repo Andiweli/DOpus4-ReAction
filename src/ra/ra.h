@@ -64,6 +64,10 @@ enum {
 /* "not done with ReAction, use the classic requester" */
 #define RA_FAILED ((int)0x80000001)
 
+#ifndef RA_MAXPADS
+#define RA_MAXPADS 40
+#endif
+
 #ifndef RA_MAXKEYS
 #define RA_MAXKEYS 16
 #endif
@@ -75,6 +79,7 @@ struct RaGui {
     UBYTE owned[RA_MAXOBJ]; /* 1 = attached: its parent disposes it */
     int num;
     int failed;             /* an object could not be made */
+    int aros;               /* 1 = the classes of AROS: their label.image can do less */
     APTR mem[RA_MAXMEM];    /* AllocVec() blocks, freed after the objects */
     int nummem;
     struct List list[RA_MAXLISTS]; /* chooser / listbrowser nodes */
@@ -98,6 +103,9 @@ struct RaGui {
     int rawkeys;                  /* set before ra_open(): every key comes as IDCMP_RAWKEY, none as a letter */
     UWORD rawcode, rawqual;       /* the last key (with IDCMP_RAWKEY) */
     struct Hook hook;
+    Object *padgad[RA_MAXPADS]; /* buttons with a blank before and after their text... */
+    char *padbuf[RA_MAXPADS], *plain[RA_MAXPADS]; /* ...this text, and the one without the blanks */
+    int numpads;
     int freeheight; /* set before ra_open(): the user can change the window's height (lists) */
 };
 
@@ -127,7 +135,7 @@ void ra_busy(struct RaGui *g, int busy);
 Object *ra_number(struct RaGui *g, int id, int value, int max);
 void ra_setnumber(struct RaGui *g, Object *gad, int value);
 int ra_getnumber(Object *gad, int min, int max);
-Object *ra_textlines(struct RaGui *g, char *text);
+Object *ra_textlines(struct RaGui *g, char *text, int valign);
 Object *ra_infobox(struct RaGui *g);
 void ra_listset(struct RaGui *g, Object *gad, char **items, int selected);
 void ra_setpage(struct RaGui *g, Object *root, Object *page, int current);

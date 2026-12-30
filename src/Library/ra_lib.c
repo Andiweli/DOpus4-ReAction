@@ -101,18 +101,11 @@ static Object *ra_symbol(struct RaGui *g, struct RaSymbol *s, int num)
 {
     static const UBYTE rgb[4][3] = { { 0x50, 0x80, 0xff }, { 0x50, 0x80, 0xff }, { 0xff, 0xdc, 0x00 }, { 0xdc, 0x00, 0x00 } };
     struct ColorMap *cm = g->screen->ViewPort.ColorMap;
-    struct Library *aros;
     ULONG *data, bits, col;
     const ULONG *src;
     int a, p, y, h, depth = g->dri->dri_Depth;
 
-    if (g->nummem == RA_MAXMEM) return (NULL);
-#ifndef RA_TESTSYMBOL /* AROS with the ClassAct classes */
-    if ((aros = OpenLibrary("aros.library", 0))) { /* its label.image hangs with an ordinary image */
-        CloseLibrary(aros);
-        return (NULL);
-    }
-#endif
+    if (g->nummem == RA_MAXMEM || g->aros) return (NULL); /* AROS: its label.image hangs with an ordinary image */
     if (depth > 8) depth = 8;
     /* high pixels, as with 640 x 256: half the lines */
     h = (g->dri->dri_Resolution.Y * 2 >= g->dri->dri_Resolution.X * 3) ? 16 : 32;
@@ -223,14 +216,15 @@ int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple)
     }
 
     {
-        Object *text = ra_text(g, buf, !(simple->flags & SRF_NOCENTER));
+        Object *text = ra_textlines(g, buf, LALIGN_CENTER); /* flush left: easier to read, and the default of label.image */
         Object *field = root;
 
         if (!string)
             icon = ra_symbol(g, &symbol, (simple->flags & SRF_ERROR) ? 3 : (simple->flags & SRF_WARNING) ? 2 : (num > 1) ? 1 : 0);
         text = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ, LAYOUT_BevelStyle, BVS_GROUP,
-                      LAYOUT_SpaceOuter, TRUE, LAYOUT_VertAlignment, LALIGN_CENTER, icon ? LAYOUT_AddImage : TAG_IGNORE,
-                      (ULONG)icon, icon ? CHILD_WeightedWidth : TAG_IGNORE, 0, LAYOUT_AddImage, (ULONG)text, TAG_END);
+                      LAYOUT_SpaceOuter, TRUE, LAYOUT_VertAlignment, LALIGN_CENTER,
+                      icon ? LAYOUT_InnerSpacing : TAG_IGNORE, 10, icon ? LAYOUT_AddImage : TAG_IGNORE,
+                      (ULONG)icon, icon ? CHILD_WeightedWidth : TAG_IGNORE, 0, LAYOUT_AddChild, (ULONG)text, TAG_END);
         root = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_SpaceOuter, TRUE, LAYOUT_DeferLayout,
                       TRUE, LAYOUT_AddChild, (ULONG)text, string ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)field,
                       string ? CHILD_WeightedHeight : TAG_IGNORE, 0, LAYOUT_AddChild, (ULONG)rows, CHILD_WeightedHeight,

@@ -102,7 +102,7 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
 
     if (type == WBTOOL || type == WBPROJECT)
         stack = ra_number(g, RID_STACK, dobj->do_StackSize < 4096 ? 4096 : dobj->do_StackSize, 99999999);
-    left = ra_new(g, RA_LAYOUT, VGROUP, ADD(ra_textlines(g, infotext)),
+    left = ra_new(g, RA_LAYOUT, VGROUP, ADD(ra_textlines(g, infotext, LALIGN_TOP)),
                   stack ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)stack, stack ? CHILD_WeightedHeight : TAG_IGNORE, 0,
                   stack ? CHILD_Label : TAG_IGNORE, stack ? (ULONG)ra_label(g, string_table[STR_STACK]) : 0, TAG_END);
 

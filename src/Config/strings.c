@@ -776,6 +776,9 @@ struct DefaultString default_strings[] = {
     { STR_RA_SELECTBANK, "Select a bank" },
     { STR_RA_COUNTFROM, "Count from here" },
     { STR_RA_TWOCLICKS, "Click the first button, then the second one." },
+    { STR_RA_PAGES, "Program settings" },
+    { STR_RA_FILES, "Configuration" },
+    { STR_RA_ERASEALL, "Erase all" },
 
     { STR_STRING_COUNT, NULL }
 };

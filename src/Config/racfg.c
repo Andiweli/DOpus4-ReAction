@@ -684,6 +684,7 @@ static int cra_mainmenu(void)
     cra_tag(&t, LAYOUT_Orientation, LAYOUT_ORIENT_VERT);
     cra_tag(&t, LAYOUT_BevelStyle, BVS_GROUP);
     cra_tag(&t, LAYOUT_SpaceOuter, TRUE);
+    cra_tag(&t, LAYOUT_Label, (ULONG)cfg_string[STR_RA_PAGES]);
     for (a = 0; a < (int)NUMPAGES; a += 3) {
         for (b = 0; b < 3 && a + b < (int)NUMPAGES; b++) pages[b] = cfg_string[mainpage[a + b].text];
         if (b < 3) {
@@ -699,7 +700,8 @@ static int cra_mainmenu(void)
     for (a = 0; a < 3; a++) files[a] = cfg_string[STR_MENU_DEFAULT + (a == 1) + (a == 2) * 3];
     files[3] = cfg_string[STR_MENU_OPENTEXT];
     files[4] = cfg_string[STR_MENU_SAVETEXT];
-    filerow = ra_new(g, RA_LAYOUT, VGROUP, FRAME, ADD(ra_buttonrow(g, MID_DEFAULT, files, 3)),
+    filerow = ra_new(g, RA_LAYOUT, VGROUP, FRAME, LAYOUT_Label, (ULONG)cfg_string[STR_RA_FILES],
+                     ADD(ra_buttonrow(g, MID_DEFAULT, files, 3)),
                      ADD(ra_buttonrow(g, MID_OPENTEXT, files + 3, 2)), TAG_END);
     end[0] = cfg_string[STR_MENU_SAVE];
     endrow = ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(ra_button(g, MID_SAVE, end[0])),

@@ -78,6 +78,7 @@ static ULONG ra_method(Object *obj, APTR msg)
 int ra_begin(struct RaGui *g, struct Screen *screen, ULONG classes)
 {
     struct Task *task = FindTask(NULL);
+    struct Library *lib;
     char buf[4];
     int a;
 
@@ -99,6 +100,12 @@ int ra_begin(struct RaGui *g, struct Screen *screen, ULONG classes)
             return (0);
         }
     }
+#ifndef RA_TESTSYMBOL /* the ClassAct classes on AROS */
+    if ((lib = OpenLibrary("aros.library", 0))) {
+        CloseLibrary(lib);
+        g->aros = 1;
+    }
+#endif
     g->screen = screen;
     if (!(g->dri = GetScreenDrawInfo(screen))) return (0);
     return (1);
@@ -131,6 +138,8 @@ void ra_end(struct RaGui *g)
 
     for (a = 0; a < g->nummem; a++) FreeVec(g->mem[a]);
     g->nummem = 0;
+    for (a = 0; a < g->numpads; a++) FreeVec(g->padbuf[a]);
+    g->numpads = 0;
 
     if (g->dri) FreeScreenDrawInfo(g->screen, g->dri);
     g->dri = NULL;
@@ -247,9 +256,15 @@ Object *ra_buttonrow(struct RaGui *g, int first, char **texts, int num)
     return (ra_newa(g, RA_LAYOUT, tags));
 }
 
+/*
+ * A button. Its text gets a blank on both sides, so that it does not touch the border; ra_open() takes them away again if
+ * the window would be too wide for the screen. Not for "..." and the like.
+ */
 Object *ra_button(struct RaGui *g, int id, char *text)
 {
-    char *p;
+    Object *obj;
+    char *p, *pad = NULL;
+    int len = text ? strlen(text) : 0;
 
     /* Remember the underlined letter for ra_poll(). */
     for (p = text; p && *p; p++) {
@@ -261,7 +276,17 @@ Object *ra_button(struct RaGui *g, int id, char *text)
             break;
         }
     }
-    return (ra_new(g, RA_BUTTON, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, GA_Text, (ULONG)text, TAG_END));
+    if (len > 3 && g->numpads < RA_MAXPADS && (pad = AllocVec(len + 3, MEMF_ANY))) {
+        pad[0] = ' ';
+        strcpy(pad + 1, text);
+        strcat(pad, " ");
+        g->padbuf[g->numpads] = pad; /* freed after the objects, also if there is no button */
+        g->plain[g->numpads++] = text;
+    }
+    obj = ra_new(g, RA_BUTTON, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, GA_Text, (ULONG)(pad ? pad : text),
+                 TAG_END);
+    if (pad) g->padgad[g->numpads - 1] = obj;
+    return (obj);
 }
 
 Object *ra_check(struct RaGui *g, int id, char *text, int on)
@@ -469,13 +494,19 @@ int ra_getnumber(Object *gad, int min, int max)
     return (value < min ? min : value > max ? max : value);
 }
 
-/* TEXT as a group of left-aligned lines. */
-Object *ra_textlines(struct RaGui *g, char *text)
+/*
+ * Text flush left, "\n" starts a new line; VALIGN = LALIGN_TOP or LALIGN_CENTER. The label.image of AROS shows "\n" as
+ * a character, so there every line is an image of its own.
+ */
+Object *ra_textlines(struct RaGui *g, char *text, int valign)
 {
-    struct TagItem tags[14];
+    struct TagItem tags[36];
     char *buf, *p;
-    int a = 3;
+    int a = 4;
 
+    if (!g->aros)
+        return (ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_HorizAlignment, LALIGN_LEFT,
+                       LAYOUT_VertAlignment, valign, LAYOUT_AddImage, (ULONG)ra_text(g, text, 0), TAG_END));
     if (!(buf = ra_alloc(g, strlen(text) + 1))) return (NULL);
     strcpy(buf, text);
     tags[0].ti_Tag = LAYOUT_Orientation;
@@ -483,12 +514,14 @@ Object *ra_textlines(struct RaGui *g, char *text)
     tags[1].ti_Tag = LAYOUT_HorizAlignment;
     tags[1].ti_Data = LALIGN_LEFT;
     tags[2].ti_Tag = LAYOUT_VertAlignment;
-    tags[2].ti_Data = LALIGN_TOP;
-    while (buf && a < 13) {
+    tags[2].ti_Data = valign;
+    tags[3].ti_Tag = LAYOUT_InnerSpacing;
+    tags[3].ti_Data = 1;
+    while (buf && a < 35) {
         for (p = buf; *p && *p != '\n'; p++);
         p = *p ? (*p = 0, p + 1) : NULL;
         tags[a].ti_Tag = LAYOUT_AddImage;
-        tags[a++].ti_Data = (ULONG)ra_text(g, buf, 0);
+        tags[a++].ti_Data = (ULONG)ra_text(g, *buf ? buf : " ", 0);
         buf = p;
     }
     tags[a].ti_Tag = TAG_END;
@@ -564,7 +597,7 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     struct LayoutLimits limits = { 0 };
     struct Screen *scr = g->screen;
     ULONG hookbits;
-    int x, y, w, h, sizing = TRUE;
+    int a, x, y, w, h, sizing = TRUE;
 
     ra_log("open", g->failed, (long)root);
     if (g->failed || !root) return (NULL);
@@ -576,11 +609,19 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
      */
     LayoutLimits((struct Gadget *)root, &limits, g->dri->dri_Font, scr);
     w = limits.MinWidth + scr->WBorLeft + 18;
+    if (w > scr->Width && g->numpads) { /* too wide: buttons without the blanks */
+        for (a = 0; a < g->numpads; a++) ra_set(g, g->padgad[a], GA_Text, (ULONG)g->plain[a], TAG_END);
+        ra_log("no blanks", w, scr->Width);
+        FlushLayoutDomainCache((struct Gadget *)root); /* or the old widths count */
+        LayoutLimits((struct Gadget *)root, &limits, g->dri->dri_Font, scr);
+        w = limits.MinWidth + scr->WBorLeft + 18;
+    }
     h = limits.MinHeight + scr->WBorTop + scr->Font->ta_YSize + 1 + scr->WBorBottom;
     if (w > scr->Width) { /* there is just enough room: without the size gadget the right border is narrow */
         w -= 18 - scr->WBorRight;
         sizing = FALSE;
     }
+    if (h > scr->Height + 6) return (NULL); /* the buttons at the bottom would be cut off: use the classic window */
     x = ref ? ref->LeftEdge + (ref->Width - w) / 2 : (scr->Width - w) / 2;
     y = ref ? ref->TopEdge + (ref->Height - h) / 2 : (scr->Height - h) / 2;
     ra_log("size", w, h);

@@ -412,3 +412,54 @@ int ra_choosedir(char **table, char *buf)
     ra_enddialog(g);
     return (ret);
 }
+
+/* Pixels of the widest line of TEXT. */
+static int ra_linewidth(struct RaGui *g, char *text)
+{
+    struct RastPort rp;
+    int len, w, max = 0;
+
+    InitRastPort(&rp);
+    SetFont(&rp, g->dri->dri_Font);
+    while (*text) {
+        for (len = 0; text[len] && text[len] != '\n'; len++);
+        if ((w = TextLength(&rp, text, len)) > max) max = w;
+        text += len;
+        if (*text) text++;
+    }
+    return (max);
+}
+
+/* A frame with two columns: NAMES (WIDTH pixels) and VALUES, each a text with one line for every entry. */
+static Object *ra_table(struct RaGui *g, char *title, char *names, char *values, int width)
+{
+    return (ra_new(g, RA_LAYOUT, HGROUP, FRAME, LAYOUT_Label, (ULONG)title, LAYOUT_InnerSpacing, 16,
+                   ADD(ra_textlines(g, names, LALIGN_TOP)), CHILD_WeightedWidth, 0, CHILD_MinWidth, width,
+                   ADD(ra_textlines(g, values, LALIGN_TOP)), TAG_END));
+}
+
+/* Version: the values of about.c, one line each. Returns RA_FAILED or 0. */
+int ra_versioninfo(char *program, char *system, char *configfile)
+{
+    char *button[1] = { globstring[STR_CONTINUE] };
+    struct RaGui *g;
+    Object *root;
+    int id, code, event, w, w2;
+
+    if (!(g = ra_dialog(Window, 0))) return (RA_FAILED);
+    w = ra_linewidth(g, globstring[STR_VER_PROGNAMES]);
+    if ((w2 = ra_linewidth(g, globstring[STR_VER_SYSNAMES])) > w) w = w2;
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(ra_table(g, globstring[STR_VER_PROGRAM], globstring[STR_VER_PROGNAMES], program, w)),
+                  ADD(ra_table(g, globstring[STR_VER_SYSTEM], globstring[STR_VER_SYSNAMES], system, w)),
+                  ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, LAYOUT_Label, (ULONG)globstring[STR_VER_CONFIG],
+                             ADD(ra_textlines(g, configfile, LALIGN_TOP)), TAG_END)),
+                  ADD(ra_buttonrow(g, 1, button, 1)), CHILD_WeightedHeight, 0, TAG_END);
+    if (!ra_open(g, globstring[STR_VERSION_HEADER], Window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+    do event = ra_event(g, &id, &code);
+    while (event == EV_NONE || event == EV_OTHER);
+    ra_enddialog(g);
+    return (0);
+}

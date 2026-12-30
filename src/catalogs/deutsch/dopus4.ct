@@ -1442,3 +1442,31 @@ STR_DEFAULT_COLUMNS
 Standardspalten
 ;#DEF Default columns
 ;
+STR_VER_PROGRAM
+Programm
+;#DEF Program
+;
+STR_VER_PROGNAMES
+Directory Opus\ndopus.library\nErstellt am\nPort/Screen-Name
+;#DEF Directory Opus\ndopus.library\nCompiled\nPort/screen name
+;
+STR_VER_SYSTEM
+System
+;#DEF System
+;
+STR_VER_SYSNAMES
+Kickstart\nWorkbench\nProzessor\nFPU\nGrafikchips\nGrafiksystem
+;#DEF Kickstart\nWorkbench\nProcessor\nFPU\nGraphics chipset\nVideo system
+;
+STR_VER_CONFIG
+Konfigurationsdatei
+;#DEF Configuration file
+;
+STR_VER_NOCONFIG
+(nicht gefunden, Standardwerte aktiv)
+;#DEF (not found, built-in defaults in use)
+;
+STR_CHECKFIT_TEXT
+Bytes benötigt: %11s   Bytes frei: %11s   Passt: %.1f%%
+;#DEF Bytes needed : %11s   Bytes free : %11s   Fit : %.1f%%
+;

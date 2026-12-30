@@ -304,7 +304,7 @@ static struct fileclass *classwindow(int pick, int *changed)
                   ADD(ra_button(g, ID_LOAD, cfg_string[STR_RA_OPENCLASSES])),
                   ADD(ra_button(g, LP_SAVE, cfg_string[STR_MENU_SAVE])),
                   ADD(ra_button(g, LP_SAVEAS, cfg_string[STR_RA_SAVECLASSES])),
-                  ADD(ra_button(g, LP_ERASE, cfg_string[STR_MENU_ERASE])), TAG_END);
+                  ADD(ra_button(g, LP_ERASE, cfg_string[STR_RA_ERASEALL])), TAG_END);
     g->freeheight = 1;
     root = ra_new(g, RA_LAYOUT, ROOT, ADD(list), CHILD_MinHeight, 96, CHILD_MinWidth, 420, ADD(row1),
                   CHILD_WeightedHeight, 0, ADD(row2), CHILD_WeightedHeight, 0, ADD(info), CHILD_WeightedHeight, 0,

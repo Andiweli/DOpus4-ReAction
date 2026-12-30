@@ -501,3 +501,15 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
   lines of their own, and a long name stays in one piece.
 - The column headings are exactly as wide as the frame of the lister below them. New button above each vertical slider: reads that lister
   again (or the device list), without making it the active one. File: Program/columns.c.
+
+## ReAction edition, step 4f
+
+- Version: a ReAction window with two tables (program, system) and the configuration file (Program/radialogs.c, ra_versioninfo()). The date
+  of the compilation follows the date format of the configuration. The classic text is still there as fallback.
+- Messages: text flush left. ra_textlines() (ra/ra.c) uses one label for all lines; the label.image of AROS shows "\n" as a
+  character, so there each line is a label of its own.
+- ra_button(): a blank before and after the text. If the window gets wider than the screen, ra_open() takes the blanks away again
+  (FlushLayoutDomainCache(), otherwise the layout keeps the old widths). A window higher than the screen is not opened: classic one.
+- Settings: titles on the two groups of buttons. The window with the file classes fits on a screen of 640 pixels in German too.
+- Check Fit showed "%11qd" instead of the numbers: sprintf() of this compiler does not know %qd. New string STR_CHECKFIT_TEXT, and no
+  overflow of the needed bytes above 2 GB (Program/main22.c).

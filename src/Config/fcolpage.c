@@ -815,7 +815,7 @@ int ra_fcol()
                  (ULONG)ra_label(g, cra_plain(g, cfg_string[STR_FCOL_PATTERN])), ADD(p->col), CHILD_Label,
                  (ULONG)ra_label(g, cra_plain(g, cfg_string[STR_FCOL_COLOUR])), CHILD_WeightedWidth, 50,
                  ADD(p->sample), CHILD_MinWidth, 100, TAG_END);
-    help = g->compact ? NULL : ra_textlines(g, cfg_string[STR_FCOL_ENTERCOL]);
+    help = g->compact ? NULL : ra_textlines(g, cfg_string[STR_FCOL_ENTERCOL], LALIGN_TOP);
     g->freeheight = 1;
     body = ra_new(g, RA_LAYOUT, VGROUP, ADD(p->list), CHILD_MinHeight, 100, CHILD_MinWidth,
                   (g->screen->Width > 700) ? 520 : g->screen->Width - 80, ADD(ra_buttonrow(g, FP_NEW, text, 5)),

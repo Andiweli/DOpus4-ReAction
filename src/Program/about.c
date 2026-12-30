@@ -36,6 +36,7 @@ the existing commercial status of Directory Opus 5.
  */
 
 #include "dopus.h"
+#include "radialogs.h"
 
 #define DOPUS_VERSION "4"
 #define DOPUS_REV     "22"
@@ -118,14 +119,36 @@ ADD2INIT(printtemplate, -75); /* between cpucheck and detach functions */
 #endif
 char *comp_date = __DATE__, *comp_time = __TIME__;
 
+/* Date and time of the compilation in the date format of the configuration; BUF gets up to 60 characters. */
+static void builddate(char *buf)
+{
+    static char months[] = "JanFebMarAprMayJunJulAugSepOctNovDec", name[4];
+    struct DOpusDateTime dt;
+    char date[30], time[30];
+    int y = atoi(comp_date + 7), m, d = atoi(comp_date + 4), a;
+
+    strncpy(name, comp_date, 3);
+    m = (strstr(months, name) - months) / 3 + 1;
+    /* days since 1978: March is the first month of a counted year, so that the leap day is its last one */
+    a = (m < 3) ? y - 1 : y;
+    dt.dat_Stamp.ds_Days = a * 365 + a / 4 - a / 100 + a / 400 + ((m + 9) % 12 * 153 + 2) / 5 + d - 1 - 722390;
+    dt.dat_Stamp.ds_Minute = atoi(comp_time) * 60 + atoi(comp_time + 3);
+    dt.dat_Stamp.ds_Tick = 0;
+    initdatetime(&dt, date, time, 0);
+    lsprintf(buf, "%s  %s", date, time);
+}
+
+
 /* Show the version requester (program, library and module versions). */
 void give_version_info()
 {
     char buf[1100];
     char prog_ver_buf[20], lib_ver_buf[20], kick_ver_buf[20], wb_ver_buf[20], proc_buf[10], coproc_buf[10], gfx_buf[10];
     UWORD ver, rev;
+    char sysbuf[160], confbuf[900], *chips;
     int proc, fpu;
 
+    chips = (GfxBase->ChipRevBits0 & GFXF_AA_ALICE) ? "AGA" : ((GfxBase->ChipRevBits0 & GFXF_HR_AGNUS) ? "ECS" : "OCS");
     lsprintf(prog_ver_buf, "v%s", str_version_string);
     lsprintf(lib_ver_buf, "v%ld.%ld", DOpusBase->LibNode.lib_Version, DOpusBase->LibNode.lib_Revision);
 
@@ -207,11 +230,21 @@ void give_version_info()
     else
         strcpy(gfx_buf, globstring[STR_GFX_NATIVE]);
 
+    /* the ReAction window: a table; the same text for the classic requester follows below */
+    lsprintf(buf, "%s\n%s\n", prog_ver_buf, lib_ver_buf);
+    builddate(buf + strlen(buf));
+    lsprintf(buf + strlen(buf), "\n%s", str_arexx_portname);
+    lsprintf(sysbuf, "%s\n%s\n%s\n%s\n%s\n%s", kick_ver_buf, wb_ver_buf, proc_buf, coproc_buf, chips, gfx_buf);
+    lsprintf(confbuf, "%s%s%s", str_config_file, config_from_file ? "" : "\n", config_from_file ? "" : globstring[STR_VER_NOCONFIG]);
+    if (str_config_missing[0]) {
+        StrConcat(confbuf, "\n", sizeof(confbuf));
+        lsprintf(confbuf + strlen(confbuf), globstring[STR_CONFIG_GIVEN_MISSING], str_config_missing, str_config_file);
+    }
+    if (ra_versioninfo(buf, sysbuf, confbuf) != RA_FAILED) return;
+
     lsprintf(buf, globstring[STR_VERSION_CONTENTS], globstring[STR_VERSION_HEADER], prog_ver_buf, lib_ver_buf,
              comp_time, comp_date, str_arexx_portname, kick_ver_buf, wb_ver_buf, proc_buf, coproc_buf,
-             (GfxBase->ChipRevBits0 & GFXF_AA_ALICE) ? "AGA"
-                                                     : ((GfxBase->ChipRevBits0 & GFXF_HR_AGNUS) ? "ECS" : "OLD"),
-             gfx_buf);
+             chips, gfx_buf);
 
     /* Which configuration file is in use: it is looked for in the current directory first (see get_config_file()),
        so starting DOpus from another drawer can silently pick up a different one. */

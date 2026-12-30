@@ -2863,11 +2863,11 @@ Klassen...
 ;#DEF Classes...
 ;
 STR_RA_OPENCLASSES
-Klassen öffnen...
+Öffnen...
 ;#DEF Open classes...
 ;
 STR_RA_SAVECLASSES
-Klassen speichern...
+Speichern als...
 ;#DEF Save classes...
 ;
 STR_RA_SELECTFIRST
@@ -2905,4 +2905,16 @@ Ab hier zählen
 STR_RA_TWOCLICKS
 Ersten Knopf anklicken, dann den zweiten.
 ;#DEF Click the first button, then the second one.
+;
+STR_RA_PAGES
+Programmeinstellungen
+;#DEF Program settings
+;
+STR_RA_FILES
+Konfiguration
+;#DEF Configuration
+;
+STR_RA_ERASEALL
+Alle löschen
+;#DEF Erase all
 ;

@@ -50,6 +50,21 @@ the existing commercial status of Directory Opus 5.
 #include <proto/inovamusic.h>
 #include "view.h"
 
+/* Write NUM as decimal digits; returns BUF (24 characters). */
+static char *numtext(char *buf, long long num)
+{
+    char digits[24];
+    int a = 23, neg = (num < 0);
+
+    if (neg) num = -num;
+    digits[23] = 0;
+    do digits[--a] = '0' + num % 10;
+    while ((num /= 10) && a > 1);
+    if (neg) digits[--a] = '-';
+    strcpy(buf, digits + a);
+    return (buf);
+}
+
 /*
  * Run file command FUNCTION on the selected entries of lister ACT (see the file header); INACT is the other
  * lister (destination). SOURCEDIR/DESTDIR are the paths, FLAGS modify the behaviour (e.g. no requesters), REXX
@@ -1930,8 +1945,9 @@ int act, inact, rexx;
                 if (config->errorflags & ERROR_ENABLE_DOS) main_proc->pr_WindowPtr = (APTR)Window;
                 if (specflags & FUNCFLAGS_BYTEISCHECKFIT) {
                     double needed, percent;
+                    char need[24], avail[24];
 
-                    needed = data * blocksize;
+                    needed = (double)data * blocksize;
                     if (value < 1)
                         percent = 0;
                     else if (value >= needed || needed < 1) {
@@ -1940,7 +1956,9 @@ int act, inact, rexx;
                     }
                     else
                         percent = 100 / (needed / value);
-                    sprintf(buf, globstring[STR_CHECKFIT_STRING], data * (long long)blocksize, value, percent);
+                    /* (sprintf() of this compiler does not know the "%qd" of the old text) */
+                    sprintf(buf, globstring[STR_CHECKFIT_TEXT], numtext(need, data * (long long)blocksize), numtext(avail, value),
+                            percent);
                     dostatustext(buf);
                 }
                 else {
