@@ -184,13 +184,18 @@ static int col_left(int win)
     return (scrdata_dirwin_xpos[win] - dopus_curwin[win]->hoffset + 1);
 }
 
-/* One heading: a raised box with its text, for the sort column a small arrow. */
-static void col_box(struct RastPort *rp, int win, int id, int x, int w)
+/* One heading: a raised box with its text, for the sort column a small arrow. A box that does not fit ends at RIGHT. */
+static void col_box(struct RastPort *rp, int win, int id, int x, int w, int right)
 {
     int y = colhead_ypos, y1 = y + colhead_height - 2, x1 = x + w - 1, len, tw, a, ay, down, avail = w - 6;
     struct TextExtent te;
     char *title;
 
+    if (x1 > right) {
+        x1 = right;
+        w = x1 - x + 1;
+        avail = w - 6;
+    }
     if (w < 3) return;
     SetAPen(rp, screen_pens[0].pen);
     RectFill(rp, x, y, x1, y1);
@@ -251,7 +256,7 @@ void colhead_draw(int win)
     if (col_active(win)) {
         n = col_list(win, ids);
         for (a = 0, x = col_left(win); a < n; a++) {
-            col_box(&rp, win, ids[a], x, col_width(win, ids[a]));
+            col_box(&rp, win, ids[a], x, col_width(win, ids[a]), rect.MaxX);
             x += col_width(win, ids[a]);
         }
         if (col_left(win) > rect.MinX) { /* the few pixels left of the first column */
@@ -259,7 +264,7 @@ void colhead_draw(int win)
             RectFill(&rp, rect.MinX, rect.MinY, col_left(win) - 1, rect.MaxY);
         }
     }
-    if (x <= rect.MaxX) col_box(&rp, win, -1, x, rect.MaxX - x + 1);
+    if (x <= rect.MaxX) col_box(&rp, win, -1, x, rect.MaxX - x + 1, rect.MaxX);
 
     InstallClipRegion(Window->WLayer, oldreg);
     DisposeRegion(newreg);

@@ -796,7 +796,8 @@ tryfonts:
 
     /* Disk name bars */
 
-    scrdata_diskname_height = scr_font[FONT_NAMES]->tf_YSize + 2;
+    scrdata_diskname_pad = 3; /* free lines above and below the disk name */
+    scrdata_diskname_height = scr_font[FONT_NAMES]->tf_YSize + 2 + scrdata_diskname_pad * 2;
 
     /* String gadgets */
 
@@ -835,7 +836,7 @@ tryfonts:
     if (scr_gadget_rows) scr_min_width += 8 * (scr_font[FONT_GADGETS]->tf_XSize * 2);
     scr_min_width += scrdata_font_xsize * 8;
 
-    scr_min_height = ((status_publicscreen) ? scrdata_yoffset : 0) + scrdata_status_height + scrdata_diskname_height +
+    scr_min_height = ((status_publicscreen) ? scrdata_yoffset : 0) + scrdata_status_height + (scrdata_diskname_height - scrdata_diskname_pad * 2) +
                      (config->arrowsize[0] * 3) + config->sliderheight + scrdata_string_height + scrdata_clock_height +
                      (scr_font[FONT_GADGETS]->tf_YSize * 2) + 20;
 
@@ -922,8 +923,12 @@ tryfonts:
 
         if (((config->arrowsize[0] * 2) + 8 + scrdata_font_ysize) > scrdata_dispwin_height ||
             (other_offset > scrdata_scr_height - (config->sliderheight + 32))) {
-            if (colhead_height)
-                colhead_height = 0; /* a very low screen: rather no headings than fewer buttons */
+            if (scrdata_diskname_pad) { /* a very low screen: first a lower disk name bar... */
+                scrdata_diskname_height -= scrdata_diskname_pad * 2;
+                scrdata_diskname_pad = 0;
+            }
+            else if (colhead_height)
+                colhead_height = 0; /* ...then rather no headings than fewer buttons */
             else if (scr_gadget_rows == 6)
                 scr_gadget_rows = 3;
             else if (scr_gadget_rows > 0)

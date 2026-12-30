@@ -278,7 +278,8 @@ int win, clear;
             SetBPen(main_rp, screen_pens[config->disknamebg].pen);
         }
 
-        Move(main_rp, scrdata_diskname_xpos[win] + 4, scrdata_diskname_ypos + scr_font[FONT_NAMES]->tf_Baseline);
+        Move(main_rp, scrdata_diskname_xpos[win] + 4, 
+                 scrdata_diskname_ypos + scrdata_diskname_pad + scr_font[FONT_NAMES]->tf_Baseline);
         Text(main_rp, buf2, len);
 
         cx1 = main_rp->cp_x;
@@ -286,7 +287,8 @@ int win, clear;
             x1 = (scrdata_diskname_xpos[win] + scrdata_diskname_width[win]) - x;
             if (x1 < scrdata_diskname_xpos[win] + 2) x1 = scrdata_diskname_xpos[win] + 2;
             cx2 = x1 - 1;
-            Move(main_rp, x1, scrdata_diskname_ypos + scr_font[FONT_NAMES]->tf_Baseline);
+            Move(main_rp, x1, 
+                 scrdata_diskname_ypos + scrdata_diskname_pad + scr_font[FONT_NAMES]->tf_Baseline);
             Text(main_rp, buf3, len2);
         }
         else

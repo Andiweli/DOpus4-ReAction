@@ -121,6 +121,7 @@ extern USHORT scrdata_status_width;      /* Width of the status bar */
 extern USHORT scrdata_status_height;     /* Height of the status bar */
 extern USHORT scrdata_diskname_width[2]; /* Width of each diskname display */
 extern USHORT scrdata_diskname_height;   /* Height of the diskname displays */
+extern USHORT scrdata_diskname_pad;      /* Free lines above and below the disk name */
 extern USHORT scrdata_diskname_ypos;     /* Y-Position of the diskname displays */
 extern USHORT scrdata_diskname_xpos[2];  /* X-Position of each diskname display */
 extern USHORT scrdata_prop_height;       /* Height of the vertical sliders */
