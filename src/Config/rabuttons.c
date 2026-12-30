@@ -590,7 +590,7 @@ static int btnpage(int type)
         cra_tag(&t, LAYOUT_EvenSize, TRUE);
         for (a = 0; a < 5; a++) {
             p->menu[a] = ra_new(g, RA_BUTTON, GA_ID, BP_MENU + a, GA_RelVerify, TRUE, GA_Underscore, 0, GA_Text,
-                                (ULONG)"> MMMMMMMMMM <", TAG_END);
+                                (ULONG)(g->compact ? "> MMMMMMMM <" : "> MMMMMMMMMM <"), TAG_END);
             cra_tag(&t, LAYOUT_AddChild, (ULONG)p->menu[a]);
         }
         top = cra_layout(g, &t);
@@ -615,7 +615,7 @@ static int btnpage(int type)
                      ADD(cra_colours(g, &p->bg, BP_BG, (type == CFG_MENU) ? 2 : 0)), CHILD_Label,
                      (ULONG)ra_label(g, cfg_string[STR_RA_BACKCOLOUR]), TAG_END);
     row = ra_new(g, RA_LAYOUT, HGROUP, ADD(p->mode), CHILD_WeightedWidth, 0, CHILD_Label,
-                 (ULONG)ra_label(g, cfg_string[STR_RA_CLICKMODE]), ADD(right ? right : colours),
+                 (ULONG)ra_label(g, cfg_string[STR_RA_CLICKMODE]), ADD(right ? right : p->info),
                  rows ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)rows, rows ? CHILD_WeightedWidth : TAG_IGNORE, 0, TAG_END);
     t.n = 0;
     cra_tag(&t, LAYOUT_Orientation, LAYOUT_ORIENT_VERT);
@@ -624,14 +624,14 @@ static int btnpage(int type)
         cra_tag(&t, CHILD_WeightedHeight, 0);
     }
     cra_tag(&t, LAYOUT_AddChild, (ULONG)makegrid(p));
-    cra_tag(&t, LAYOUT_AddChild, (ULONG)p->info);
-    cra_tag(&t, CHILD_WeightedHeight, 0);
-    cra_tag(&t, LAYOUT_AddChild, (ULONG)row);
-    cra_tag(&t, CHILD_WeightedHeight, 0);
     if (type == CFG_GADGET) {
-        cra_tag(&t, LAYOUT_AddChild, (ULONG)colours);
+        cra_tag(&t, LAYOUT_AddChild, (ULONG)p->info);
         cra_tag(&t, CHILD_WeightedHeight, 0);
     }
+    cra_tag(&t, LAYOUT_AddChild, (ULONG)row);
+    cra_tag(&t, CHILD_WeightedHeight, 0);
+    cra_tag(&t, LAYOUT_AddChild, (ULONG)colours);
+    cra_tag(&t, CHILD_WeightedHeight, 0);
     text[0] = cfg_string[(type == CFG_MENU) ? STR_MENU_COPYMENU : STR_GADGET_COPYBANK];
     text[1] = cfg_string[(type == CFG_MENU) ? STR_MENU_SWAPMENU : STR_GADGET_SWAPBANK];
     text[2] = cfg_string[(type == CFG_MENU) ? STR_MENU_DELETEMENU : STR_GADGET_DELETEBANK];

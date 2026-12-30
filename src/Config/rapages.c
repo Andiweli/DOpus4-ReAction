@@ -206,7 +206,7 @@ int ra_operation(void)
     struct ConfigUndo *undo = makeundo(UNDO_MAIN);
     Object *pages[OP_NUM], *list, *page, *body, *root, *prot = NULL, *arc = NULL;
     char *names[OP_NUM + 1], *f1, *f2;
-    int a, id, code, r, again;
+    int a, id, code, r, again, arcoff = 0;
 
     do {
         r = RA_FAILED;
@@ -229,7 +229,8 @@ int ra_operation(void)
                 if (tab[OP_COPY].tab[a].bit == COPY_PROT) prot = tab[OP_COPY].gad[a];
                 if (tab[OP_COPY].tab[a].bit == COPY_COPYARC) arc = tab[OP_COPY].gad[a];
             }
-            if (arc && !(config->copyflags & COPY_PROT)) ra_set(g, arc, GA_Disabled, TRUE, TAG_END);
+            arcoff = !(config->copyflags & COPY_PROT);
+            if (arc && arcoff) ra_set(g, arc, GA_Disabled, TRUE, TAG_END);
         }
         body = cra_subpages(g, names, pages, OP_NUM, current, &list, &page);
         root = cra_root(g, body, CRAF_LOAD);
@@ -255,8 +256,10 @@ int ra_operation(void)
                             again = doload(CFG_OPERATION, id == ID_LOAD);
                         else if (id >= LF_AVAIL && id < LF_LENGTH)
                             lf_event(g, &format, id);
-                        else if (id >= OP_BASE && id < OP_BASE + 40 && prot && arc)
-                            ra_setinpage(g, page, arc, GA_Disabled, !ra_get(prot, GA_Selected), TAG_END);
+                        else if (id >= OP_BASE && id < OP_BASE + 40 && prot && arc) {
+                            a = !ra_get(prot, GA_Selected);
+                            if (a != arcoff) ra_setinpage(g, page, arc, GA_Disabled, arcoff = a, TAG_END);
+                        }
                         break;
                 }
             }

@@ -14,6 +14,7 @@ does not understand and everything else in the file stay. DirectoryOpus reads th
 */
 
 #include "config.h"
+#include "cfgra.h"
 
 extern char opts_path[256];
 extern int onworkbench; /* main.c: 1 = on a screen that is not our own */
@@ -429,11 +430,11 @@ static void fcol_fill()
     int i;
 
     for (i = 0; i < fcol_n; i++) {
-        lsprintf(fcol_items[i], "%-36s%s", fcol_rules[i].pat, fcol_rules[i].col); /* room for the box */
+        lsprintf(fcol_items[i], cfg_ra ? "%s\t%s" : "%-36s%s", fcol_rules[i].pat, fcol_rules[i].col); /* room for the box */
         fcol_ptrs[i] = fcol_items[i];
     }
     fcol_ptrs[fcol_n] = NULL;
-    get_boxpens();
+    if (!cfg_ra) get_boxpens();
 }
 
 /* Rebuild and redraw list and sample; SEL = the line to select, -1 none. */
@@ -656,4 +657,208 @@ int dofcolconfig()
             }
         }
     }
+}
+
+enum { FP_LIST = ID_USER, FP_NEW, FP_REMOVE, FP_UP, FP_DOWN, FP_GROUPS, FP_PAT, FP_COL, FP_PEN };
+
+struct FcolPage {
+    struct RaGui *g;
+    Object *list, *pat, *col, *sample, *info;
+    struct CraColours pens;
+    int sel;
+};
+
+/* Show line SEL (-1 = none) in the gadgets, in the colours that it stands for. */
+static void fp_show(p, sel, list)
+struct FcolPage *p;
+int sel, list;
+{
+    struct fcol_rule *r = (sel < 0) ? NULL : &fcol_rules[sel];
+    long rgb = -1, pen = screen_pens[config->filesfg].pen;
+    int colour = -1;
+
+    p->sel = sel;
+    if (list) {
+        fcol_fill();
+        ra_listset(p->g, p->list, fcol_ptrs, sel);
+    }
+    ra_set(p->g, p->pat, STRINGA_TextVal, (ULONG)(r ? r->pat : ""), GA_Disabled, !r, TAG_END);
+    ra_set(p->g, p->col, STRINGA_TextVal, (ULONG)(r ? r->col : ""), GA_Disabled, !r, TAG_END);
+    fcol_freepen();
+    if (r && valid_colour(r->col, &rgb)) {
+        if (rgb >= 0)
+            pen = fcol_getpen(rgb);
+        else
+            pen = cra_pen(colour = atoi(r->col));
+        if (pen < 0) pen = screen_pens[config->filesfg].pen; /* could not be read: as in the lists */
+    }
+    cra_setcolour(p->g, &p->pens, colour, NULL);
+    ra_set(p->g, p->sample, GA_Text, (ULONG)(r ? r->pat : ""), BUTTON_TextPen, pen, TAG_END);
+}
+
+/* Take over what was typed into the gadgets. Returns 1 if the line has changed. */
+static int fp_take(p)
+struct FcolPage *p;
+{
+    struct fcol_rule *r = &fcol_rules[p->sel];
+    char pat[40], col[16], *s;
+    long rgb;
+    int changed = 0;
+
+    if (p->sel < 0) return (0);
+    ra_getstring(p->pat, pat, 32);
+    ra_getstring(p->col, col, 12);
+    s = trimmed(pat);
+    if (strcmp(s, r->pat)) {
+        if (valid_pattern(s))
+            strcpy(r->pat, s);
+        else
+            DisplayBeep(NULL);
+        changed = 1;
+    }
+    s = trimmed(col);
+    if (strcmp(s, r->col)) {
+        if (valid_colour(s, &rgb))
+            strcpy(r->col, s);
+        else
+            DisplayBeep(NULL);
+        changed = 1;
+    }
+    return (changed);
+}
+
+static void fp_event(p, id)
+struct FcolPage *p;
+int id;
+{
+    struct fcol_rule r;
+    int a, sel = p->sel, to;
+
+    if (id >= FP_PEN && id < FP_PEN + 16) {
+        if (sel < 0 || id == FP_PEN)
+            DisplayBeep(NULL); /* colour 0 is the background */
+        else
+            lsprintf(fcol_rules[sel].col, "%ld", (long)(id - FP_PEN));
+        fp_show(p, sel, sel >= 0);
+        return;
+    }
+    switch (id) {
+        case FP_NEW:
+            memset(&r, 0, sizeof(r));
+            strcpy(r.pat, "*.");
+            if (fcol_n >= MAXFCOL) {
+                DisplayBeep(NULL);
+                return;
+            }
+            if (!ask_pattern(&r)) return;
+            lsprintf(r.col, "%ld", (long)next_colour(0));
+            /* patterns before the groups: the first line that fits counts */
+            for (sel = 0; sel < fcol_n && (*r.pat == '@' || *fcol_rules[sel].pat != '@'); sel++);
+            for (a = fcol_n++; a > sel; a--) fcol_rules[a] = fcol_rules[a - 1];
+            fcol_rules[sel] = r;
+            break;
+        case FP_GROUPS:
+            if (!add_groups()) DisplayBeep(NULL);
+            break;
+        case FP_REMOVE:
+            if (sel < 0) return;
+            for (a = sel; a < fcol_n - 1; a++) fcol_rules[a] = fcol_rules[a + 1];
+            memset(&fcol_rules[--fcol_n], 0, sizeof(struct fcol_rule));
+            if (sel >= fcol_n) sel = fcol_n - 1;
+            break;
+        case FP_UP:
+        case FP_DOWN:
+            to = sel + ((id == FP_UP) ? -1 : 1);
+            if (sel < 0 || to < 0 || to >= fcol_n) return;
+            r = fcol_rules[sel];
+            fcol_rules[sel] = fcol_rules[to];
+            fcol_rules[to] = r;
+            sel = to;
+            break;
+        default: return;
+    }
+    fp_show(p, sel, 1);
+}
+
+/* The page as a ReAction window. */
+int ra_fcol()
+{
+    static struct FcolPage page;
+    struct FcolPage *p = &page;
+    struct RaGui *g;
+    struct ConfigUndo *undo;
+    Object *body, *row, *help;
+    char *text[5], ebuf[80];
+    int id, code, r = RA_FAILED;
+
+    if (!(g = cra_begin(RAF(RA_LISTBROWSER) | RAF(RA_STRING)))) return (RA_FAILED);
+    undo = makeundo(UNDO_MAIN);
+    cra_help(cfg_string[STR_FCOL_SCREEN], NULL);
+    fcol_load();
+    memcpy(fcol_orig, fcol_rules, sizeof(fcol_rules));
+    fcol_orig_n = fcol_n;
+    fcol_fill();
+
+    p->g = g;
+    p->sel = -1;
+    p->list = ra_listcolumns(g, FP_LIST, fcol_ptrs, -1, 60);
+    p->pat = ra_string(g, FP_PAT, "", 32, 14);
+    p->col = ra_string(g, FP_COL, "", 10, 8);
+    p->sample = ra_new(g, RA_BUTTON, GA_ReadOnly, TRUE, BUTTON_BevelStyle, BVS_FIELD, GA_Underscore, 0, GA_Text,
+                       (ULONG)"", BUTTON_BackgroundPen, screen_pens[config->filesbg].pen, TAG_END);
+    text[0] = cfg_string[STR_FCOL_NEW];
+    text[1] = cfg_string[STR_FCOL_REMOVE];
+    text[2] = cfg_string[STR_FCOL_UP];
+    text[3] = cfg_string[STR_RA_DOWN];
+    text[4] = cfg_string[STR_FCOL_GROUPS];
+    row = ra_new(g, RA_LAYOUT, HGROUP, ADD(p->pat), CHILD_Label,
+                 (ULONG)ra_label(g, cra_plain(g, cfg_string[STR_FCOL_PATTERN])), ADD(p->col), CHILD_Label,
+                 (ULONG)ra_label(g, cra_plain(g, cfg_string[STR_FCOL_COLOUR])), CHILD_WeightedWidth, 50,
+                 ADD(p->sample), CHILD_MinWidth, 100, TAG_END);
+    help = g->compact ? NULL : ra_textlines(g, cfg_string[STR_FCOL_ENTERCOL]);
+    g->freeheight = 1;
+    body = ra_new(g, RA_LAYOUT, VGROUP, ADD(p->list), CHILD_MinHeight, 100, CHILD_MinWidth,
+                  (g->screen->Width > 700) ? 520 : g->screen->Width - 80, ADD(ra_buttonrow(g, FP_NEW, text, 5)),
+                  CHILD_WeightedHeight, 0, ADD(row), CHILD_WeightedHeight, 0, ADD(ra_new(g, RA_LAYOUT, HGROUP, ADD(cra_colours(g, &p->pens, FP_PEN, -1)), CHILD_Label,
+                             (ULONG)ra_label(g, cfg_string[STR_RA_COLOUR]), TAG_END)), CHILD_WeightedHeight, 0,
+                  help ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)help, help ? CHILD_WeightedHeight : TAG_IGNORE, 0,
+                  TAG_END);
+    if (cra_open(g, cfg_string[STR_FCOL_SCREEN], cra_root(g, body, 0))) {
+        fp_show(p, -1, 0);
+        for (r = -1; r < 0;) {
+            id = 0;
+            switch (cra_event(g, &id, &code)) {
+                case EV_CANCEL: r = 0; break;
+                case EV_OKAY:
+                    if (!id) break;
+                    fp_take(p);
+                    r = 1;
+                    break;
+                case EV_GADGET:
+                    code = fp_take(p);
+                    if (id == FP_LIST) {
+                        id = (LONG)ra_get(p->list, LISTBROWSER_Selected);
+                        fp_show(p, (id >= 0 && id < fcol_n) ? id : -1, code);
+                    }
+                    else {
+                        if (code || id == FP_PAT || id == FP_COL) fp_show(p, p->sel, code);
+                        fp_event(p, id);
+                    }
+                    break;
+            }
+        }
+        if (r && !fcol_save()) {
+            lsprintf(ebuf, cfg_string[STR_SAVE_FAILED], IoErr());
+            request(ebuf);
+        }
+    }
+    cra_end(g);
+    fcol_freepen();
+    if (r != 1) {
+        memcpy(fcol_rules, fcol_orig, sizeof(fcol_rules));
+        fcol_n = fcol_orig_n;
+        doundo(undo, UNDO_MAIN);
+    }
+    doundo(undo, 0);
+    return (r);
 }

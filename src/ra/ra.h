@@ -32,6 +32,7 @@
 #include <gadgets/chooser.h>
 #include <gadgets/listbrowser.h>
 #include <gadgets/fuelgauge.h>
+#include <gadgets/slider.h>
 #include <gadgets/page.h>
 #include <utility/hooks.h>
 #include <images/label.h>
@@ -47,6 +48,7 @@ enum {
     RA_CHOOSER,
     RA_LISTBROWSER,
     RA_FUELGAUGE,
+    RA_SLIDER,
     RA_NUMCLASSES,
     RA_PAGE = RA_NUMCLASSES /* comes with layout.gadget */
 };

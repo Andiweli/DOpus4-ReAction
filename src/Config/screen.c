@@ -657,6 +657,85 @@ doscreenconfig()
     }
 }
 
+/* Make the lists of fonts and their sizes, if that has not been done yet. Returns 0 if there are none. */
+int buildfontlist()
+{
+    int a, b, shortage, size, fnum, fontnum, nopropnum, only8num, num;
+    char *ptr;
+    struct AvailFonts *avail;
+
+    if (fontdatabuf) return (fontlist != NULL && fontsizelist != NULL);
+    busy();
+    size = (sizeof(struct AvailFonts) * 512) + sizeof(struct AvailFontsHeader);
+    do {
+        if (!(fontdatabuf = LAllocRemember(&fontkey, size, MEMF_CLEAR))) break;
+        if (shortage = AvailFonts(fontdatabuf, size, AFF_MEMORY | AFF_DISK)) {
+            LFreeRemember(&fontkey);
+            size += shortage;
+        }
+        else
+            break;
+    } while (shortage);
+    unbusy();
+    if (!fontdatabuf) return (0);
+    num = ((struct AvailFontsHeader *)fontdatabuf)->afh_NumEntries;
+    if (!num || !(fontlist = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)) ||
+        !(fontsizelist = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)))
+        return (0);
+    if (!(noproplist = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)) ||
+        !(nopropsizelist = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR))) {
+        noproplist = fontlist;
+        nopropsizelist = fontsizelist;
+    }
+    if (!(only8list = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR))) only8list = fontlist;
+    avail = (struct AvailFonts *)&fontdatabuf[sizeof(UWORD)];
+    sortfontlist(avail, num, 0);
+    sortfontlist(avail, num, 1);
+    for (fnum = 0; fnum < num; fnum++) {
+        if (ptr = strstri(avail[fnum].af_Attr.ta_Name, ".font")) *ptr = 0;
+        avail[fnum].af_Attr.ta_Style = 0;
+    }
+    for (fnum = 0; fnum < num; fnum++) {
+        for (a = 0; a < num; a++) {
+            if (!stricmp((char *)avail[a].af_Attr.ta_Name, (char *)avail[fnum].af_Attr.ta_Name))
+                ++avail[fnum].af_Attr.ta_Style;
+        }
+    }
+    for (fnum = 0, fontnum = 0, nopropnum = 0, only8num = 0; fnum < num; fnum++) {
+        for (a = 0; a < fontnum; a++) {
+            if (strcmp(fontlist[a], (char *)avail[fnum].af_Attr.ta_Name) == 0) break;
+        }
+        if (a == fontnum) {
+            fontlist[fontnum] = (char *)avail[fnum].af_Attr.ta_Name;
+            fontsizelist[fontnum] =
+                LAllocRemember(&fontkey, (avail[fnum].af_Attr.ta_Style + 1) * 4, MEMF_CLEAR);
+            if (!(avail[fnum].af_Attr.ta_Flags & FPF_PROPORTIONAL)) {
+                noproplist[nopropnum] = fontlist[fontnum];
+                nopropsizelist[nopropnum] = fontsizelist[fontnum];
+                ++nopropnum;
+                if (avail[fnum].af_Attr.ta_YSize == 8) {
+                    only8list[only8num] = fontlist[fontnum];
+                    ++only8num;
+                }
+            }
+            ++fontnum;
+        }
+        if (fontsizelist[a]) {
+            for (b = 0;; b++) {
+                if (!fontsizelist[a][b]) {
+                    if (/*b>-1 &&*/ (fontsizelist[a][b] = LAllocRemember(&fontkey, 8, MEMF_CLEAR)))
+                        lsprintf(fontsizelist[a][b], "%4ld", avail[fnum].af_Attr.ta_YSize);
+                    break;
+                }
+                if (atoi(fontsizelist[a][b]) == avail[fnum].af_Attr.ta_YSize) {
+                    break;
+                }
+            }
+        }
+    }
+    return (1);
+}
+
 /* Build sub-page MODE (gadgets, previews). */
 void makescreenedit(mode)
 int mode;
@@ -758,76 +837,8 @@ int mode;
             break;
 
         case SCREEN_FONTS:
-            if (!fontdatabuf) {
-                busy();
-                size = (sizeof(struct AvailFonts) * 512) + sizeof(struct AvailFontsHeader);
-                do {
-                    if (!(fontdatabuf = LAllocRemember(&fontkey, size, MEMF_CLEAR))) break;
-                    if (shortage = AvailFonts(fontdatabuf, size, AFF_MEMORY | AFF_DISK)) {
-                        LFreeRemember(&fontkey);
-                        size += shortage;
-                    }
-                    else
-                        break;
-                } while (shortage);
-                unbusy();
-                if (!fontdatabuf) break;
-                num = ((struct AvailFontsHeader *)fontdatabuf)->afh_NumEntries;
-                if (!num || !(fontlist = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)) ||
-                    !(fontsizelist = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)))
-                    break;
-                if (!(noproplist = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR)) ||
-                    !(nopropsizelist = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR))) {
-                    noproplist = fontlist;
-                    nopropsizelist = fontsizelist;
-                }
-                if (!(only8list = LAllocRemember(&fontkey, (num + 1) * 4, MEMF_CLEAR))) only8list = fontlist;
-                avail = (struct AvailFonts *)&fontdatabuf[sizeof(UWORD)];
-                sortfontlist(avail, num, 0);
-                sortfontlist(avail, num, 1);
-                for (fnum = 0; fnum < num; fnum++) {
-                    if (ptr = strstri(avail[fnum].af_Attr.ta_Name, ".font")) *ptr = 0;
-                    avail[fnum].af_Attr.ta_Style = 0;
-                }
-                for (fnum = 0; fnum < num; fnum++) {
-                    for (a = 0; a < num; a++) {
-                        if (!stricmp((char *)avail[a].af_Attr.ta_Name, (char *)avail[fnum].af_Attr.ta_Name))
-                            ++avail[fnum].af_Attr.ta_Style;
-                    }
-                }
-                for (fnum = 0, fontnum = 0, nopropnum = 0, only8num = 0; fnum < num; fnum++) {
-                    for (a = 0; a < fontnum; a++) {
-                        if (strcmp(fontlist[a], (char *)avail[fnum].af_Attr.ta_Name) == 0) break;
-                    }
-                    if (a == fontnum) {
-                        fontlist[fontnum] = (char *)avail[fnum].af_Attr.ta_Name;
-                        fontsizelist[fontnum] =
-                            LAllocRemember(&fontkey, (avail[fnum].af_Attr.ta_Style + 1) * 4, MEMF_CLEAR);
-                        if (!(avail[fnum].af_Attr.ta_Flags & FPF_PROPORTIONAL)) {
-                            noproplist[nopropnum] = fontlist[fontnum];
-                            nopropsizelist[nopropnum] = fontsizelist[fontnum];
-                            ++nopropnum;
-                            if (avail[fnum].af_Attr.ta_YSize == 8) {
-                                only8list[only8num] = fontlist[fontnum];
-                                ++only8num;
-                            }
-                        }
-                        ++fontnum;
-                    }
-                    if (fontsizelist[a]) {
-                        for (b = 0;; b++) {
-                            if (!fontsizelist[a][b]) {
-                                if (/*b>-1 &&*/ (fontsizelist[a][b] = LAllocRemember(&fontkey, 8, MEMF_CLEAR)))
-                                    lsprintf(fontsizelist[a][b], "%4ld", avail[fnum].af_Attr.ta_YSize);
-                                break;
-                            }
-                            if (atoi(fontsizelist[a][b]) == avail[fnum].af_Attr.ta_YSize) {
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+            if (!buildfontlist()) break;
+
             setuplist(&fontplacelist, 146, 18);
             setuplist(&fontlistview, 360, 18);
             setuplist(&fontsizelistview, 566, 18);

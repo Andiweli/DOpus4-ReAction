@@ -23,6 +23,7 @@ Okay writes the [keys] section back: only action lines and run lines are rewritt
 */
 
 #include "config.h"
+#include "cfgra.h"
 
 extern char opts_path[256];
 void find_opts_file(void);
@@ -360,14 +361,14 @@ static void keys_fill()
     for (i = 0; i < NKEYACT - 1; i++) {
         rows[nrows].type = KR_ACT;
         rows[nrows].idx = i;
-        lsprintf(keys_items[nrows], " %-22s %s", keyact[i], keys_ovset[i] ? keys_ovbuf[i] : "(default)");
+        lsprintf(keys_items[nrows], cfg_ra ? "%s\t%s" : " %-22s %s", keyact[i], keys_ovset[i] ? keys_ovbuf[i] : "(default)");
         nrows++;
     }
     for (i = 0; i < keys_nrun; i++) {
         rows[nrows].type = KR_RUN;
         rows[nrows].idx = i;
         run_label(i, label, 22);
-        lsprintf(keys_items[nrows], " %-22s %.50s", label, keys_runs[i].keys);
+        lsprintf(keys_items[nrows], cfg_ra ? "%s\t%.50s" : " %-22s %.50s", label, keys_runs[i].keys);
         nrows++;
     }
     for (i = 0; i < nshort; i++) {
@@ -377,7 +378,7 @@ static void keys_fill()
         short_label(&shorts[i], label);
         short_get(&shorts[i], &k, &q);
         fmt_key(k, q, kb);
-        lsprintf(keys_items[nrows], " %-22.22s %s", label, kb);
+        lsprintf(keys_items[nrows], cfg_ra ? "%s\t%s" : " %-22.22s %s", label, kb);
         nrows++;
     }
     for (i = 0; i < nrows; i++) keys_ptrs[i] = keys_items[i];
@@ -538,6 +539,19 @@ int type, keep;
         if (!(type == KR_RUN && i == keep)) remove_spec(keys_runs[i].keys, spec);
 }
 
+static struct RaGui *keys_ra; /* the ReAction window of this page, */
+static Object *keys_info, *keys_list; /* its line for messages and its list */
+
+/* A message: in the title bar of the screen, or in the ReAction window. */
+static void keys_msg(text)
+char *text;
+{
+    if (keys_ra)
+        cra_info(keys_ra, keys_info, (text == cfg_string[STR_KEYS_SCREEN]) ? cfg_string[STR_KEYS_HINT] : text);
+    else
+        doscreentitle(text);
+}
+
 /*
  * If SPEC is also the key of a button / menu entry / drive / hotkey (other than shortcut number SELF), say so in
  * the title bar: those are checked first when DOpus runs. Returns 1 if a clash was shown.
@@ -558,7 +572,7 @@ int self;
         if (!stricmp(kb, spec)) {
             short_label(&shorts[i], label);
             lsprintf(msg, cfg_string[STR_KEYS_ALSO], spec, label);
-            doscreentitle(msg);
+            keys_msg(msg);
             return (1);
         }
     }
@@ -580,8 +594,23 @@ int use_amiga;
     int result = -1;
     char lb[4], *n;
 
+    if (keys_ra) {
+        n = cfg_string[STR_KEYS_PRESS];
+        while ((result = cra_capturekey(n, code, qual)) == 1) {
+            if (!use_amiga && (*qual & (IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND)))
+                n = cfg_string[STR_KEYS_AMIGA];
+            else if (!raw_name(*code, lb))
+                n = cfg_string[STR_KEYS_BADKEY];
+            else {
+                fmt_key(*code, *qual, spec);
+                break;
+            }
+            DisplayBeep(NULL);
+        }
+        return (result);
+    }
     ModifyIDCMP(Window, idcmp | IDCMP_RAWKEY);
-    doscreentitle(cfg_string[STR_KEYS_PRESS]);
+    keys_msg(cfg_string[STR_KEYS_PRESS]);
     while (result < 0) {
         Wait(1 << Window->UserPort->mp_SigBit);
         while (m = (struct IntuiMessage *)GetMsg(Window->UserPort)) {
@@ -593,11 +622,11 @@ int use_amiga;
                     result = 0;
                 else if (!use_amiga && (q & (IEQUALIFIER_LCOMMAND | IEQUALIFIER_RCOMMAND))) {
                     DisplayBeep(NULL);
-                    doscreentitle(cfg_string[STR_KEYS_AMIGA]);
+                    keys_msg(cfg_string[STR_KEYS_AMIGA]);
                 }
                 else if (!(n = raw_name(m->Code, lb))) {
                     DisplayBeep(NULL);
-                    doscreentitle(cfg_string[STR_KEYS_BADKEY]);
+                    keys_msg(cfg_string[STR_KEYS_BADKEY]);
                 }
                 else {
                     fmt_key(m->Code, q, spec);
@@ -610,7 +639,7 @@ int use_amiga;
         }
     }
     ModifyIDCMP(Window, idcmp);
-    doscreentitle(cfg_string[STR_KEYS_SCREEN]);
+    keys_msg(cfg_string[STR_KEYS_SCREEN]);
     return (result);
 }
 
@@ -639,9 +668,33 @@ static void keys_show(sel)
 int sel;
 {
     keys_fill();
+    if (keys_ra) {
+        ra_listset(keys_ra, keys_list, keys_ptrs, sel);
+        return;
+    }
     keyslist.items = keys_ptrs;
     keyslist.itemselected = sel;
     RefreshListView(&keyslist, 1);
+}
+
+/* No key (or, DEF = 1, the default) for row SEL. Returns the row that is selected then. */
+static int keys_clear(sel, def)
+int sel, def;
+{
+    int i, idx = rows[sel].idx;
+
+    if (rows[sel].type == KR_ACT) {
+        strcpy(keys_ovbuf[idx], def ? "" : "none");
+        keys_ovset[idx] = !def;
+    }
+    else if (rows[sel].type == KR_RUN) { /* a line without a key makes no sense: remove it */
+        for (i = idx; i < keys_nrun - 1; i++) keys_runs[i] = keys_runs[i + 1];
+        keys_nrun--;
+        sel = -1;
+    }
+    else
+        short_set(&shorts[idx], 0xff, 0);
+    return (sel);
 }
 
 /* Set / Add a key on row SEL (ADD: append to an action's or run line's list instead of replacing it). */
@@ -653,7 +706,11 @@ int sel, add;
     int type = rows[sel].type, idx = rows[sel].idx, clash;
     char *list = NULL;
 
-    if (capture_key(spec, &code, &qual, type >= KR_BUT) <= 0) return;
+    if ((clash = capture_key(spec, &code, &qual, type >= KR_BUT)) <= 0) return;
+    if (clash == 2) { /* ReAction: the button for "no key" */
+        keys_show(keys_clear(sel, 0));
+        return;
+    }
     if (type == KR_ACT || type == KR_RUN) {
         steal_key(spec, type, idx);
         list = (type == KR_ACT) ? keys_ovbuf[idx] : keys_runs[idx].keys;
@@ -672,7 +729,7 @@ int sel, add;
         clash = show_clash(spec, idx);
     }
     keys_show(sel);
-    if (!clash) doscreentitle(cfg_string[STR_KEYS_SCREEN]);
+    if (!clash) keys_msg(cfg_string[STR_KEYS_SCREEN]);
 }
 
 /* Undo everything done on the page (Cancel). */
@@ -771,24 +828,7 @@ int dokeysconfig()
                         DisplayBeep(NULL);
                         break;
                     }
-                    if (rows[sel].type == KR_ACT) {
-                        if (gadgetid == KEYS_CLEAR) {
-                            strcpy(keys_ovbuf[rows[sel].idx], "none");
-                            keys_ovset[rows[sel].idx] = 1;
-                        }
-                        else {
-                            keys_ovbuf[rows[sel].idx][0] = 0;
-                            keys_ovset[rows[sel].idx] = 0;
-                        }
-                    }
-                    else if (rows[sel].type == KR_RUN) { /* a run line without a key is removed */
-                        int i;
-                        for (i = rows[sel].idx; i < keys_nrun - 1; i++) keys_runs[i] = keys_runs[i + 1];
-                        keys_nrun--;
-                        sel = -1;
-                    }
-                    else
-                        short_set(&shorts[rows[sel].idx], 0xff, 0);
+                    sel = keys_clear(sel, gadgetid == KEYS_DEFAULT);
                     keys_show(sel);
                     break;
                 case KEYS_NEW: {
@@ -806,7 +846,7 @@ int dokeysconfig()
                     sel = NKEYACT - 1 + keys_nrun - 1;
                     keys_show(sel);
                     keys_setkey(sel, 0);
-                    if (!stricmp(keys_runs[keys_nrun - 1].keys, "none")) { /* no key pressed (Esc): forget it */
+                    if (keys_nrun && !stricmp(keys_runs[keys_nrun - 1].keys, "none")) { /* no key pressed (Esc): forget it */
                         keys_nrun--;
                         sel = -1;
                         keys_show(sel);
@@ -831,4 +871,122 @@ int dokeysconfig()
             }
         }
     }
+}
+
+/* Memory for the list, and what is needed to undo everything. */
+static int keys_begin()
+{
+    if (!(keys_items = LAllocRemember(&keys_key, MAXROWS * sizeof(*keys_items), MEMF_CLEAR)) ||
+        !(keys_ptrs = LAllocRemember(&keys_key, (MAXROWS + 1) * sizeof(char *), MEMF_CLEAR))) {
+        LFreeRemember(&keys_key);
+        return (0);
+    }
+    keys_load();
+    memcpy(keys_orig_buf, keys_ovbuf, sizeof(keys_ovbuf));
+    memcpy(keys_orig_set, keys_ovset, sizeof(keys_ovset));
+    memcpy(keys_orig_runs, keys_runs, sizeof(keys_runs));
+    keys_orig_nrun = keys_nrun;
+    collect_shortcuts();
+    keys_fill();
+    return (1);
+}
+
+enum { KP_LIST = ID_USER, KP_SET, KP_ADD, KP_CLEAR, KP_DEFAULT, KP_NEW };
+
+/* A new line for a function that the user enters, with the key pressed next. */
+static void keys_newrun(g)
+struct RaGui *g;
+{
+    char func[KEYS_RUN_HEAD - 12];
+    int num = keys_nrun;
+
+    func[0] = 0;
+    if (num >= MAXRUN) {
+        DisplayBeep(NULL);
+        return;
+    }
+    if (!getstring(cfg_string[STR_KEYS_ENTERFUNC], func, sizeof(func) - 1, 0) || !func[0]) return;
+    lsprintf(keys_runs[num].head, "run \"%s\"", func);
+    strcpy(keys_runs[num].keys, "none");
+    keys_nrun++;
+    keys_show(NKEYACT - 1 + num);
+    keys_setkey(NKEYACT - 1 + num, 0);
+    if (keys_nrun > num && !stricmp(keys_runs[num].keys, "none")) { /* cancelled */
+        keys_nrun--;
+        keys_show(-1);
+    }
+}
+
+/* The page as a ReAction window. */
+int ra_keys()
+{
+    struct RaGui *g;
+    struct ConfigUndo *undo;
+    Object *body;
+    char *text[5], ebuf[80];
+    int a, id, code, sel, r = RA_FAILED;
+
+    if (!(g = cra_begin(RAF(RA_LISTBROWSER)))) return (RA_FAILED);
+    if (!keys_begin()) {
+        cra_end(g);
+        return (RA_FAILED);
+    }
+    undo = makeundo(UNDO_MAIN);
+    cra_help(cfg_string[STR_KEYS_SCREEN], NULL);
+    keys_list = ra_listcolumns(g, KP_LIST, keys_ptrs, -1, 45);
+    keys_info = ra_infobox(g);
+    for (a = 0; a < 4; a++) text[a] = cfg_string[STR_KEYS_SET + a];
+    text[4] = cfg_string[STR_KEYS_NEW];
+    g->freeheight = 1;
+    body = ra_new(g, RA_LAYOUT, VGROUP, ADD(keys_list), CHILD_MinHeight, 120, CHILD_MinWidth,
+                  (g->screen->Width > 700) ? 560 : g->screen->Width - 80, ADD(ra_buttonrow(g, KP_SET, text, 5)),
+                  CHILD_WeightedHeight, 0, ADD(keys_info), CHILD_WeightedHeight, 0, TAG_END);
+    if (cra_open(g, cfg_string[STR_KEYS_SCREEN], cra_root(g, body, 0))) {
+        keys_ra = g;
+        keys_msg(cfg_string[STR_KEYS_SCREEN]);
+        for (r = -1; r < 0;) {
+            id = 0;
+            switch (cra_event(g, &id, &code)) {
+                case EV_CANCEL: r = 0; break;
+                case EV_OKAY:
+                    if (id) r = 1;
+                    break;
+                case EV_GADGET:
+                    sel = (LONG)ra_get(keys_list, LISTBROWSER_Selected);
+                    if (id == KP_LIST) {
+                        if (ra_get(keys_list, LISTBROWSER_RelEvent) != LBRE_DOUBLECLICK) break;
+                        id = KP_SET;
+                    }
+                    if (id == KP_NEW) {
+                        keys_newrun(g);
+                        break;
+                    }
+                    if (sel < 0 || sel >= nrows) {
+                        keys_msg(cfg_string[STR_RA_SELECTFIRST]);
+                        break;
+                    }
+                    keys_msg(cfg_string[STR_KEYS_SCREEN]);
+                    if (id == KP_SET || id == KP_ADD)
+                        keys_setkey(sel, id == KP_ADD);
+                    else if (id == KP_CLEAR || id == KP_DEFAULT)
+                        keys_show(keys_clear(sel, id == KP_DEFAULT));
+                    break;
+            }
+        }
+        if (r && !keys_save()) {
+            lsprintf(ebuf, cfg_string[STR_SAVE_FAILED], IoErr());
+            request(ebuf);
+        }
+    }
+    keys_ra = NULL;
+    cra_end(g);
+    if (r != 1) {
+        keys_restore();
+        doundo(undo, UNDO_MAIN);
+    }
+    doundo(undo, 0);
+    LFreeRemember(&keys_key);
+    keys_items = NULL;
+    keys_ptrs = NULL;
+    return (r);
 }

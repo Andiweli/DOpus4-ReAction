@@ -26,6 +26,7 @@ static const char *const ra_classname[RA_NUMCLASSES] = {
     "window.class",           "gadgets/layout.gadget",      "gadgets/button.gadget",
     "images/label.image",     "gadgets/string.gadget",      "gadgets/checkbox.gadget",
     "gadgets/chooser.gadget", "gadgets/listbrowser.gadget", "gadgets/fuelgauge.gadget",
+    "gadgets/slider.gadget"
 };
 
 #ifdef RA_DEBUG
@@ -416,8 +417,8 @@ void ra_listset(struct RaGui *g, Object *gad, char **items, int selected)
             ra_set(g, gad, LISTBROWSER_Labels, ~0, TAG_END);
             while ((node = RemHead(&g->list[a]))) FreeListBrowserNode(node);
             ra_fillbrowser(g, &g->list[a], items, g->listcols[a]);
-            ra_set(g, gad, LISTBROWSER_Labels, (ULONG)&g->list[a], LISTBROWSER_Selected, selected,
-                   selected < 0 ? TAG_IGNORE : LISTBROWSER_MakeVisible, selected, TAG_END);
+            ra_set(g, gad, LISTBROWSER_Labels, (ULONG)&g->list[a], LISTBROWSER_Selected, selected, TAG_END);
+            if (selected >= 0) ra_set(g, gad, LISTBROWSER_MakeVisible, selected, TAG_END);
             break;
         }
     }
@@ -563,7 +564,7 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     struct LayoutLimits limits = { 0 };
     struct Screen *scr = g->screen;
     ULONG hookbits;
-    int x, y, w, h;
+    int x, y, w, h, sizing = TRUE;
 
     ra_log("open", g->failed, (long)root);
     if (g->failed || !root) return (NULL);
@@ -576,6 +577,10 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     LayoutLimits((struct Gadget *)root, &limits, g->dri->dri_Font, scr);
     w = limits.MinWidth + scr->WBorLeft + 18;
     h = limits.MinHeight + scr->WBorTop + scr->Font->ta_YSize + 1 + scr->WBorBottom;
+    if (w > scr->Width) { /* there is just enough room: without the size gadget the right border is narrow */
+        w -= 18 - scr->WBorRight;
+        sizing = FALSE;
+    }
     x = ref ? ref->LeftEdge + (ref->Width - w) / 2 : (scr->Width - w) / 2;
     y = ref ? ref->TopEdge + (ref->Height - h) / 2 : (scr->Height - h) / 2;
     ra_log("size", w, h);
@@ -590,7 +595,7 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     hookbits = g->idcmp & (IDCMP_DISKINSERTED | IDCMP_DISKREMOVED | IDCMP_RAWKEY);
 
     g->winobj = ra_new(g, RA_WINDOW, WA_Title, (ULONG)title, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_CloseGadget,
-                       TRUE, WA_SizeGadget, TRUE, WA_Activate, TRUE, WA_RMBTrap, TRUE,
+                       TRUE, WA_SizeGadget, sizing, WA_Activate, TRUE, WA_RMBTrap, TRUE,
                        /* WA_CustomScreen wins and also works for private screens; AROS only looks at WA_PubScreen */
                        WA_PubScreen, (ULONG)g->screen, WA_CustomScreen, (ULONG)g->screen, WA_IDCMP,
                        IDCMP_GADGETUP | IDCMP_CLOSEWINDOW | (g->rawkeys ? 0 : IDCMP_VANILLAKEY) | g->idcmp,

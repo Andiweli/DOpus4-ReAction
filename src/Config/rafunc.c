@@ -4,6 +4,7 @@
  */
 
 #include "config.h"
+#include <ctype.h>
 #include "cfgra.h"
 
 #define LINELEN 150
@@ -395,7 +396,8 @@ int ra_editfunction(struct dopusfunction *func, int type, APTR data)
                      CHILD_WeightedHeight, 0, ADD(cra_filler(g)), TAG_END);
         cra_tag(&t, LAYOUT_AddChild,
                 (ULONG)ra_new(g, RA_LAYOUT, HGROUP, ADD(f->events), CHILD_MinHeight,
-                              5 * (g->dri->dri_Font->tf_YSize + 1) + 4, ADD(row), CHILD_WeightedWidth, 60, TAG_END));
+                              5 * (g->dri->dri_Font->tf_YSize + 1) + 4, CHILD_MinWidth, 30 * g->dri->dri_Font->tf_XSize + 34,
+                              ADD(row), CHILD_WeightedWidth, 45, TAG_END));
         cra_tag(&t, CHILD_WeightedHeight, 40);
     }
     else {
@@ -421,7 +423,7 @@ int ra_editfunction(struct dopusfunction *func, int type, APTR data)
         }
     }
 
-    f->list = ra_listcolumns(g, FE_LIST, f->lines, -1, 22);
+    f->list = ra_listcolumns(g, FE_LIST, f->lines, -1, 28);
     for (a = f->first; functypestr[a]; a++) types[a - f->first] = functypestr[a];
     types[a - f->first] = NULL;
     f->typegad = ra_chooser(g, FE_TYPE, types, 0);
@@ -746,6 +748,7 @@ static void ra_fileviewer(void)
     g->freeheight = 1;
     if (cra_open(g, cfg_string[STR_FILE_CLASS_EDIT_SCREEN], root)) {
         load = (edit_pathbuf[0] != 0);
+        if (!load) ra_activate(g, root, name);
         while (!done) {
             if (load) {
                 load = 0;
@@ -779,6 +782,8 @@ static void ra_fileviewer(void)
             id = 0;
             switch (cra_event(g, &id, &code)) {
                 case EV_OKAY:
+                    if (id) done = 1;
+                    break;
                 case EV_CANCEL: done = 1; break;
                 case EV_GADGET:
                     if (id == FV_NAME) {

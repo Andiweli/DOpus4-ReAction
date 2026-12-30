@@ -2,5 +2,4 @@
 
 #include "config.h"
 #include "cfgra.h"
-#define RA_DEBUG
 #include "../ra/ra.c"

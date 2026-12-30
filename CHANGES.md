@@ -461,3 +461,17 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
 - Both listers share their columns (order, width, visibility); only the sort order belongs to one lister (Program/columns.c).
 - A column heading that is cut off at the lister's right side keeps its right edge line.
 - The disk name bar is 6 pixels higher than its font needs (`scrdata_diskname_pad`); on very low screens the extra height is dropped.
+
+## ReAction edition, step 3b
+
+- Both listers share their columns (order, width, visibility); the sort order stays separate.
+- A cut column heading keeps its right edge; the disk name bar is higher.
+
+## ReAction edition, step 4
+
+- **All settings pages are ReAction windows**: main window, Buttons, Menus, Drives, Filetypes, Hotkeys, Keys, Operation,
+  System, Options, Screen and File colours, with the editors for functions, file classes and hotkeys and the file viewer.
+  Files: Config/racfg.c (frame), rapages.c, rabuttons.c, rafunc.c, rascreen.c, keyspage.c, fcolpage.c, ra_cfg.c.
+- The classic pages are still in the program: AmigaOS 3.0/3.1, low stack, `SetEnv DOpusNoReAction 1`.
+- The pages fit on a screen of 640x256. If there is only just enough room, the window has no size gadget (ra/ra.c ra_open).
+- Few nested layouts on purpose: clicks are handled on the small stack of input.device, deep nesting crashed there.

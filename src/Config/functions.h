@@ -189,6 +189,7 @@ void cursor_fileview(int);
 
 int doscreenconfig(void);
 void makescreenedit(int);
+int buildfontlist(void);
 void removescreenedit(int);
 
 /* theme.c */

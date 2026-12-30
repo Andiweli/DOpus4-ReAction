@@ -231,8 +231,13 @@ struct Section {
     int kind;
 };
 
-static void sec_flush(struct RaGui *g, struct Section *s)
+/* END = 1: nothing follows. If there is only one part it needs no layout of its own: few levels save stack. */
+static void sec_flush(struct RaGui *g, struct Section *s, int end)
 {
+    if (end && !s->target.n) {
+        s->target = s->sec;
+        return;
+    }
     if (s->sec.n) {
         cra_tag(&s->sec, LAYOUT_Orientation, LAYOUT_ORIENT_VERT);
         cra_tag(&s->target, LAYOUT_AddChild, (ULONG)cra_layout(g, &s->sec));
@@ -245,7 +250,7 @@ static void sec_add(struct RaGui *g, struct Section *s, char *label, Object *gad
 {
     int kind = (label != NULL);
 
-    if (kind != s->kind) sec_flush(g, s);
+    if (kind != s->kind) sec_flush(g, s, 0);
     s->kind = kind;
     cra_tag(&s->sec, LAYOUT_AddChild, (ULONG)gad);
     cra_tag(&s->sec, CHILD_WeightedHeight, 0);
@@ -297,7 +302,7 @@ Object *cra_table(struct RaGui *g, struct CraTable *t, struct ConfigGadget *tab,
     t->idbase = idbase;
     t->strings = strings;
     if (!(t->gad = ra_alloc(g, sizeof(Object *) * (n + 1)))) return (NULL);
-    avail = g->screen->Width - 180;
+    avail = g->screen->Width - 215;
     if (avail > 560) avail = 560;
     memset(&page, 0, sizeof(page));
 
@@ -350,7 +355,7 @@ Object *cra_table(struct RaGui *g, struct CraTable *t, struct ConfigGadget *tab,
                         flags = tab[a].value ? flag2 : flag;
                     }
                     if (n < two) cra_tag(&row, LAYOUT_AddChild, (ULONG)cra_filler(g));
-                    sec_add(g, &group, NULL, cra_layout(g, &row));
+                    sec_add(g, &group, NULL, two ? cra_layout(g, &row) : gad);
                     break;
                 case CTYPE_STR:
                     title = title ? title : "";
@@ -382,7 +387,7 @@ Object *cra_table(struct RaGui *g, struct CraTable *t, struct ConfigGadget *tab,
                     break;
             }
         }
-        sec_flush(g, &group);
+        sec_flush(g, &group, 1);
         cra_tag(&group.target, LAYOUT_Orientation, LAYOUT_ORIENT_VERT);
         if (title && *title) {
             cra_tag(&group.target, LAYOUT_BevelStyle, BVS_GROUP);
@@ -391,7 +396,7 @@ Object *cra_table(struct RaGui *g, struct CraTable *t, struct ConfigGadget *tab,
         }
         sec_add(g, &page, NULL, cra_layout(g, &group.target));
     }
-    sec_flush(g, &page);
+    sec_flush(g, &page, 1);
     cra_tag(&page.target, LAYOUT_AddChild, (ULONG)cra_filler(g));
     cra_tag(&page.target, LAYOUT_Orientation, LAYOUT_ORIENT_VERT);
     return (cra_layout(g, &page.target));
@@ -462,7 +467,7 @@ Object *cra_subpages(struct RaGui *g, char **names, Object **pages, int num, int
     t.t[t.n].ti_Tag = TAG_END;
     *page = ra_newa(g, RA_PAGE, t.t);
     *list = ra_listbrowser(g, ID_LISTGAD, names, current);
-    return (ra_new(g, RA_LAYOUT, HGROUP, ADD(*list), CHILD_MinWidth, w + 36, CHILD_WeightedWidth, 0, ADD(*page), TAG_END));
+    return (ra_new(g, RA_LAYOUT, HGROUP, ADD(*list), CHILD_MinWidth, w + (g->compact ? 28 : 36), CHILD_WeightedWidth, 0, ADD(*page), TAG_END));
 }
 
 /* ---------------------------------------------------------------- colours */
