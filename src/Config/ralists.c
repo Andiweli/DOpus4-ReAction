@@ -499,7 +499,7 @@ int ra_filetypes(void)
     g->freeheight = 1;
     root = cra_root(g, cra_subpages(g, names, pages, 2, current, &pagelist, &page), 0);
     if (cra_open(g, cra_nodots(cfg_string[STR_MAINMENU_FILETYPES]), root)) {
-        fcol_opened(page);
+        if (current) fcol_shown(page);
         cra_info(g, info, cfg_string[STR_RA_CLICKITEM]);
         r = -1;
         while (r < 0) {
@@ -517,6 +517,7 @@ int ra_filetypes(void)
                         a = (LONG)ra_get(pagelist, LISTBROWSER_Selected);
                         if (a < 0 || a > 1 || a == current) break;
                         ra_setpage(g, root, page, current = a);
+                        if (a) fcol_shown(page);
                         cra_help(cfg_string[STR_MAINMENU_FILETYPES], a ? names[1] : NULL);
                         break;
                     }

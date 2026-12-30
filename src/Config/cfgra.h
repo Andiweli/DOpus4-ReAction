@@ -90,7 +90,7 @@ Object *opts_page(struct RaGui *g, struct CraTable *tab, int id);
 int opts_take(struct CraTable *tab);
 void opts_undo(void);
 Object *fcol_page(struct RaGui *g);
-void fcol_opened(Object *page);
+void fcol_shown(Object *page);
 int fcol_event(int id);
 void fcol_okay(void);
 void fcol_closed(int okay);

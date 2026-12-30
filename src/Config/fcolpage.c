@@ -821,11 +821,11 @@ Object *fcol_page(struct RaGui *g)
                    help ? CHILD_WeightedHeight : TAG_IGNORE, 0, TAG_END));
 }
 
-/* The window is open, PAGE is the page gadget. */
-void fcol_opened(Object *page)
+/* The page has become visible, PAGE is the page gadget. (AROS also draws the gadgets of a page that is not seen.) */
+void fcol_shown(Object *page)
 {
     fcolpage.page = page;
-    fp_show(&fcolpage, -1, 0);
+    fp_show(&fcolpage, fcolpage.sel, 0);
 }
 
 /* A gadget of the window was used. Returns 1 if it is one of this page. */
@@ -834,7 +834,7 @@ int fcol_event(int id)
     struct FcolPage *p = &fcolpage;
     int changed;
 
-    if (id < FP_LIST || id >= FP_PEN + 16) return (0);
+    if (id < FP_LIST || id >= FP_PEN + 16 || !p->page) return (0);
     changed = fp_take(p);
     if (id == FP_LIST) {
         id = (LONG)ra_get(p->list, LISTBROWSER_Selected);
