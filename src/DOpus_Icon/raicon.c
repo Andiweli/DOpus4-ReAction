@@ -145,7 +145,8 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
     Object *bit[6], *bits = NULL, *image, *stack = NULL, *comment = NULL, *tool = NULL, *list = NULL, *tt = NULL,
         *del = NULL, *types = NULL, *left, *right, *upper, *fields = NULL, *root, *picture = NULL;
     char **ttarray = NULL, **oldtt = dobj->do_ToolTypes, *oldtool = dobj->do_DefaultTool, *text = NULL, *ptr;
-    char infotext[512], wintitle[120], namebuf[256];
+    char infotext[512], wintitle[120], namebuf[256], *colon;
+    BPTR lock;
     int a, b, id, code, event, ret = 2, ttcount = 0, ttmax = 0, cur = -1, type = dobj->do_Type, commit, hasbits, scale;
 
     if (vis->vi_screen) {
@@ -163,6 +164,19 @@ int ra_iconinfo(struct VisInfo *vis, char *name, char *title, struct DiskObject 
 
     LStrnCpy(wintitle, title, 80);
     wintitle[80] = 0;
+    if (!wintitle[0]) { /* the icon of a disk: the name of its volume */
+        LStrnCpy(namebuf, name, 255);
+        namebuf[255] = 0;
+        if ((colon = strchr(namebuf, ':'))) colon[1] = 0;
+        if (colon && (lock = Lock(namebuf, ACCESS_READ))) {
+            if (NameFromLock(lock, namebuf, 255) && (colon = strchr(namebuf, ':'))) {
+                *colon = 0;
+                LStrnCpy(wintitle, namebuf, 80);
+                wintitle[80] = 0;
+            }
+            UnLock(lock);
+        }
+    }
     lsprintf(wintitle + strlen(wintitle), " (%s)", icon_type_names[type - 1]);
 
     /* what cannot be changed */

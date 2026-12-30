@@ -119,7 +119,9 @@ void cursor_frame(win, top)
 int win, top;
 {
     struct RastPort *rp = &dir_rp[win];
-    int x0 = scrdata_dirwin_xpos[win] + 1, x1 = x0 + scrdata_dispwin_width[win] - 3, y1 = top + scrdata_font_ysize - 1;
+    int x0 = scrdata_dirwin_xpos[win] + 1, x1 = x0 + scrdata_dispwin_width[win] - 3, y1;
+
+    y1 = top + scrdata_font_ysize - 1 - grid_bottom; /* not over the line of the grid: inverted, it has another colour */
 
     if (config->cursorcol > 0 && config->cursorcol < 16) {
         SetDrMd(rp, JAM1);
