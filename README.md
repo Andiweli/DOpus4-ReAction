@@ -1,13 +1,68 @@
 # DOpus4-ReAction
 
+**Directory Opus 4 for AmigaOS 3.x with ReAction dialogs and ReAction settings.**
+An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter unten: [Deutsch](#deutsch).*
+
+![Main window](docs/screenshots/hauptfenster.png)
+
+![Version window, settings and a question](docs/screenshots/fenster.png)
+
+## English
+
+### What is new compared with DOpus4NG 4.22?
+
+- Messages, questions, the progress display and almost all dialogs are ReAction windows.
+- All pages of the settings are ReAction windows.
+- So are Format, DiskCopy, Install, Icon Info, Print and Print directory.
+- The file lists have column headings: sort, move, resize, hide and show.
+- A button next to the headings reads the directory of that side again.
+- German catalogs and German help are included.
+
+Not ReAction yet: main window, text viewer, picture viewer, font viewer, disk information, "print picture" and the file requester.
+
+### Requirements
+
+- 68020 or better
+- ReAction windows need AmigaOS 3.5 or later (3.9 and 3.2 too).
+- On AmigaOS 3.0 and 3.1 the classic windows appear automatically.
+
+### Installation
+
+1. Download the ZIP from [Releases](../../releases) and unpack it on the Amiga into a new, empty drawer.
+2. Quit a running DOpus and restart the Amiga, so that no old `dopus.library` is left in memory.
+3. Start `DirectoryOpus` in the new drawer.
+
+English is built in; the German catalog is used only if German is your Workbench language.
+More notes are in [release/README.txt](release/README.txt).
+
+To compare, switch ReAction off with `SetEnv DOpusNoReAction 1` and on again with `UnSetEnv DOpusNoReAction`.
+
+### Status
+
+Work in progress. It is tested in an emulator and on an Amiga with AmigaOS 3.2.
+Please back up important data first. Bug reports are welcome under [Issues](../../issues).
+
+### Building
+
+On Linux with `m68k-amigaos-gcc` 16 and `vasm`, for example from the Docker image `amigadev/crosstools:m68k-amigaos`.
+The compiler is expected in `/opt/m68k-amigaos`, otherwise set `TOOLCHAIN=/path`.
+
+```
+./build-all.sh       # builds everything into out/
+./make-release.sh    # packs out/DOpus4-ReAction.zip
+```
+
+The ReAction layer is in `src/ra`. All changes are described in [CHANGES.md](CHANGES.md),
+see also [BUILD-NOTES.md](BUILD-NOTES.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+
+---
+
+## Deutsch
+
 **Directory Opus 4 für AmigaOS 3.x mit ReAction-Dialogen und ReAction-Einstellungen.**
-Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL). *English version below.*
+Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL).
 
-![Hauptfenster](docs/screenshots/hauptfenster.png)
-
-![Versionsfenster, Einstellungen und Rückfrage](docs/screenshots/fenster.png)
-
-## Was ist neu gegenüber DOpus4NG 4.22?
+### Was ist neu gegenüber DOpus4NG 4.22?
 
 - Meldungen, Rückfragen, Fortschrittsanzeige und fast alle Dialoge sind ReAction-Fenster.
 - Alle Seiten der Einstellungen sind ReAction-Fenster.
@@ -18,13 +73,13 @@ Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL). *English version below
 
 Noch nicht ReAction sind Hauptfenster, Textanzeige, Bildanzeige, Schriftanzeige, Laufwerks-Info, "Bild drucken" und die Dateiauswahl.
 
-## Voraussetzungen
+### Voraussetzungen
 
 - 68020 oder besser
 - ReAction-Fenster ab AmigaOS 3.5, auch 3.9 und 3.2
 - Unter AmigaOS 3.0 und 3.1 erscheinen automatisch die alten Fenster.
 
-## Installation
+### Installation
 
 1. Das ZIP unter [Releases](../../releases) laden und auf dem Amiga in eine neue, leere Schublade entpacken.
 2. Ein laufendes DOpus beenden und den Amiga neu starten, damit keine alte `dopus.library` im Speicher ist.
@@ -34,12 +89,12 @@ Weitere Hinweise stehen in [release/LIESMICH.txt](release/LIESMICH.txt).
 
 ReAction zum Vergleichen abschalten: `SetEnv DOpusNoReAction 1`, wieder einschalten: `UnSetEnv DOpusNoReAction`.
 
-## Stand
+### Stand
 
 Die Fassung ist in Arbeit. Getestet wird in einem Emulator und auf einem Amiga mit AmigaOS 3.2.
 Bitte vor dem Ausprobieren wichtige Daten sichern. Fehler gern unter [Issues](../../issues) melden.
 
-## Selbst bauen
+### Selbst bauen
 
 Unter Linux mit `m68k-amigaos-gcc` 16 und `vasm`, zum Beispiel aus dem Docker-Image `amigadev/crosstools:m68k-amigaos`.
 Der Compiler wird in `/opt/m68k-amigaos` erwartet, sonst `TOOLCHAIN=/pfad` setzen.
@@ -53,22 +108,7 @@ Die ReAction-Schicht liegt in `src/ra`. Alle Änderungen beschreibt [CHANGES.md]
 
 ---
 
-## English
-
-**Directory Opus 4 for AmigaOS 3.x with ReAction dialogs and settings.** An unofficial, modified version of DOpus4NG 4.22 (GPL).
-
-- Messages, progress display, almost all dialogs, all settings pages and the disk, icon and print modules are ReAction windows.
-- The listers have column headings: sort, move, resize, hide and show. A button next to them reads the directory again.
-- Needs a 68020. ReAction windows need AmigaOS 3.5 or later (3.9 and 3.2 too); on 3.0 and 3.1 the classic windows appear.
-- Not ReAction yet: main window, text, picture and font viewers, disk information, "print picture", file requester.
-- Install: unpack the ZIP from [Releases](../../releases) into a new drawer, restart the Amiga, start `DirectoryOpus`.
-  English is built in; the German catalog is used only if German is your Workbench language.
-- Work in progress: tested in an emulator and on an Amiga with AmigaOS 3.2. Please back up important data first.
-- Build: `./build-all.sh`, then `./make-release.sh` (Linux, `m68k-amigaos-gcc` 16 and `vasm`). See [BUILD-NOTES.md](BUILD-NOTES.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
-
----
-
-## Autoren und Lizenz / Authors and licence
+## Authors and licence / Autoren und Lizenz
 
 - Directory Opus 4: Jonathan Potter, GP Software (released under the GPL in January 2000)
 - 4.13 to 4.17: Jacek Rzeuski
