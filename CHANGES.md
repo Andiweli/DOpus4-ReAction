@@ -455,3 +455,9 @@ Every line shows its colour in a box, and the palette below the list is clicked 
 for a number. The boxes are drawn over the list view (draw_boxes(), after everything that may have scrolled it); on ConfigOpus's own
 screen with 32 or more colours they use the free pens from 21 on. "Add groups" uses readable colours of the palette on screens with up to
 16 colours: the closest ones to its own colours were mostly that of the normal text.
+
+## ReAction edition, step 3b
+
+- Both listers share their columns (order, width, visibility); only the sort order belongs to one lister (Program/columns.c).
+- A column heading that is cut off at the lister's right side keeps its right edge line.
+- The disk name bar is 6 pixels higher than its font needs (`scrdata_diskname_pad`); on very low screens the extra height is dropped.
