@@ -2630,3 +2630,6 @@ Grid of the file lists
 STR_RA_HEADING (//)
 Heading
 ;
+STR_SCREEN_GENERAL_OLDBARS (//)
+Classic scroll bars in the lists
+;

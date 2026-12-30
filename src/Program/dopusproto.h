@@ -74,6 +74,15 @@ int kb_name_colour(char *);
 long kb_rule_rgb(int);
 void refresh_rule_pens(void);
 extern int kb_opt_view_hilite;
+/* scrollers.c */
+int scrollers_on(void);
+void scrollers_free(void);
+void scrollers_make(void);
+void scrollers_add(void);
+void scrollers_set(int, int, int, int);
+int scrollers_top(int);
+int scrollers_msg(struct IntuiMessage *);
+void scrollers_event(void);
 /* columns.c */
 extern int kb_opt_lister_header, colhead_height, colhead_ypos;
 void col_setup(void);

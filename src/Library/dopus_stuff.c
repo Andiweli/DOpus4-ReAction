@@ -91,8 +91,8 @@ void __regargs DoAssignDrive(struct ConfigStuff *cstuff, int drv, char *name, ch
     struct Config *config;
 
     if (!(config = cstuff->config)) return;
-    config->drive[drv].which &= ~FLAG_HEADING; /* a device is no heading */
     if (name != (char *)-1) {
+        config->drive[drv].which &= ~FLAG_HEADING; /* a device is no heading */
         if (!name)
             config->drive[drv].name[0] = 0;
         else

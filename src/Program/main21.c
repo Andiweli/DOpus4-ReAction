@@ -100,15 +100,25 @@ void nextdrives()
 /* Add DOpus's own gadgets to the main window (path string gadgets, sliders, arrows, tiny buttons). */
 void setupgadgets()
 {
-    int a;
+    int a, num = (config->generalscreenflags & SCR_GENERAL_TINYGADS) ? 24 : 18;
+    struct Gadget *arrows = &screen_gadgets[SCRGAD_MOVELEFT1], *before;
 
     AddGList(Window, &path_strgadget[0], -1, 2, NULL);
-    AddGList(Window, &vert_propgad[0], -1, 2, NULL);
-    AddGList(Window, &horiz_propgad[0], -1, 2, NULL);
-    AddGList(Window, screen_gadgets, -1, (config->generalscreenflags & SCR_GENERAL_TINYGADS) ? 24 : 18, NULL);
+    before = (num == 24) ? arrows - 1 : &screen_gadgets[SCRGAD_TINYAREXX];
+    if (scrollers_on()) { /* they have their own arrows: leave out the 8 of the listers */
+        before->NextGadget = &screen_gadgets[SCRGAD_BUFFERLEFT1];
+        num -= 8;
+    }
+    else {
+        before->NextGadget = arrows;
+        AddGList(Window, &vert_propgad[0], -1, 2, NULL);
+        AddGList(Window, &horiz_propgad[0], -1, 2, NULL);
+    }
+    AddGList(Window, screen_gadgets, -1, num, NULL);
     if (status_publicscreen) AddGList(Window, size_gadgets, -1, 2, NULL);
     RefreshGList(&path_strgadget[0], Window, NULL, 2);
-    for (a = 0; a < 2; a++) {
+    scrollers_add();
+    for (a = 0; a < 2 && !scrollers_on(); a++) {
         ShowSlider(Window, &vert_propgad[a]);
         ShowSlider(Window, &horiz_propgad[a]);
     }

@@ -107,6 +107,7 @@ void doidcmp()
     FOREVER
     {
         notify_reread();
+        scrollers_event();
         /*
          * Collect the signal bit of every port we listen to. mp_SigBit is the bit NUMBER, so 1 << it gives the
          * mask.
@@ -1205,7 +1206,8 @@ void doidcmp()
  */
 struct IntuiMessage *getintuimsg(void)
 {
-    return ((IMsg = (struct IntuiMessage *)GetMsg(Window->UserPort)));
+    while ((IMsg = (struct IntuiMessage *)GetMsg(Window->UserPort)) && scrollers_msg(IMsg)) ReplyMsg((struct Message *)IMsg);
+    return (IMsg);
 }
 
 /*

@@ -2958,3 +2958,7 @@ STR_RA_HEADING
 Überschrift
 ;#DEF Heading
 ;
+STR_SCREEN_GENERAL_OLDBARS
+Klassische Rollbalken in den Listen
+;#DEF Classic scroll bars in the lists
+;

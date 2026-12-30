@@ -59,6 +59,7 @@ enum {
     RA_PAGE = RA_NUMCLASSES /* comes with layout.gadget */
 };
 #define RAF(x)    (1L << (x))
+#define RAF_ONLY  (1L << 31) /* ra_begin(): not the basic classes, only the named ones */
 #define RAF_BASIC (RAF(RA_WINDOW) | RAF(RA_LAYOUT) | RAF(RA_BUTTON) | RAF(RA_LABEL))
 
 #ifndef RA_MAXOBJ /* ConfigOpus needs more */

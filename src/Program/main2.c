@@ -460,7 +460,8 @@ void fixprop(win)
 int win;
 {
     if (win > -1 && !status_iconified && !lister_hold[win]) {
-        FixSliderBody(Window, &vert_propgad[win], dopus_curwin[win]->total, scrdata_dispwin_lines, 0);
+        if (!scrollers_on())
+            FixSliderBody(Window, &vert_propgad[win], dopus_curwin[win]->total, scrdata_dispwin_lines, 0);
         fixvertprop(win);
     }
 }
@@ -470,7 +471,10 @@ void fixvertprop(win)
 int win;
 {
     if (win > -1 && !status_iconified) {
-        FixSliderPot(Window, &vert_propgad[win], dopus_curwin[win]->offset, dopus_curwin[win]->total,
+        if (scrollers_on())
+            scrollers_set(win, dopus_curwin[win]->total, scrdata_dispwin_lines, dopus_curwin[win]->offset);
+        else
+            FixSliderPot(Window, &vert_propgad[win], dopus_curwin[win]->offset, dopus_curwin[win]->total,
                      scrdata_dispwin_lines, 2);
     }
 }
@@ -481,7 +485,9 @@ int win;
 {
     if (win > -1 && !status_iconified && !lister_hold[win]) {
         fixhlen(win);
-        if (Window) {
+        if (scrollers_on())
+            scrollers_set(win + 2, dopus_curwin[win]->hlen, scrdata_dispwin_nchars[win], dopus_curwin[win]->hoffset);
+        else if (Window) {
             FixSliderBody(NULL, &horiz_propgad[win], dopus_curwin[win]->hlen, scrdata_dispwin_nchars[win], 0);
             FixSliderPot(Window, &horiz_propgad[win], dopus_curwin[win]->hoffset, dopus_curwin[win]->hlen,
                          scrdata_dispwin_nchars[win], 2);
@@ -499,8 +505,12 @@ int win;
     int i;
 
     if (win < 0 || status_iconified) return (0);
-    if (!(status_flags & STATUS_NEWLOOK) && vert_propgad[win].MutualExclude) ShowSlider(Window, &vert_propgad[win]);
-    i = GetSliderPos(&vert_propgad[win], dopus_curwin[win]->total, scrdata_dispwin_lines);
+    if (scrollers_on())
+        i = scrollers_top(win);
+    else {
+        if (!(status_flags & STATUS_NEWLOOK) && vert_propgad[win].MutualExclude) ShowSlider(Window, &vert_propgad[win]);
+        i = GetSliderPos(&vert_propgad[win], dopus_curwin[win]->total, scrdata_dispwin_lines);
+    }
     if (dopus_curwin[win]->offset == i) return (0);
     dopus_curwin[win]->offset = i;
     displaydir(win);
@@ -514,9 +524,13 @@ int win;
     int i;
 
     if (!status_iconified && win > -1) {
-        if (!(status_flags & STATUS_NEWLOOK) && horiz_propgad[win].MutualExclude)
-            ShowSlider(Window, &horiz_propgad[win]);
-        i = GetSliderPos(&horiz_propgad[win], dopus_curwin[win]->hlen, scrdata_dispwin_nchars[win]);
+        if (scrollers_on())
+            i = scrollers_top(win + 2);
+        else {
+            if (!(status_flags & STATUS_NEWLOOK) && horiz_propgad[win].MutualExclude)
+                ShowSlider(Window, &horiz_propgad[win]);
+            i = GetSliderPos(&horiz_propgad[win], dopus_curwin[win]->hlen, scrdata_dispwin_nchars[win]);
+        }
         if (dopus_curwin[win]->hoffset == i) return;
         dopus_curwin[win]->hoffset = i;
         dopus_curwin[win]->oldoff = -1;

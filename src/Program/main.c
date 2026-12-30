@@ -1336,14 +1336,21 @@ int all;
 {
     int a;
 
+    scrollers_make();
     drawscreen();
     for (a = 0; a < 2; a++) {
-        if (config->generalscreenflags & SCR_GENERAL_NEWLOOKPROP /*&& system_version2*/)
+        if (!scrollers_on() && config->generalscreenflags & SCR_GENERAL_NEWLOOKPROP /*&& system_version2*/)
             RefreshGList(horiz_propgad, Window, NULL, 2);
         fixhorizprop(a);
-        if (!all) doposhprop(a);
+        if (!all && !scrollers_on()) doposhprop(a);
     }
     setupgadgets();
+    if (scrollers_on()) {
+        for (a = 0; a < 2; a++) {
+            fixhorizprop(a);
+            if (!all) doposhprop(a);
+        }
+    }
     drawgadgets((all) ? 1 : -1, 0);
     fix_rmb_gadgets();
     if (config->generalscreenflags & SCR_GENERAL_TINYGADS)
@@ -1399,10 +1406,12 @@ void drawscreen()
     /* Sliders/String gadgets */
 
     for (a = 0; a < 2; a++) {
-        do3dbox(main_rp, vert_propgad[a].LeftEdge - 2, vert_propgad[a].TopEdge - 1, config->sliderwidth + 4,
-                scrdata_prop_height + 2);
-        do3dbox(main_rp, horiz_propgad[a].LeftEdge - 2, horiz_propgad[a].TopEdge - 1, horiz_propgad[a].Width + 4,
-                config->sliderheight + 2);
+        if (!scrollers_on()) {
+            do3dbox(main_rp, vert_propgad[a].LeftEdge - 2, vert_propgad[a].TopEdge - 1, config->sliderwidth + 4,
+                    scrdata_prop_height + 2);
+            do3dbox(main_rp, horiz_propgad[a].LeftEdge - 2, horiz_propgad[a].TopEdge - 1, horiz_propgad[a].Width + 4,
+                    config->sliderheight + 2);
+        }
         Do3DStringBox(main_rp, path_strgadget[a].LeftEdge, path_strgadget[a].TopEdge, path_strgadget[a].Width,
                       scrdata_string_height, screen_pens[config->gadgettopcol].pen,
                       screen_pens[config->gadgetbotcol].pen);
@@ -1410,10 +1419,12 @@ void drawscreen()
 
     /* Arrows */
 
-    doarrowgadgets(&screen_gadgets[SCRGAD_MOVEUP1], 0);
-    doarrowgadgets(&screen_gadgets[SCRGAD_MOVEDOWN1], 1);
-    doarrowgadgets(&screen_gadgets[SCRGAD_MOVELEFT1], 3);
-    doarrowgadgets(&screen_gadgets[SCRGAD_MOVERIGHT1], 2);
+    if (!scrollers_on()) {
+        doarrowgadgets(&screen_gadgets[SCRGAD_MOVEUP1], 0);
+        doarrowgadgets(&screen_gadgets[SCRGAD_MOVEDOWN1], 1);
+        doarrowgadgets(&screen_gadgets[SCRGAD_MOVELEFT1], 3);
+        doarrowgadgets(&screen_gadgets[SCRGAD_MOVERIGHT1], 2);
+    }
     doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERLEFT1], 3);
     doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERRIGHT1], 2);
 

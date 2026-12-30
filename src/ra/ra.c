@@ -96,7 +96,7 @@ int ra_begin(struct RaGui *g, struct Screen *screen, ULONG classes)
         return (0);
     if (GetVar("DOpusNoReAction", buf, sizeof(buf), 0) >= 0) return (0);
 
-    classes |= RAF_BASIC;
+    if (!(classes & RAF_ONLY)) classes |= RAF_BASIC;
     for (a = 0; a < RA_NUMCLASSES; a++) {
         if (!(classes & RAF(a))) continue;
         if (!(g->base[a] = OpenLibrary((char *)ra_classname[a], RA_VERSION))) {

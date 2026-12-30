@@ -183,6 +183,7 @@ the existing commercial status of Directory Opus 5.
 #define SCR_GENERAL_INDICATERMB 8
 #define SCR_GENERAL_NEWLOOKPROP 16
 #define SCR_GENERAL_REQDRAG     32
+#define SCR_GENERAL_OLDBARS     64 /* scroll bars of the listers: not the ones of ReAction */
 #define SCR_GENERAL_TITLESTATUS 128
 
 /* LoadExternal */

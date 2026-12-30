@@ -332,6 +332,7 @@ void closedisplay()
                 dopus_appwindow = NULL;
             }
             free_colour_table();
+            scrollers_free();
             CloseWindow(Window);
             Window = NULL;
         }

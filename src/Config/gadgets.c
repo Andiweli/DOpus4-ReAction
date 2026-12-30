@@ -324,6 +324,7 @@ struct ConfigGadget
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_DRAGREQUESTERS,-1,-1,-1,-1,32,0},
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_INDICATERMB,-1,-1,-1,-1,8,0},
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_NEWLOOKSLIDERS,-1,-1,-1,-1,16,0},
+        {CTYPE_GAD,0,STR_SCREEN_GENERAL_OLDBARS,-1,-1,-1,-1,64,0},
         {0,0,-1}},
 
     *systemgadgets[9]={

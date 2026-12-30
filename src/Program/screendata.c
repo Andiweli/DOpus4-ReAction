@@ -102,7 +102,8 @@ struct ExtNewWindow main_win = { /* Main window */
                                  255,
                                  IDCMP_MOUSEBUTTONS | IDCMP_MENUPICK | IDCMP_GADGETUP | IDCMP_GADGETDOWN |
                                      IDCMP_RAWKEY | IDCMP_MOUSEMOVE | IDCMP_DISKINSERTED | IDCMP_DISKREMOVED |
-                                     IDCMP_INACTIVEWINDOW | IDCMP_ACTIVEWINDOW | IDCMP_CLOSEWINDOW | IDCMP_NEWSIZE,
+                                     IDCMP_INACTIVEWINDOW | IDCMP_ACTIVEWINDOW | IDCMP_CLOSEWINDOW | IDCMP_NEWSIZE |
+                                     IDCMP_IDCMPUPDATE,
                                  0,
                                  NULL,
                                  NULL,
