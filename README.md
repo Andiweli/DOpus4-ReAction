@@ -9,6 +9,8 @@ An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter
 
 ![Text viewer, disk information, print picture and a warning](docs/screenshots/etappe5.png)
 
+![Main window with grid and ReAction scroll bars, list grid, settings, options, heading, Icon Info](docs/screenshots/etappe6.png)
+
 ## English
 
 ### What is new compared with DOpus4NG 4.22?
