@@ -1,0 +1,2056 @@
+; Directory Opus 4 configuration - text form of DirectoryOpus.CFG (version 10022).
+; Edit with any text editor, then convert back with  cfgtxt build.  Strings are "quoted"; \xNN is a byte given in hex;
+; sections that are left out (blank menu entries, buttons, drives) keep their default (blank) value.
+
+[config]
+copyflags = 7
+deleteflags = 1
+errorflags = 3
+generalflags = 204
+iconflags = 0
+existflags = 8
+sepflags = 0
+sortflags = 0
+dynamicflags = 55
+sortmethod = 0, 0
+hotkeyflags = 0
+menutit.0 = "Project"
+menutit.1 = "Function"
+menutit.2 = "Disks"
+menutit.3 = ""
+menutit.4 = ""
+outputcmd = "NewCLI"
+output = "CON:80/22/600/300/Directory Opus Output/AUTO"
+gadgetrows = 6
+separatemethod = 1, 1
+language = "english"
+displaypos.0 = 0, 1, 2, 3, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
+displaypos.1 = 0, 1, 2, 3, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1
+old_displaylength.0 = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+old_displaylength.1 = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+pubscreen_name = ""
+Palette = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+gadgettopcol = 2
+gadgetbotcol = 1
+statusfg = 1
+statusbg = 0
+filesfg = 1
+filesbg = 0
+filesselfg = 2
+filesselbg = 1
+dirsfg = 6
+dirsbg = 0
+dirsselfg = 2
+dirsselbg = 6
+clockfg = 1
+clockbg = 0
+requestfg = 1
+requestbg = 0
+disknamefg = 1
+disknamebg = 0
+disknameselfg = 2
+disknameselbg = 7
+slidercol = 1
+arrowfg = 1
+arrowbg = 3
+littlegadfg = 1
+littlegadbg = 3
+cursorcol = 0
+scrdepth = 8
+screenflags = 3
+screenmode = 2
+scrw = 1280
+scrh = 1024
+arrowpos = 2, 2, 2
+startupscript = ""
+dirflags = 124
+bufcount = 5
+listerdisplayflags = 0, 0
+autodirs.0 = "RAM:"
+autodirs.1 = "SYS:"
+hotkeycode = 65535
+hotkeyqual = 25
+toolicon = ""
+projecticon = ""
+drawericon = ""
+defaulttool = ""
+priority = 0
+showdelay = 0
+viewbits = 145
+fadetime = 2
+tabsize = 4
+hiddenbit = 0
+showpat = ""
+hidepat = ""
+showpatparsed = ""
+hidepatparsed = ""
+icontype = 45
+scrclktype = 13
+showfree = 2
+iconx = 252
+icony = 0
+wbwinx = 0
+wbwiny = 28
+configreturnscript = ""
+fontsizes = 8, 16, 16, 18, 18, 16, 16, 14, 16, 16, 11, 18, 8, 8, 8, 8
+fontbufs.0 = "topaz.font"
+fontbufs.1 = "Bitstream Vera Sans Mono.font"
+fontbufs.2 = "Bitstream Vera Sans Mono.font"
+fontbufs.3 = "Bitstream Vera Sans Mono.font"
+fontbufs.4 = "Bitstream Vera Sans.font"
+fontbufs.5 = "Bitstream Vera Sans Mono.font"
+fontbufs.6 = "Bitstream Vera Sans Mono.font"
+fontbufs.7 = "Bitstream Vera Sans Mono.font"
+fontbufs.8 = "Bitstream Vera Sans Mono.font"
+fontbufs.9 = "Bitstream Vera Sans Mono.font"
+fontbufs.10 = "topaz.font"
+fontbufs.11 = "Bitstream Vera Sans Mono.font"
+fontbufs.12 = "topaz"
+fontbufs.13 = "topaz"
+fontbufs.14 = "topaz"
+fontbufs.15 = "topaz"
+uniconscript = ""
+sliderbgcol = 3
+scr_winx = 0
+scr_winy = 28
+scr_winw = 1280
+scr_winh = 1024
+viewtext_topleftx = 130
+viewtext_toplefty = 223
+viewtext_width = 1020
+viewtext_height = 640
+old_displaypos.0 = 0, 0, 0, 0, 0, 0, 0, 0
+old_displaypos.1 = 0, 0, 0, 0, 0, 0, 0, 0
+dateformat = 33
+addiconflags = 0
+stringfgcol = 1
+stringbgcol = 0
+namelength = 0, 0
+sliderwidth = 14
+sliderheight = 15
+formatflags = 0
+iconbutx = 100
+iconbuty = 40
+stringheight = 8
+stringselfgcol = 1
+stringselbgcol = 3
+generalscreenflags = 63
+scrollborders.0 = -1, -1, -1, -1
+scrollborders.1 = -1, -1, -1, -1
+old2_displaylength.0 = 0, 0, 0, 0, 0, 0, 0, 0
+old2_displaylength.1 = 0, 0, 0, 0, 0, 0, 0, 0
+shellstartup = "Shell-Startup"
+windowdelta = 0
+displaylength.0 = 224, 72, 72, 162, 256, 20, 0, 0, 81, 0, 0, 0, 0, 0, 0, 0
+displaylength.1 = 224, 72, 72, 162, 256, 20, 0, 0, 81, 0, 0, 0, 0, 0, 0, 0
+loadexternal = 0
+new_palette = 2863311530, 2863311530, 2863311530, 0, 0, 0, 4294967295, 4294967295, 4294967295, 1717986918, 2290649224, 3149642683, 4008636142, 1145324612, 1145324612, 3570717908, 2998055602, 2425393296, 0, 1094795585, 3570717908, 3570717908, 3537031890, 0, 4294967295, 2408550287, 0, 4294967295, 0, 4294967295, 1347440720, 2964369584, 3099113656, 0, 4294967295, 2678038431, 1330597711, 4294967295, 1061109567, 0, 0, 0, 4294967295, 4294967295, 4294967295, 791621423, 1600085855, 2678038431
+arrowsize = 19, 14, 14
+slider_pos = 3
+config_x = 184
+config_y = 206
+version = 10022
+
+[menu default]
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 0
+bpen = 1
+
+[drive default]
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button default]
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 0]
+name = "Current dir~"
+function = "*CD"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 1]
+name = "Help!"
+function = "*Help"
+which = 0
+stack = 4000
+key = 95
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 2]
+name = "Error help~"
+function = "*ErrorHelp"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 3]
+name = "Configure~"
+function = "*Configure"
+which = 0
+stack = 4000
+key = 51
+qual = 128
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 4]
+name = "Iconify"
+function = "*Iconify"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 5]
+name = "Button Iconify~"
+function = "*ButtonIconify"
+which = 0
+stack = 8192
+key = 23
+qual = 128
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 6]
+name = "About"
+function = "*About"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 7]
+name = "Quit"
+function = "*Quit"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 18]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 19]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 20]
+name = "Version"
+function = "*Version"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 21]
+name = "Print dir~"
+function = "*PrintDir"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 22]
+name = "LHA add"
+function = "LHA -a -x a \"{d}{RsEnter LHA archive name}\" {O}"
+which = 8609
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = -1
+fpen = 1
+bpen = 0
+
+[menu 23]
+name = "Zoo add~"
+function = "Zoo a \"{d}{RsEnter Zoo archive name}\" {O}"
+which = 8609
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = -1
+fpen = 1
+bpen = 0
+
+[menu 24]
+name = "CopyName"
+function = "C:Clip PUT {o}"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 25]
+name = "CopyPath"
+function = "C:Clip PUT {s}"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 32]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 33]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 34]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 35]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 36]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 37]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 38]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 39]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 2
+
+[menu 40]
+name = "Disk info~"
+function = "*DiskInfo"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 41]
+name = "Relabel"
+function = "*Relabel"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[menu 53]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 54]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 55]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 56]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 57]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 58]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[menu 59]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 1
+
+[drive 0]
+name = "DH0:"
+function = "DH0:"
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[drive 1]
+name = "DH1:"
+function = "DH1:"
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[drive 2]
+name = "DH2:"
+function = "DH2:"
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[drive 3]
+name = "DH3:"
+function = "DH3:"
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[drive 4]
+name = "RAM:"
+function = "RAM:"
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[drive 5]
+name = "CD0:"
+function = "CD0:"
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[drive 6]
+name = "DH4:"
+function = "DH4:"
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[drive 7]
+name = "DH5:"
+function = "DH5:"
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[drive 8]
+name = "DH6:"
+function = "DH6:"
+which = 0
+stack = 0
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[filetype]
+type = "Archive-LHA"
+actionstring.0 = "Extracting files from LHA archive..."
+actionstring.1 = ""
+actionstring.2 = "Listing LHA archive..."
+actionstring.3 = "Extracting files from LHA archive..."
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = "Listing LHA archive..."
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 193, 0, 130, 8385, 0, 0, 0, 0, 0, 0, 130, 0, 0, 0, 0, 0
+stack = 8192, 0, 4000, 4000, 0, 0, 0, 0, 0, 0, 8192, 0, 4000, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = -1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x01??-lh?-\xfd\x02#?.(lzh|lha)\xff"
+function.0 = "*Extract"
+function.1 = ""
+function.2 = ""
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = "xadUnFile {f} INFO VERBOSE"
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = "ENV:Sys/def_lha.info"
+
+[filetype]
+type = "Archive-LZX"
+actionstring.0 = "LZX"
+actionstring.1 = ""
+actionstring.2 = ""
+actionstring.3 = ""
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = ""
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 8193, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0
+stack = 4000, 4000, 4000, 4000, 0, 0, 0, 0, 0, 0, 8192, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = -1, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x01$4C5A58\xfd\x02#?.lzx\xff"
+function.0 = "xadUnFile NOABS {f} DEST {d}"
+function.1 = ""
+function.2 = ""
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = "xadUnFile {f} LIST"
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = "ENV:Sys/def_lzx.info"
+
+[filetype]
+type = "Archive-ZIP"
+actionstring.0 = ""
+actionstring.1 = ""
+actionstring.2 = ""
+actionstring.3 = ""
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = "Listing archive..."
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 8193, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0
+stack = 8192, 4000, 4000, 4000, 0, 0, 0, 0, 0, 0, 8192, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = -1, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x01$504B0304\xff"
+function.0 = "xadUnFile NOABS {f} DEST {d}"
+function.1 = ""
+function.2 = ""
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = "xadUnFile {f} LIST"
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = ""
+
+[filetype]
+type = "Archive-TAR.GZ"
+actionstring.0 = ""
+actionstring.1 = ""
+actionstring.2 = ""
+actionstring.3 = ""
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = ""
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 8193, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0
+stack = 8192, 8192, 8192, 8192, 0, 0, 0, 0, 0, 0, 8192, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x02#?.tar.gz\xfe\x01$1f8b08??\xff"
+function.0 = "xadUnTar NOABS {f} DEST {d}"
+function.1 = ""
+function.2 = ""
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = "xadUnTar {f} LIST"
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = ""
+
+[filetype]
+type = "Archive-GZIP"
+actionstring.0 = ""
+actionstring.1 = ""
+actionstring.2 = ""
+actionstring.3 = ""
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = "Extracting Gzip Archive"
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 8193, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0
+stack = 8192, 8192, 8192, 8192, 0, 0, 0, 0, 0, 0, 8192, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0
+recognition = "\x01$1f8b08??\xff"
+function.0 = "xadUnFile NOABS {f} DEST {d}"
+function.1 = ""
+function.2 = ""
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = "xadUnFile {f} LIST"
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = ""
+
+[filetype]
+type = "Archive-TAR.BZ2"
+actionstring.0 = ""
+actionstring.1 = ""
+actionstring.2 = ""
+actionstring.3 = ""
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = ""
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 8192, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0
+stack = 8192, 8192, 8192, 8192, 0, 0, 0, 0, 0, 0, 8192, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x02#?.tar.bz2\xfe\x01$425A6839\xff"
+function.0 = "xadUnTar NOABS {f} DEST {d}"
+function.1 = ""
+function.2 = ""
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = "xadUnTar {f} LIST"
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = ""
+
+[filetype]
+type = "Archive-BZIP2"
+actionstring.0 = ""
+actionstring.1 = ""
+actionstring.2 = ""
+actionstring.3 = ""
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = ""
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 8193, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0
+stack = 8192, 8192, 8192, 8192, 0, 0, 0, 0, 0, 0, 8192, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x01$425A6839\xff"
+function.0 = "xadUnFile NOABS {f} DEST {d}"
+function.1 = ""
+function.2 = ""
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = "xadUnFile {f} LIST"
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = ""
+
+[filetype]
+type = "Archive-TAR"
+actionstring.0 = "Extracting Tar Archive"
+actionstring.1 = ""
+actionstring.2 = ""
+actionstring.3 = ""
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = ""
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0
+stack = 8192, 8192, 8192, 8192, 0, 0, 0, 0, 0, 0, 8192, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x02#?.tar\xff"
+function.0 = "xadUnFile NOABS {f} DEST {d}"
+function.1 = ""
+function.2 = ""
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = "xadUnFile {f} LIST"
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = ""
+
+[filetype]
+type = "Document-PDF"
+actionstring.0 = ""
+actionstring.1 = ""
+actionstring.2 = ""
+actionstring.3 = ""
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = ""
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+stack = 8192, 8192, 8192, 8192, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x01$25504446\xff"
+function.0 = ""
+function.1 = ""
+function.2 = "SYS:Utilities/AmiPDF/AmiPDF {f} "
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = ""
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = ""
+
+[filetype]
+type = "Icon"
+actionstring.0 = ""
+actionstring.1 = ""
+actionstring.2 = "Examining icon..."
+actionstring.3 = ""
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = ""
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+stack = 0, 0, 8192, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x01$E310\xfe\x02#?.info\xff"
+function.0 = ""
+function.1 = ""
+function.2 = "*IconInfo"
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = ""
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = ""
+
+[filetype]
+type = "Default"
+actionstring.0 = ""
+actionstring.1 = ""
+actionstring.2 = "Reading file..."
+actionstring.3 = "Copying file..."
+actionstring.4 = ""
+actionstring.5 = ""
+actionstring.6 = ""
+actionstring.7 = ""
+actionstring.8 = ""
+actionstring.9 = ""
+actionstring.10 = ""
+actionstring.11 = ""
+actionstring.12 = ""
+actionstring.13 = ""
+actionstring.14 = ""
+actionstring.15 = ""
+which = 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+stack = 0, 4000, 8192, 4000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+pri = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+delay = 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+recognition = "\x02#?\xff"
+function.0 = ""
+function.1 = ""
+function.2 = "*SetVar File {f}||*CD PROGDIR:||Multiview >NIL: *>NIL: {vFile} PUBSCREEN {Qs} ||If Warn||rx rexx/default.dopus {Qp} {vFile}||Endif||*SetVar File \"\""
+function.3 = ""
+function.4 = ""
+function.5 = ""
+function.6 = ""
+function.7 = ""
+function.8 = ""
+function.9 = ""
+function.10 = ""
+function.11 = ""
+function.12 = ""
+function.13 = ""
+function.14 = ""
+function.15 = ""
+iconpath = ""
+
+[bank 0]
+
+[button 0.0]
+name = "ReScan"
+function = "*Rescan"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 10
+
+[button 0.1]
+name = "Root"
+function = "*Root"
+which = 0
+stack = 8192
+key = 24
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 10
+
+[button 0.2]
+name = "Parent"
+function = "*Parent"
+which = 0
+stack = 8192
+key = 25
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 10
+
+[button 0.3]
+name = "Devices"
+function = "*GetDevices"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 10
+
+[button 0.4]
+name = "All"
+function = "*All"
+which = 0
+stack = 8192
+key = 32
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 10
+
+[button 0.5]
+name = "None"
+function = "*None"
+which = 0
+stack = 8192
+key = 54
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 10
+
+[button 0.6]
+name = "Toggle"
+function = "*Toggle"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 10
+
+[button 0.7]
+name = "Comment"
+function = "*Comment"
+which = 0
+stack = 4000
+key = 51
+qual = 9
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.8]
+name = "Copy"
+function = "*Copy"
+which = 0
+stack = 4000
+key = 51
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.9]
+name = "Makedir"
+function = "*Makedir"
+which = 0
+stack = 4000
+key = 55
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.10]
+name = "DiskInfo"
+function = "*DiskInfo"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 5
+
+[button 0.11]
+name = "Show"
+function = "*Show"
+which = 0
+stack = 4000
+key = 33
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.12]
+name = "Read"
+function = "*Read"
+which = 0
+stack = 4000
+key = 19
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.13]
+name = "Hunt"
+function = "*Hunt"
+which = 0
+stack = 4000
+key = 37
+qual = 9
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.14]
+name = "Date"
+function = "*Datestamp"
+which = 0
+stack = 4000
+key = 34
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.15]
+name = "Copy As"
+function = "*CopyAs"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.16]
+name = "Rename"
+function = "*Rename"
+which = 0
+stack = 4000
+key = 19
+qual = 9
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.17]
+name = "Assign"
+function = "*Assign"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.18]
+name = "Play"
+function = "*Play"
+which = 0
+stack = 4000
+key = 21
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.19]
+name = "Edit"
+function = "SYS:Utilities/NotePAD PUBSCREEN={Qs} {f} "
+which = 48
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.20]
+name = "Search"
+function = "*Search"
+which = 0
+stack = 4000
+key = 33
+qual = 9
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.21]
+name = "Protect"
+function = "*Protect"
+which = 0
+stack = 4000
+key = 20
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.22]
+name = "Move"
+function = "*Move"
+which = 0
+stack = 4000
+key = 55
+qual = 9
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.23]
+name = "Join"
+function = "Join {O} AS {d}{RsEnter Filename}"
+which = 8224
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.24]
+name = "CopyPath"
+function = "C:Clip PUT \"{s}\""
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[button 0.25]
+name = "View"
+function = "SYS:Utilities/Multiview PUBSCREEN {Qs} {f}"
+which = 16
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.26]
+name = "CopyWindow"
+function = "*CopyWindow"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 5
+
+[button 0.27]
+name = "GetSizes"
+function = "*GetSizes"
+which = 0
+stack = 4000
+key = 36
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.28]
+name = "Add Icon"
+function = "*AddIcon"
+which = 0
+stack = 4000
+key = 23
+qual = 9
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.29]
+name = "Move As"
+function = "*MoveAs"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.30]
+name = "MakeLink"
+function = "*MakeLink"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 6
+bpen = 5
+
+[button 0.31]
+name = "Shell"
+function = "NewShell \"CON:0/27/600/200/AmigaShell/ALT0/27/800/584/CLOSE/SCREEN{Qs}\" FROM S:Shell-Startup"
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.32]
+name = "Version"
+function = "*Version"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.33]
+name = "Arc Ext"
+function = "*User1"
+which = 0
+stack = 4000
+key = 18
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.34]
+name = "ClearSizes"
+function = "*ClearSizes"
+which = 0
+stack = 8192
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.35]
+name = "IconInfo"
+function = "*IconInfo"
+which = 0
+stack = 4000
+key = 23
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.36]
+name = "Clone"
+function = "*Clone"
+which = 0
+stack = 4000
+key = 40
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.37]
+name = "DELETE"
+function = "*DELETE"
+which = 0
+stack = 4000
+key = 34
+qual = 9
+type = 0
+pri = 0
+delay = 2
+fpen = 4
+bpen = 5
+
+[button 0.38]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.39]
+name = "Print"
+function = "*Print"
+which = 16
+stack = 4000
+key = 25
+qual = 9
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.40]
+name = "Run"
+function = "*Run"
+which = 0
+stack = 4000
+key = 22
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.41]
+name = "CheckFit"
+function = "*CheckFit"
+which = 0
+stack = 4000
+key = 35
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 5
+
+[button 0.42]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.43]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.44]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.48]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.50]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.51]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.52]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.53]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.54]
+name = "Hex Read"
+function = "*HexRead"
+which = 0
+stack = 4000
+key = 37
+qual = 8
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[button 0.55]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.57]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.59]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.60]
+name = "Loop Play"
+function = "*LoopPlay"
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 2
+fpen = 1
+bpen = 0
+
+[button 0.61]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.62]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.65]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.66]
+name = "CopyName"
+function = "C:Clip PUT \"{o}\" "
+which = 0
+stack = 8192
+key = 113
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.67]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.68]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.69]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.73]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.74]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.76]
+name = ""
+function = ""
+which = 0
+stack = 4000
+key = 255
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.80]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+
+[button 0.83]
+name = ""
+function = ""
+which = 0
+stack = 8192
+key = 0
+qual = 0
+type = 0
+pri = 0
+delay = 0
+fpen = 1
+bpen = 0
+

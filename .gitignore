@@ -1,0 +1,11 @@
+# build products and downloads (regenerable)
+obj/
+out/
+lib/
+sdkdl/
+*.o
+*.err
+*.log
+spike/out/
+*.swp
+__pycache__/

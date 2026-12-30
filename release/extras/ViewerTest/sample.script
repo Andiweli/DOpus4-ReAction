@@ -1,0 +1,9 @@
+.key name/A
+.bra {
+.ket }
+; AmigaDOS script
+if exists <name>
+  echo "found $name"
+else
+  makedir {name}
+endif

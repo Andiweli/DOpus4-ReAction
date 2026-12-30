@@ -1,0 +1,20 @@
+Short:        Source of Directory Opus 4.22 (68k)
+Author:       spiidy (port/extensions); J. Potter, J. Rzeuski (orig.)
+Uploader:     sppiiiddy@gmail.com (spiidy)
+Type:         util/dopus
+Version:      4.22
+Architecture: m68k-amigaos >= 3.0.0
+
+Complete source of Directory Opus 4.22 (binaries: util/dopus/DOpus4NG.lha):
+program, dopus.library, ConfigOpus, the modules, DOpusRT and the CLI tools
+(Split, Combine, Checksum, Hilite, CfgTxt), build scripts and SDK headers.
+
+Directory Opus 4 was released under the GPL by GPSoftware. 4.2x continues
+the 68k/OS3 4.17 line of Jacek Rzeuski. It is built on Linux with the
+m68k-amigaos-gcc cross compiler (GCC 16, libnix, vasm); see BUILD-NOTES.md
+for the toolchain and every change made for gcc. ARCHITECTURE.md and
+docs/AMIGA-PRIMER.md explain the code; STYLE.md the formatting.
+CHANGES.md lists the functional changes since 4.17, section 4.22 those of
+this release. release/ and make-release.sh build the binary archive.
+
+GNU GPL (see GPL-README.txt).

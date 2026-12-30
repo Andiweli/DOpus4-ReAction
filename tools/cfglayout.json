@@ -1,0 +1,1497 @@
+{
+ "Config": {
+  "size": 9200,
+  "fields": [
+   {
+    "name": "version",
+    "off": 0,
+    "size": 2,
+    "base": "USHORT",
+    "dims": []
+   },
+   {
+    "name": "magic",
+    "off": 2,
+    "size": 2,
+    "base": "USHORT",
+    "dims": []
+   },
+   {
+    "name": "copyflags",
+    "off": 4,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "deleteflags",
+    "off": 5,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "errorflags",
+    "off": 6,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "generalflags",
+    "off": 7,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "iconflags",
+    "off": 8,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "existflags",
+    "off": 9,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "sepflags",
+    "off": 10,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "sortflags",
+    "off": 11,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "dynamicflags",
+    "off": 12,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "sortmethod",
+    "off": 13,
+    "size": 2,
+    "base": "char",
+    "dims": [
+     2
+    ]
+   },
+   {
+    "name": "hotkeyflags",
+    "off": 15,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "menutit",
+    "off": 16,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     5,
+     16
+    ]
+   },
+   {
+    "name": "menu",
+    "off": 96,
+    "size": 3600,
+    "base": "struct newdopusfunction",
+    "dims": [
+     100
+    ]
+   },
+   {
+    "name": "drive",
+    "off": 3696,
+    "size": 1152,
+    "base": "struct dopusfunction",
+    "dims": [
+     32
+    ]
+   },
+   {
+    "name": "outputcmd",
+    "off": 4848,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "output",
+    "off": 4928,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "gadgetrows",
+    "off": 5008,
+    "size": 4,
+    "base": "int",
+    "dims": []
+   },
+   {
+    "name": "separatemethod",
+    "off": 5012,
+    "size": 2,
+    "base": "char",
+    "dims": [
+     2
+    ]
+   },
+   {
+    "name": "language",
+    "off": 5014,
+    "size": 30,
+    "base": "char",
+    "dims": [
+     30
+    ]
+   },
+   {
+    "name": "displaypos",
+    "off": 5044,
+    "size": 32,
+    "base": "char",
+    "dims": [
+     2,
+     16
+    ]
+   },
+   {
+    "name": "old_displaylength",
+    "off": 5076,
+    "size": 32,
+    "base": "UBYTE",
+    "dims": [
+     2,
+     16
+    ]
+   },
+   {
+    "name": "pubscreen_name",
+    "off": 5108,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "Palette",
+    "off": 5188,
+    "size": 32,
+    "base": "USHORT",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "gadgettopcol",
+    "off": 5220,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "gadgetbotcol",
+    "off": 5221,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "statusfg",
+    "off": 5222,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "statusbg",
+    "off": 5223,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "filesfg",
+    "off": 5224,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "filesbg",
+    "off": 5225,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "filesselfg",
+    "off": 5226,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "filesselbg",
+    "off": 5227,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "dirsfg",
+    "off": 5228,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "dirsbg",
+    "off": 5229,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "dirsselfg",
+    "off": 5230,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "dirsselbg",
+    "off": 5231,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "clockfg",
+    "off": 5232,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "clockbg",
+    "off": 5233,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "requestfg",
+    "off": 5234,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "requestbg",
+    "off": 5235,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "disknamefg",
+    "off": 5236,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "disknamebg",
+    "off": 5237,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "disknameselfg",
+    "off": 5238,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "disknameselbg",
+    "off": 5239,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "slidercol",
+    "off": 5240,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "arrowfg",
+    "off": 5241,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "arrowbg",
+    "off": 5242,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "littlegadfg",
+    "off": 5243,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "littlegadbg",
+    "off": 5244,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "cursorcol",
+    "off": 5245,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "scrdepth",
+    "off": 5246,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "screenflags",
+    "off": 5247,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "screenmode",
+    "off": 5248,
+    "size": 4,
+    "base": "int",
+    "dims": []
+   },
+   {
+    "name": "scrw",
+    "off": 5252,
+    "size": 4,
+    "base": "int",
+    "dims": []
+   },
+   {
+    "name": "scrh",
+    "off": 5256,
+    "size": 4,
+    "base": "int",
+    "dims": []
+   },
+   {
+    "name": "pad3a",
+    "off": 5260,
+    "size": 40,
+    "base": "char",
+    "dims": [
+     40
+    ]
+   },
+   {
+    "name": "arrowpos",
+    "off": 5300,
+    "size": 3,
+    "base": "char",
+    "dims": [
+     3
+    ]
+   },
+   {
+    "name": "pad4",
+    "off": 5303,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "startupscript",
+    "off": 5304,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "dirflags",
+    "off": 5384,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "bufcount",
+    "off": 5385,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "listerdisplayflags",
+    "off": 5386,
+    "size": 2,
+    "base": "UBYTE",
+    "dims": [
+     2
+    ]
+   },
+   {
+    "name": "autodirs",
+    "off": 5388,
+    "size": 140,
+    "base": "char",
+    "dims": [
+     2,
+     70
+    ]
+   },
+   {
+    "name": "hotkeycode",
+    "off": 5528,
+    "size": 2,
+    "base": "UWORD",
+    "dims": []
+   },
+   {
+    "name": "hotkeyqual",
+    "off": 5530,
+    "size": 2,
+    "base": "UWORD",
+    "dims": []
+   },
+   {
+    "name": "toolicon",
+    "off": 5532,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "projecticon",
+    "off": 5612,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "drawericon",
+    "off": 5692,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "defaulttool",
+    "off": 5772,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "priority",
+    "off": 5852,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "showdelay",
+    "off": 5853,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "viewbits",
+    "off": 5854,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "fadetime",
+    "off": 5855,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "tabsize",
+    "off": 5856,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "pad7",
+    "off": 5857,
+    "size": 2,
+    "base": "char",
+    "dims": [
+     2
+    ]
+   },
+   {
+    "name": "hiddenbit",
+    "off": 5859,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "showpat",
+    "off": 5860,
+    "size": 40,
+    "base": "char",
+    "dims": [
+     40
+    ]
+   },
+   {
+    "name": "hidepat",
+    "off": 5900,
+    "size": 40,
+    "base": "char",
+    "dims": [
+     40
+    ]
+   },
+   {
+    "name": "showpatparsed",
+    "off": 5940,
+    "size": 40,
+    "base": "char",
+    "dims": [
+     40
+    ]
+   },
+   {
+    "name": "hidepatparsed",
+    "off": 5980,
+    "size": 40,
+    "base": "char",
+    "dims": [
+     40
+    ]
+   },
+   {
+    "name": "icontype",
+    "off": 6020,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "scrclktype",
+    "off": 6021,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "showfree",
+    "off": 6022,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "pad8",
+    "off": 6023,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "iconx",
+    "off": 6024,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "icony",
+    "off": 6026,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "wbwinx",
+    "off": 6028,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "wbwiny",
+    "off": 6030,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "configreturnscript",
+    "off": 6032,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "fontsizes",
+    "off": 6112,
+    "size": 16,
+    "base": "char",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "fontbufs",
+    "off": 6128,
+    "size": 640,
+    "base": "char",
+    "dims": [
+     16,
+     40
+    ]
+   },
+   {
+    "name": "uniconscript",
+    "off": 6768,
+    "size": 80,
+    "base": "char",
+    "dims": [
+     80
+    ]
+   },
+   {
+    "name": "sliderbgcol",
+    "off": 6848,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "pad_foo",
+    "off": 6849,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "scr_winx",
+    "off": 6850,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "scr_winy",
+    "off": 6852,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "scr_winw",
+    "off": 6854,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "scr_winh",
+    "off": 6856,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "viewtext_topleftx",
+    "off": 6858,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "viewtext_toplefty",
+    "off": 6860,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "viewtext_width",
+    "off": 6862,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "viewtext_height",
+    "off": 6864,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "morepadding",
+    "off": 6866,
+    "size": 223,
+    "base": "char",
+    "dims": [
+     223
+    ]
+   },
+   {
+    "name": "old_displaypos",
+    "off": 7089,
+    "size": 16,
+    "base": "char",
+    "dims": [
+     2,
+     8
+    ]
+   },
+   {
+    "name": "dateformat",
+    "off": 7105,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "addiconflags",
+    "off": 7106,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "stringfgcol",
+    "off": 7107,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "stringbgcol",
+    "off": 7108,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "namelength",
+    "off": 7109,
+    "size": 2,
+    "base": "char",
+    "dims": [
+     2
+    ]
+   },
+   {
+    "name": "sliderwidth",
+    "off": 7111,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "sliderheight",
+    "off": 7112,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "formatflags",
+    "off": 7113,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "iconbutx",
+    "off": 7114,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "iconbuty",
+    "off": 7116,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "stringheight",
+    "off": 7118,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "stringselfgcol",
+    "off": 7119,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "stringselbgcol",
+    "off": 7120,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "generalscreenflags",
+    "off": 7121,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "scrollborders",
+    "off": 7122,
+    "size": 16,
+    "base": "struct Rectangle",
+    "dims": [
+     2
+    ]
+   },
+   {
+    "name": "old2_displaylength",
+    "off": 7138,
+    "size": 16,
+    "base": "char",
+    "dims": [
+     2,
+     8
+    ]
+   },
+   {
+    "name": "shellstartup",
+    "off": 7154,
+    "size": 30,
+    "base": "char",
+    "dims": [
+     30
+    ]
+   },
+   {
+    "name": "windowdelta",
+    "off": 7184,
+    "size": 2,
+    "base": "WORD",
+    "dims": []
+   },
+   {
+    "name": "displaylength",
+    "off": 7186,
+    "size": 64,
+    "base": "UWORD",
+    "dims": [
+     2,
+     16
+    ]
+   },
+   {
+    "name": "pad9a",
+    "off": 7250,
+    "size": 332,
+    "base": "char",
+    "dims": [
+     332
+    ]
+   },
+   {
+    "name": "loadexternal",
+    "off": 7582,
+    "size": 4,
+    "base": "int",
+    "dims": []
+   },
+   {
+    "name": "new_palette",
+    "off": 7586,
+    "size": 192,
+    "base": "ULONG",
+    "dims": [
+     48
+    ]
+   },
+   {
+    "name": "arrowsize",
+    "off": 7778,
+    "size": 3,
+    "base": "char",
+    "dims": [
+     3
+    ]
+   },
+   {
+    "name": "slider_pos",
+    "off": 7781,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "config_x",
+    "off": 7782,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "config_y",
+    "off": 7784,
+    "size": 2,
+    "base": "short",
+    "dims": []
+   },
+   {
+    "name": "pad10",
+    "off": 7786,
+    "size": 1414,
+    "base": "char",
+    "dims": [
+     1414
+    ]
+   }
+  ]
+ },
+ "newdopusfunction": {
+  "size": 36,
+  "fields": [
+   {
+    "name": "name",
+    "off": 0,
+    "size": 4,
+    "base": "char *",
+    "dims": []
+   },
+   {
+    "name": "pad2",
+    "off": 4,
+    "size": 12,
+    "base": "int",
+    "dims": [
+     3
+    ]
+   },
+   {
+    "name": "which",
+    "off": 16,
+    "size": 4,
+    "base": "int",
+    "dims": []
+   },
+   {
+    "name": "stack",
+    "off": 20,
+    "size": 4,
+    "base": "int",
+    "dims": []
+   },
+   {
+    "name": "key",
+    "off": 24,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "qual",
+    "off": 25,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "type",
+    "off": 26,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "pri",
+    "off": 27,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "delay",
+    "off": 28,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "fpen",
+    "off": 29,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "bpen",
+    "off": 30,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "pad",
+    "off": 31,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "function",
+    "off": 32,
+    "size": 4,
+    "base": "char *",
+    "dims": []
+   }
+  ]
+ },
+ "dopusfunction": {
+  "size": 36,
+  "fields": [
+   {
+    "name": "name",
+    "off": 0,
+    "size": 16,
+    "base": "char",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "which",
+    "off": 16,
+    "size": 4,
+    "base": "int",
+    "dims": []
+   },
+   {
+    "name": "stack",
+    "off": 20,
+    "size": 4,
+    "base": "int",
+    "dims": []
+   },
+   {
+    "name": "key",
+    "off": 24,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "qual",
+    "off": 25,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "type",
+    "off": 26,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "pri",
+    "off": 27,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "delay",
+    "off": 28,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "fpen",
+    "off": 29,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "bpen",
+    "off": 30,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "pad",
+    "off": 31,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   },
+   {
+    "name": "function",
+    "off": 32,
+    "size": 4,
+    "base": "char *",
+    "dims": []
+   }
+  ]
+ },
+ "dopusdrive": {
+  "size": 48,
+  "fields": [
+   {
+    "name": "name",
+    "off": 0,
+    "size": 10,
+    "base": "char",
+    "dims": [
+     10
+    ]
+   },
+   {
+    "name": "path",
+    "off": 10,
+    "size": 33,
+    "base": "char",
+    "dims": [
+     33
+    ]
+   },
+   {
+    "name": "key",
+    "off": 43,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "qual",
+    "off": 44,
+    "size": 1,
+    "base": "unsigned char",
+    "dims": []
+   },
+   {
+    "name": "fpen",
+    "off": 45,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "bpen",
+    "off": 46,
+    "size": 1,
+    "base": "UBYTE",
+    "dims": []
+   },
+   {
+    "name": "pad",
+    "off": 47,
+    "size": 1,
+    "base": "char",
+    "dims": []
+   }
+  ]
+ },
+ "wr_dopusfiletype": {
+  "size": 844,
+  "fields": [
+   {
+    "name": "next",
+    "off": 0,
+    "size": 4,
+    "base": "struct dopusfiletype *",
+    "dims": []
+   },
+   {
+    "name": "type",
+    "off": 4,
+    "size": 40,
+    "base": "char",
+    "dims": [
+     40
+    ]
+   },
+   {
+    "name": "actionstring",
+    "off": 44,
+    "size": 640,
+    "base": "char",
+    "dims": [
+     16,
+     40
+    ]
+   },
+   {
+    "name": "which",
+    "off": 684,
+    "size": 64,
+    "base": "int",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "stack",
+    "off": 748,
+    "size": 64,
+    "base": "int",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "pri",
+    "off": 812,
+    "size": 16,
+    "base": "char",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "delay",
+    "off": 828,
+    "size": 16,
+    "base": "char",
+    "dims": [
+     16
+    ]
+   }
+  ]
+ },
+ "dopusfiletype": {
+  "size": 916,
+  "fields": [
+   {
+    "name": "next",
+    "off": 0,
+    "size": 4,
+    "base": "struct dopusfiletype *",
+    "dims": []
+   },
+   {
+    "name": "type",
+    "off": 4,
+    "size": 32,
+    "base": "char",
+    "dims": [
+     32
+    ]
+   },
+   {
+    "name": "typeid",
+    "off": 36,
+    "size": 8,
+    "base": "char",
+    "dims": [
+     8
+    ]
+   },
+   {
+    "name": "actionstring",
+    "off": 44,
+    "size": 640,
+    "base": "char",
+    "dims": [
+     16,
+     40
+    ]
+   },
+   {
+    "name": "which",
+    "off": 684,
+    "size": 64,
+    "base": "int",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "stack",
+    "off": 748,
+    "size": 64,
+    "base": "int",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "pri",
+    "off": 812,
+    "size": 16,
+    "base": "char",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "delay",
+    "off": 828,
+    "size": 16,
+    "base": "char",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "recognition",
+    "off": 844,
+    "size": 4,
+    "base": "unsigned char *",
+    "dims": []
+   },
+   {
+    "name": "function",
+    "off": 848,
+    "size": 64,
+    "base": "char *",
+    "dims": [
+     16
+    ]
+   },
+   {
+    "name": "iconpath",
+    "off": 912,
+    "size": 4,
+    "base": "char *",
+    "dims": []
+   }
+  ]
+ },
+ "dopushotkey": {
+  "size": 84,
+  "fields": [
+   {
+    "name": "next",
+    "off": 0,
+    "size": 4,
+    "base": "struct dopushotkey *",
+    "dims": []
+   },
+   {
+    "name": "code",
+    "off": 4,
+    "size": 2,
+    "base": "UWORD",
+    "dims": []
+   },
+   {
+    "name": "qualifier",
+    "off": 6,
+    "size": 2,
+    "base": "UWORD",
+    "dims": []
+   },
+   {
+    "name": "name",
+    "off": 8,
+    "size": 40,
+    "base": "char",
+    "dims": [
+     40
+    ]
+   },
+   {
+    "name": "func",
+    "off": 48,
+    "size": 36,
+    "base": "struct dopusfunction",
+    "dims": []
+   }
+  ]
+ },
+ "dopusgadgetbanks": {
+  "size": 3028,
+  "fields": [
+   {
+    "name": "gadgets",
+    "off": 0,
+    "size": 3024,
+    "base": "struct newdopusfunction",
+    "dims": [
+     84
+    ]
+   },
+   {
+    "name": "next",
+    "off": 3024,
+    "size": 4,
+    "base": "struct dopusgadgetbanks *",
+    "dims": []
+   }
+  ]
+ }
+}

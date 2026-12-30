@@ -1,0 +1,6 @@
+
+== def1a69: re-read after un-iconify ==
+Iconify (icon or buttons), create/delete files in a listed drawer from a Shell, un-iconify: both listers show the change. Also try with a device list showing (must not crash).
+
+== 028ddcc: viewer colours, numpad, not-empty requester ==
+See the TEST NOTES at the end of README.txt of DO417_pimp2 (samples in extras/ViewerTest).

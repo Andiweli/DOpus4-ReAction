@@ -1,0 +1,7 @@
+#ifndef LIBRARIES_POWERPACKER_H
+#define LIBRARIES_POWERPACKER_H
+#define DECR_NONE 0
+#define DECR_POINTER 1
+#define DECR_SCREEN 2
+#define DECR_COLOR 3
+#endif

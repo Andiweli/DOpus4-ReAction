@@ -1,0 +1,37 @@
+# Code style for Directory Opus 4 (applied with clang-format; see STYLE.md)
+# Close to the original layout (K&R braces, 4 spaces) but with spaces around operators and after commas.
+Language: Cpp
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 120
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+  AfterControlStatement: Never
+  AfterStruct: false
+  AfterUnion: false
+  AfterEnum: false
+  BeforeElse: true
+  BeforeCatch: false
+  SplitEmptyFunction: false
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Empty
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortCaseLabelsOnASingleLine: true
+IndentCaseLabels: true
+SortIncludes: Never
+ReflowComments: false
+AlignConsecutiveMacros: Consecutive
+AlignTrailingComments: true
+AlignAfterOpenBracket: Align
+BinPackArguments: true
+BinPackParameters: false
+SpaceAfterCStyleCast: false
+PointerAlignment: Right
+MaxEmptyLinesToKeep: 2
+KeepEmptyLinesAtTheStartOfBlocks: false
+IndentPPDirectives: None
+Cpp11BracedListStyle: false

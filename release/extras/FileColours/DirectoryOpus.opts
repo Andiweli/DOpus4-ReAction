@@ -1,0 +1,18 @@
+; File names in colour, by type. Copy the lines below into your DirectoryOpus.opts (next to DirectoryOpus), or use
+; this file if you do not have one yet. Then start Directory Opus again.
+;
+; pattern or @group = colour
+;   1 to 15    a colour of the configured palette
+;   #RRGGBB    a colour of its own: exact on screens with free colours (32 or more, graphics card), otherwise the
+;              closest one; if that cannot be read on the background, the normal text colour is used
+; The first line that matches counts. * and ? are wildcards.
+; These colours are made for a dark background (theme "Dark neon"); use darker ones on grey.
+
+[colours]
+@archives = #FF6A8C
+@pictures = #9BE38A
+@sounds   = #C9A0FF
+@videos   = #FF9A3C
+@sources  = #FFE14D
+@texts    = #7FC8FF
+@icons    = #8090A0

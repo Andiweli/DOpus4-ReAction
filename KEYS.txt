@@ -1,0 +1,61 @@
+Directory Opus 4.17 "pimp" - keyboard reference (additions to the classic keys)
+
+LISTER CURSOR (a thin frame around one entry in the ACTIVE lister)
+  Since 4.21 the frame is hidden until you use the keyboard: the first cursor key / Space / Enter only SHOWS it (a typed
+  letter shows it and jumps).  A mouse click into a lister hides it again; a hidden cursor is never used as a command
+  target.  ConfigOpus -> Options -> "Cursor frame": Auto (this) / On (always shown, as in 4.20) / Off (no frame; the
+  cursor keys scroll the list as in 4.16).  DirectoryOpus.opts: cursor.show = auto | always | never.
+  Up / Down                 move the cursor (the list scrolls at the edges)
+  Shift+Up / Shift+Down     one page
+  Ctrl+Up / Ctrl+Down       first / last entry
+  Mouse wheel               scrolls only (cursor stays)
+  Ctrl+Enter, Shift+Enter   enter directory / open device / launch file (same as double-click)
+  Enter                     path gadget (Esc cancels the edit, Return applies it)
+  Space                     select / deselect the cursor entry, move down
+  Shift+Space               select / deselect the cursor entry, move up
+  Ctrl+Space                select everything from the last Space-marked line (anchor) to the cursor, inclusive
+  Tab                       switch lister
+  Backspace                 parent directory (the cursor lands on the directory you came from)
+  Esc                       leave the device list / buffer list / other special lists, back to the previous directory
+  letters (quickly)         find as you type: the typed prefix (status line "Find: abc") moves the cursor to the first match; files AND folders;
+                            a single letter pressed again later = next match; Backspace deletes a letter while a find is active; Esc ends it
+                            lister popup menu "Letter jump: files only" = old behaviour (lower case files, Shift+letter all)
+  Alt+Left / Alt+Right      previous / next buffer;   Alt+Enter = device list;   Left / Right = horizontal scroll (unchanged)
+
+COMMANDS ON THE CURSOR LINE
+  If NOTHING is selected, buttons / menus / hotkeys that work on files act on the cursor entry:
+  Read, Hex Read, Show, Play, Print, Copy, Move, Rename, Comment, Protect, Datestamp, Icon Info, Run, GetSizes ...
+  and your own functions that use {f} {F} {o} {O} (e.g. an Edit button). Delete on the cursor entry always asks first
+  (it names the entry; DirectoryOpus.opts: delete.cursor.confirm = config to follow the configuration instead).
+  If something is selected, everything works as before.
+
+COLOUR  ConfigOpus -> Screen -> Colours -> last item "Cursor frame" (pen 0 = inverted frame).
+UTF-8   lister popup menu "UTF-8 file names"; real Unicode glyphs: see extras/UTF8/README.txt.
+
+
+Editing the keys: ConfigOpus -> Pages -> Keys, or DirectoryOpus.opts by hand. The Keys page lists
+  - the actions (cursor.up ...): select one, Set key / Add key, press the key; No key = unbound, Default = built-in key again;
+  - the run lines (keys that run a function): "New function" asks for the function (*Quit, or an AmigaDOS command with {f})
+    and then for the key; No key / Default removes the line;
+  - every button, menu entry, drive button and global hotkey that has a shortcut key: Set key changes it, No key removes it
+    (these are part of the configuration: save it with Configure -> Save).
+  If the new key is also the key of a button / menu entry / drive / hotkey, the title bar says so: that one wins.
+Colours by file name: [colours] section, e.g.  *.c = 6  (colour 1-15 of the palette)  or  *.lha = #FF6A8C  (a colour of its own,
+  4.22: exact on screens with free colours, else the closest one). Ready-made groups: @archives @pictures @sounds @videos @sources
+  @texts @icons. The first matching line counts. Example: extras/FileColours.
+  4.22: ConfigOpus -> Pages -> File colours edits them without a text editor ("Add groups" adds all groups at once).
+  Click a line there, then a colour of the palette below the list; "Colour..." takes a colour of its own (#RRGGBB).
+
+KEYS THAT RUN FUNCTIONS  (DirectoryOpus.opts, section [keys])
+  run "*Quit" = f10                              internal command: * and its name, as in a button
+  run "ed {f}" quiet = ctrl+e                    AmigaDOS command; {f} {F} {s} {d} ... work as in buttons
+  run "Checksum {f} ALGO=MD5" = ctrl+m, shift+f9 several keys; the function may contain quotes and =
+  run "&REXX:Tidy.rexx {f}" = ctrl+t             first character = type, as in a button: * internal, & ARexx,
+                                                 % Workbench program, $ batch file, ! change directory; else AmigaDOS
+  Flags after the closing quote (optional): quiet = no output window, async, reload = reload the files afterwards,
+  rescan = re-read both listers afterwards.  Without flags a run key behaves like a new button (output window, DOpus to front...).
+  Keys: as for the actions, plus a..z and 0..9 with ctrl / alt / shift (by the key's LABEL in your keymap: ctrl+z is the key with
+  Z on it, on a German keyboard too).  A plain letter without ctrl/alt is no longer available for find-as-you-type.
+  Button / menu shortcut keys (Shortcut key in the button editor) are checked BEFORE these, so the same key on a button wins.
+  Comments for run lines go on a line of their own.
+  Example: run "*Compare" = f9   selects in both listers what is missing or older on the other side (4.22).

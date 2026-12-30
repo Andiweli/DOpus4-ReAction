@@ -1,0 +1,26 @@
+/* shim: replaces ixemul/GG proto/all.h */
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/intuition.h>
+#include <proto/graphics.h>
+#include <proto/layers.h>
+#include <proto/gadtools.h>
+#include <proto/utility.h>
+#include <proto/icon.h>
+#include <proto/wb.h>
+#include <proto/asl.h>
+#include <proto/diskfont.h>
+#include <proto/commodities.h>
+#include <proto/iffparse.h>
+#include <proto/keymap.h>
+#include <proto/locale.h>
+#include <proto/rexxsyslib.h>
+#include <proto/datatypes.h>
+#include <proto/console.h>
+#include <proto/input.h>
+#include <proto/timer.h>
+#include <proto/misc.h>
+#include <proto/amigaguide.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
