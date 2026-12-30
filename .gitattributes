@@ -1,0 +1,4 @@
+# Many files are ISO-8859-1 (Amiga): no conversion of line ends or characters
+* -text
+*.info binary
+*.a -diff

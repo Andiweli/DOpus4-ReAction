@@ -1,4 +1,4 @@
-Directory Opus 4.22 - source code
+Directory Opus 4.22 - source code of the ReAction edition (see README.md)
 Free software, GNU GPL (see GPL-README.txt).  Binaries: DOpus4NG.lha (Aminet util/dopus).
 
 This is the GPL-released Directory Opus 4, originally written by Jonathan Potter (GPSoftware) and continued by
@@ -13,4 +13,4 @@ Base: the 4.17 sources (SourceForge diropus4, dopus4-os3/trunk) plus the items o
   ARCHITECTURE.md  source map          docs/AMIGA-PRIMER.md  AmigaOS background for newcomers
   docs/AREXX.md    ARexx scripting     docs/MODULES.md       the external modules
   RECIPES.md       button / filetype examples      KEYS.txt  keyboard reference
-  release/         files of the binary package; ./make-release.sh builds both Aminet archives
+  release/         files of the binary package; ./make-release.sh packs the ZIP

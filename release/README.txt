@@ -1,5 +1,9 @@
 Directory Opus 4.22  -  the classic DOpus 4 for AmigaOS 3.x, continued                (build .@BUILD@, @DATE@)
-For AmigaOS 3.0+, 68020+.  Free software, GNU GPL (see GPL-README.txt).  Source: DOpus4NG_src.lha (Aminet)
+For AmigaOS 3.0+, 68020+.  Free software, GNU GPL (see GPL-README.txt).
+
+THIS IS THE UNOFFICIAL REACTION EDITION, a modified version of DOpus4NG 4.22: dialogs and settings are ReAction windows
+(AmigaOS 3.5+, also 3.2; classic windows on 3.0 and 3.1), the listers have column headings. Changes: CHANGES.md, at the end.
+Source: https://github.com/Andiweli/DOpus4-ReAction   (German notes: LIESMICH.txt)
 
 This is the GPL-released Directory Opus 4, originally written by Jonathan Potter (GPSoftware) and continued by
 Jacek Rzeuski (4.13 - 4.17), cross-compiled with m68k-amigaos-gcc, fixed and extended.

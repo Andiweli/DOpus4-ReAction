@@ -1,0 +1,87 @@
+Directory Opus 4.22 mit ReAction, Etappe 4f
+===========================================
+
+Das ist eine inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
+Quelltext: https://github.com/Andiweli/DOpus4-ReAction
+
+Neu in Etappe 4f:
+  - Das Fenster "Version" ist geordnet: Programm, System und Konfigurationsdatei, je eine Zeile pro Angabe.
+  - Der Text in Meldungen und Rückfragen steht linksbündig.
+  - Die Beschriftung der ReAction-Knöpfe hat links und rechts ein Leerzeichen Abstand. Passt das Fenster damit
+    nicht mehr auf den Schirm (Seiten mit vielen Knöpfen bei 640 Punkten Breite), fällt der Abstand dort weg.
+  - Einstellungen: Die beiden Bereiche heißen "Programmeinstellungen" und "Konfiguration".
+  - Das Fenster mit den Klassen der Dateitypen passt auf einen 640 Punkte breiten Schirm.
+  - "Check Fit" zeigt wieder Zahlen statt "%11qd".
+  - Behoben: Seit Etappe 4b konnte DOpus nach "Icon Info" stehen bleiben, und das Fenster war englisch.
+Seit Etappe 4e:
+  - Lange Meldungen werden nach 38 Zeichen am nächsten Leerzeichen umbrochen.
+  - Die Spaltenüberschriften schließen links und rechts bündig mit der Dateiliste ab.
+  - Neben den Spaltenüberschriften hat jede Seite einen Knopf mit einem Kreispfeil:
+    Er liest das Verzeichnis dieser Seite neu ein.
+Seit Etappe 4d:
+  - Der Absturz (gelber Guru 0100 000F) bei Meldungen und Rückfragen in Etappe 4c ist behoben.
+Seit Etappe 4c:
+  - Einstellungen, Knöpfe und Laufwerke: Die Knöpfe erscheinen in der Schrift, die DOpus für sie benutzt.
+    Das Fenster ist nur noch so breit, wie der längste Name es braucht.
+  - Meldungen und Rückfragen haben ein Symbol: Hinweis, Frage, Warnung (zum Beispiel beim Löschen)
+    oder Fehler. Fenster mit Eingabefeld haben keins.
+  - Der Funktionseditor passt auch bei 16 Farben auf einen 640 Punkte breiten Schirm.
+Seit Etappe 4b:
+  - Deutsch: Meldungen, Dialoge, Einstellungen und Hilfetexte. Die Kataloge liegen in Catalogs/deutsch
+    neben DirectoryOpus, sie müssen nicht nach LOCALE: kopiert werden. Die Sprache kommt aus der
+    Locale-Voreinstellung der Workbench. Englisch: die Schublade Catalogs umbenennen.
+    Die Texte auf den Knöpfen und in den Menüs gehören zur Konfiguration und bleiben, wie sie sind.
+  - Icons der Version 4.16.
+Seit Etappe 4:
+  - Alle Einstellungen sind ReAction-Fenster: Hauptfenster, Buttons, Drives, Menus, Filetypes, Hotkeys,
+    Keys, Operation, System, Options, Screen und File colours, dazu die Fenster zum Bearbeiten
+    von Funktionen, Dateitypen und Hotkeys.
+  - Auf den Seiten Buttons, Drives und Menus bestimmt "A click", was ein Klick auf einen Knopf bewirkt
+    (bearbeiten, kopieren, tauschen, löschen, Farbe setzen).
+Seit Etappe 3b:
+  - Spalten (Reihenfolge, Breite, ein/aus) gelten jetzt immer für beide Dateilisten.
+    Beim ersten Start gelten die Spalten der linken Liste. Die Sortierung bleibt je Liste getrennt.
+  - Eine abgeschnittene Spaltenüberschrift hat rechts wieder ihre senkrechte Linie.
+  - Die Zeile mit dem Laufwerksnamen ist höher.
+Seit Etappe 3:
+  - Einstellungen: Es öffnet sich wieder das allgemeine Einstellungsfenster mit allen Seiten
+    (Buttons, Drives, Filetypes, Hotkeys, Menus, Operation, Screen, System, Options, Keys, File colours).
+    Save = dauerhaft speichern, Use = bis zum Neustart verwenden, Cancel = verwerfen.
+  - Dateilisten haben Spaltenüberschriften:
+      Linksklick auf eine Überschrift     nach dieser Spalte sortieren, noch einmal = umgekehrt
+      Trennlinie mit links ziehen         Breite ändern
+      Überschrift mit links ziehen        Spalte verschieben
+      Rechtsklick auf eine Überschrift    Spalten ein- und ausblenden, "Default columns" = Standard
+    Die Spalten werden sofort gemerkt (ENVARC:DirectoryOpus_Columns).
+    Die Sortierung wird erst mit "Save" in den Einstellungen dauerhaft.
+    Ist eine Größe zu breit für ihre Spalte, steht dort ein Stern (*).
+    Überschriften abschalten: Textdatei DirectoryOpus.opts neben DirectoryOpus mit den zwei Zeilen
+      [options]
+      lister.header = no
+Seit Etappe 2:
+  Formatieren, DiskCopy, Install, Icon-Info, Drucken und Verzeichnis drucken sind ReAction-Fenster.
+  Die Einstellungen lassen sich mit dem Schließsymbol links oben schließen.
+Seit Etappe 1 als ReAction-Fenster:
+  Meldungen und Rückfragen, Fortschrittsanzeige, Umbenennen, Auswahl, Schutzbits,
+  Link anlegen, Suchen, Liste der Elternverzeichnisse.
+Noch wie bisher:
+  Hauptfenster mit Dateilisten und Knöpfen, Textanzeige, Bildanzeige, Schriftanzeige, Laufwerks-Info,
+  Bild drucken, Dateiauswahl. Meldungen, die für den Schirm zu hoch sind (640 x 256: "About").
+
+Update von einer früheren Etappe:
+  Den neuen Inhalt über die alte Schublade kopieren. Eine eigene Konfiguration (S/DirectoryOpus.CFG)
+  bleibt erhalten. Danach den Amiga neu starten.
+
+Installation:
+  1. ZIP auf dem Amiga in eine neue, leere Schublade entpacken. Die alte Installation bleibt, wie sie ist.
+  2. Ein laufendes DOpus beenden und den Amiga neu starten, damit keine alte dopus.library im Speicher ist.
+  3. DirectoryOpus in der neuen Schublade starten. Die passende dopus.library liegt daneben in Libs.
+
+Voraussetzungen:
+  68020 oder besser. ReAction-Fenster ab AmigaOS 3.5 (auch 3.9 und 3.2).
+  Unter AmigaOS 3.0 und 3.1 erscheinen automatisch die alten Fenster.
+
+ReAction abschalten (zum Vergleichen oder bei Problemen), in der Shell:
+  SetEnv DOpusNoReAction 1
+Wieder einschalten:
+  UnSetEnv DOpusNoReAction

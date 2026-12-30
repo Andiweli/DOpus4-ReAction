@@ -1,40 +1,30 @@
 #!/bin/bash
-# make-release.sh - build the two Aminet archives from out/ (run ./build-all.sh first) and the committed sources.
-#   ./make-release.sh [DESTDIR]       default DESTDIR: ../release417/aminet422
-# Binary archive: DOpus4NG.lha (drawer DOpus4NG/), source archive: DOpus4NG_src.lha (git archive HEAD, drawer DOpus4NG_src/),
-# plus the two .readme files from release/. The sources must be committed (the build id must not end in "+").
+# make-release.sh - pack the drawer DOpus4-ReAction from out/ (run ./build-all.sh first) into a ZIP.
+#   ./make-release.sh [FILE.zip]       default: DOpus4-ReAction.zip in out/
 . "$(dirname "$0")/common.sh"
-D=${1:-$B/../release417/aminet422}
-LHA=$B/../toolchain/bin/lha
-case "$BUILDID" in *+) echo "uncommitted changes in src/ - commit first"; exit 1;; esac
-V=$(strings $B/out/DirectoryOpus | sed -n 's/^\$VER: Directory Opus \([0-9.]*\)\.b\([0-9a-f+]*\) (\(.*\))$/\1 \2 \3/p' | head -1)
-set -- $V; VER=$1; BID=$2; shift 2; BDATE="$*"
-[ -n "$BID" ] || { echo "no version string in out/DirectoryOpus"; exit 1; }
-[ "$BID" = "$BUILDID" ] || { echo "out/ is build .b$BID but HEAD is $BUILDID - run ./build-all.sh"; exit 1; }
-DATE=$(date +%d.%m.%Y)
-T=$(mktemp -d); P=$T/DOpus4NG; mkdir -p $P/C $P/Libs $P/Modules $P/S $P/Docs $P/extras/Tools $P/extras/UTF8 $P/extras/ViewerTest $P/extras/FileColours $P/extras/Christmas
-cp $B/out/DirectoryOpus $P/
-cp $B/out/dopus.library $P/Libs/
-cp $B/out/ConfigOpus $B/out/DOpus_Disk $B/out/DOpus_Icon $B/out/DOpus_Print $P/Modules/
-cp $B/out/DOpusRT $B/out/Split $B/out/Combine $B/out/Checksum $P/C/
-cp $B/src/s/DirectoryOpus.HLP $P/S/
-cp $B/src/Docs/English/DirectoryOpus.guide $P/Docs/
-cp $B/docs/AREXX.md $B/docs/MODULES.md $P/Docs/
-cp $B/CHANGES.md $B/KEYS.txt $B/RECIPES.md $B/GPL-README.txt $P/
-sed -e "s/@BUILD@/b$BID/" -e "s/@DATE@/$DATE/" $B/release/README.txt > $P/README.txt
-cp $B/out/CfgTxt $B/out/Hilite $B/tools/cfgtxt.py $B/tools/gen-cfglayout.py $B/tools/cfglayout.json $B/release/extras/Tools/* $P/extras/Tools/
-cp $B/spike/out/unicodefont $B/spike/out/unscii8.uf8 $B/release/extras/UTF8/README.txt $P/extras/UTF8/
-cp $B/release/extras/ViewerTest/* $P/extras/ViewerTest/
-cp $B/release/extras/FileColours/* $P/extras/FileColours/
-cp $B/out/Snow $B/release/extras/Christmas/* $P/extras/Christmas/
-cp $B/release/icons/DOpus4NG.info $T/
-cp $B/release/icons/DirectoryOpus.info $B/release/icons/Docs.info $B/release/icons/Modules.info $P/
-cp $B/release/icons/DirectoryOpus.guide.info $P/Docs/
-mkdir -p $D; rm -f $D/DOpus4NG.lha $D/DOpus4NG_src.lha
-(cd $T && $LHA -aq $D/DOpus4NG.lha DOpus4NG DOpus4NG.info) || exit 1
-# source: exactly the committed tree
-S=$T/src; mkdir -p $S; git -C $B archive --prefix=DOpus4NG_src/ HEAD | tar -x -C $S
-(cd $S && $LHA -aq --archive-kanji-code=latin1 $D/DOpus4NG_src.lha DOpus4NG_src) || exit 1
-cp $B/release/DOpus4NG.readme $B/release/DOpus4NG_src.readme $D/
-rm -rf $T
-echo "Directory Opus $VER build .b$BID ($BDATE) -> $D"; ls -la $D
+Z=$(realpath -m "${1:-$B/out/DOpus4-ReAction.zip}")
+[ -f "$B/out/DirectoryOpus" ] || { echo "run ./build-all.sh first"; exit 1; }
+T=$(mktemp -d); P=$T/DOpus4-ReAction; X=$P/extras
+mkdir -p $P/{C,Libs,Modules,S,Docs,Catalogs/deutsch} $X/{Tools,UTF8,ViewerTest,FileColours,Christmas}
+cd $B || exit 1
+cp out/DirectoryOpus CHANGES.md KEYS.txt RECIPES.md GPL-README.txt release/LIESMICH.txt $P/
+sed -e "s/@BUILD@/b$BUILDID/" -e "s/@DATE@/$(date +%d.%m.%Y)/" release/README.txt > $P/README.txt
+cp out/dopus.library $P/Libs/
+cp out/{ConfigOpus,DOpus_Disk,DOpus_Icon,DOpus_Print} $P/Modules/
+cp out/{DOpusRT,Split,Combine,Checksum} $P/C/
+cp src/s/DirectoryOpus.HLP src/s/DO_Deutsch.HLP $P/S/
+cp src/Docs/English/DirectoryOpus.guide docs/AREXX.md docs/MODULES.md $P/Docs/
+python3 -I tools/catalogs/ct2catalog.py $P/Catalogs/deutsch || exit 1
+cp out/{CfgTxt,Hilite} tools/{cfgtxt.py,gen-cfglayout.py,cfglayout.json} release/extras/Tools/* $X/Tools/
+$CC "${CF[@]}" -O2 -Ispike spike/unicodefont.c spike/ufont.c -o $X/UTF8/unicodefont || exit 1
+cp release/extras/UTF8/* $X/UTF8/
+cp release/extras/ViewerTest/* $X/ViewerTest/
+cp release/extras/FileColours/* $X/FileColours/
+cp out/Snow release/extras/Christmas/* $X/Christmas/
+cp release/icons/DOpus4-ReAction.info $T/
+cp release/icons/{DirectoryOpus,Docs,Modules}.info $P/
+cp release/icons/text.info $P/README.txt.info
+cp release/icons/text.info $P/LIESMICH.txt.info
+cp release/icons/DirectoryOpus.guide.info $P/Docs/
+rm -f "$Z"; (cd $T && zip -qr "$Z" DOpus4-ReAction DOpus4-ReAction.info) || exit 1
+rm -rf $T; ls -la "$Z"

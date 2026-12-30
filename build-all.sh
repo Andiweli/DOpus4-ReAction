@@ -1,7 +1,7 @@
 #!/bin/bash
 # Full 4.16 -> AmigaOS 3 (68020) build with m68k-amigaos-gcc. Output in out/
 cd "$(dirname "$0")"; . ./common.sh
-rm -rf obj out; mkdir -p out
+rm -rf obj out; mkdir -p out lib
 ./build-lib.sh && cp obj/lib/dopus.library out/dopus.library
 ./build-asm.sh
 ./build-all-c.sh
