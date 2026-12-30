@@ -1,0 +1,106 @@
+/*
+ * ra.h - small ReAction helper layer for Directory Opus 4 (dopus.library and DirectoryOpus).
+ *
+ * This program is free software; you can redistribute it and/or modify it under the terms of the GNU General
+ * Public License as published by the Free Software Foundation; either version 2 of the License, or (at your
+ * option) any later version. See COPYING / GPL-README.txt.
+ *
+ * Design:
+ *  - The ReAction classes (AmigaOS 3.5+) are opened at run time. Without them (OS 3.0/3.1), without enough stack,
+ *    or with "SetEnv DOpusNoReAction 1", ra_begin() returns 0 and the caller uses the classic DOpus requester.
+ *  - No global class bases: everything lives in a struct RaGui, so the code can be used by several tasks at once
+ *    (dopus.library is shared).
+ *  - ra_new() keeps track of every object. ra_end() disposes what was never attached to a parent, so callers do
+ *    not have to check each NewObject().
+ */
+#ifndef DOPUS_RA_H
+#define DOPUS_RA_H
+
+#include <exec/types.h>
+#include <exec/lists.h>
+#include <exec/libraries.h>
+#include <intuition/intuition.h>
+#include <intuition/classes.h>
+#include <intuition/classusr.h>
+#include <intuition/gadgetclass.h>
+#include <reaction/reaction.h>
+#include <classes/window.h>
+#include <gadgets/layout.h>
+#include <gadgets/button.h>
+#include <gadgets/string.h>
+#include <gadgets/checkbox.h>
+#include <gadgets/chooser.h>
+#include <gadgets/listbrowser.h>
+#include <gadgets/fuelgauge.h>
+#include <images/label.h>
+#include <images/bevel.h>
+
+enum {
+    RA_WINDOW, /* the first four and the label are needed by every requester */
+    RA_LAYOUT,
+    RA_BUTTON,
+    RA_LABEL,
+    RA_STRING,
+    RA_CHECKBOX,
+    RA_CHOOSER,
+    RA_LISTBROWSER,
+    RA_FUELGAUGE,
+    RA_NUMCLASSES
+};
+#define RAF(x)    (1L << (x))
+#define RAF_BASIC (RAF(RA_WINDOW) | RAF(RA_LAYOUT) | RAF(RA_BUTTON) | RAF(RA_LABEL))
+
+#define RA_MAXOBJ   72
+#define RA_MAXMEM   24
+#define RA_MAXLISTS 3
+
+/* "not done with ReAction, use the classic requester" */
+#define RA_FAILED ((int)0x80000001)
+
+#define RA_MAXKEYS 16
+
+struct RaGui {
+    struct Library *base[RA_NUMCLASSES];
+    Object *obj[RA_MAXOBJ]; /* every object made */
+    UBYTE owned[RA_MAXOBJ]; /* 1 = attached: its parent disposes it */
+    int num;
+    int failed;             /* an object could not be made */
+    APTR mem[RA_MAXMEM];    /* AllocVec() blocks, freed after the objects */
+    int nummem;
+    struct List list[RA_MAXLISTS]; /* chooser / listbrowser nodes */
+    int listclass[RA_MAXLISTS];
+    int numlists;
+    struct Screen *screen;
+    struct DrawInfo *dri;
+    Object *winobj;
+    struct Window *win;
+    ULONG sigmask;
+    UBYTE key[RA_MAXKEYS]; /* underlined letters of the buttons... */
+    UWORD keyid[RA_MAXKEYS]; /* ...and their GA_ID */
+    int numkeys;
+    int freeheight; /* set before ra_open(): the user can change the window's height (lists) */
+};
+
+int ra_begin(struct RaGui *g, struct Screen *screen, ULONG classes);
+void ra_end(struct RaGui *g);
+APTR ra_alloc(struct RaGui *g, ULONG size);
+Object *ra_newa(struct RaGui *g, int class, struct TagItem *tags);
+Object *ra_new(struct RaGui *g, int class, ...);
+Object *ra_buttonrow(struct RaGui *g, int first, char **texts, int num);
+Object *ra_button(struct RaGui *g, int id, char *text);
+Object *ra_check(struct RaGui *g, int id, char *text, int on);
+Object *ra_string(struct RaGui *g, int id, char *value, int size, int visible);
+Object *ra_chooser(struct RaGui *g, int id, char **labels, int selected);
+Object *ra_listbrowser(struct RaGui *g, int id, char **items, int selected);
+Object *ra_label(struct RaGui *g, char *text);
+Object *ra_text(struct RaGui *g, char *text, int center);
+struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object *root);
+ULONG ra_poll(struct RaGui *g, int *code);
+ULONG ra_wait(struct RaGui *g, int *code);
+void ra_set(struct RaGui *g, Object *gad, ...);
+ULONG ra_get(Object *obj, ULONG attr);
+void ra_getstring(Object *obj, char *buf, int size);
+void ra_activate(struct RaGui *g, Object *root, Object *gad);
+void ra_busy(struct RaGui *g, int busy);
+
+#endif

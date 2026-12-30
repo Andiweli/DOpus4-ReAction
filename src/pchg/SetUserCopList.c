@@ -25,7 +25,8 @@ changes written by PCHG_SetUserCopList(). */
 #define __far
 #endif
 
-    extern struct Custom __far custom;
+    /* fixed hardware address: an "extern custom" cannot be reached with -fbaserel in current binutils */
+#define custom (*(struct Custom *)0xdff000)
 
 
 /****** pchg.lib/PCHG_SetUserCopList ****************************************

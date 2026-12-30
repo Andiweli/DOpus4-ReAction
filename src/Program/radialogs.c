@@ -1,0 +1,468 @@
+/*
+ * radialogs.c - ReAction versions of DOpus's requesters: Rename, Select, Protect, MakeLink, Search, Parent list.
+ *
+ * Every function has the arguments and the result of its classic twin (renamedata.c, selectdata.c, protectdata.c,
+ * makelinkdata.c, searchdata.c, parentmulti.c), which calls it first and goes on with the classic requester when
+ * it returns RA_FAILED (no ReAction: AmigaOS 3.0/3.1).
+ *
+ * This program is free software; you can redistribute it and/or modify it under the terms of the GNU General
+ * Public License as published by the Free Software Foundation; either version 2 of the License, or (at your
+ * option) any later version. See COPYING / GPL-README.txt.
+ */
+
+#include "dopus.h"
+#include "searchdata.h"
+#include "../ra/ra.h"
+#include "radialogs.h"
+
+/* What a requester should do next. */
+enum { EV_NONE, EV_OKAY, EV_CANCEL, EV_GADGET };
+
+/*
+ * Wait for the next event and sort it: close gadget and Esc = cancel, Return = okay, else the gadget (ID, CODE).
+ * Return in a string gadget is reported as EV_GADGET with code 0.
+ */
+static int ra_event(struct RaGui *g, int *id, int *code)
+{
+    ULONG event = ra_wait(g, code);
+
+    switch (event & WMHI_CLASSMASK) {
+        case WMHI_CLOSEWINDOW: return (EV_CANCEL);
+        case WMHI_VANILLAKEY:
+            if ((event & WMHI_KEYMASK) == 27) return (EV_CANCEL);
+            if ((event & WMHI_KEYMASK) == 13) return (EV_OKAY);
+            break;
+        case WMHI_GADGETUP: *id = event & WMHI_GADGETMASK; return (EV_GADGET);
+    }
+    return (EV_NONE);
+}
+
+/* The code of a string gadget: Return, Esc or something else (Tab, Help)? */
+static int ra_stringevent(int code)
+{
+    if (code == 0 || code == 13) return (EV_OKAY);
+    if (code == 27 || code == 0xffff) return (EV_CANCEL);
+    return (EV_NONE);
+}
+
+static struct RaGui *ra_dialog(struct Window *window, ULONG classes)
+{
+    struct RaGui *g;
+
+    if (!window || !(g = AllocVec(sizeof(struct RaGui), MEMF_ANY | MEMF_CLEAR))) return (NULL);
+    if (ra_begin(g, window->WScreen, classes)) return (g);
+    ra_end(g);
+    FreeVec(g);
+    return (NULL);
+}
+
+static void ra_enddialog(struct RaGui *g)
+{
+    ra_end(g);
+    FreeVec(g);
+}
+
+/* A label column with one gadget per line: TAGS of a vertical group. */
+#define VGROUP LAYOUT_Orientation, LAYOUT_ORIENT_VERT
+#define HGROUP LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ
+#define ADD(x) LAYOUT_AddChild, (ULONG)(x)
+#define ROOT   VGROUP, LAYOUT_SpaceOuter, TRUE, LAYOUT_DeferLayout, TRUE
+#define FRAME  LAYOUT_BevelStyle, BVS_GROUP, LAYOUT_SpaceOuter, TRUE
+
+/* Rename: returns 0 = cancel, 1 = okay, 2 = skip (enum of renamedata.c). */
+int ra_getrenamedata(char *src, char *dst)
+{
+    enum { RID_OKAY = 1, RID_SKIP, RID_CANCEL, RID_OLD, RID_NEW };
+    char *buttons[3] = { globstring[STR_OKAY], globstring[STR_SKIP], globstring[STR_CANCEL] };
+    struct RaGui *g;
+    Object *oldname, *newname, *names, *root;
+    int id, code, event, ret = -1;
+
+    if (!(g = ra_dialog(Window, RAF(RA_STRING)))) return (RA_FAILED);
+
+    oldname = ra_string(g, RID_OLD, src, FILEBUF_SIZE, 36);
+    newname = ra_string(g, RID_NEW, dst, FILEBUF_SIZE, 36);
+    names = ra_new(g, RA_LAYOUT, VGROUP, ADD(oldname), CHILD_Label, (ULONG)ra_label(g, globstring[STR_RENAME]),
+                   ADD(newname), CHILD_Label, (ULONG)ra_label(g, globstring[STR_AS]), TAG_END);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(names), ADD(ra_buttonrow(g, RID_OKAY, buttons, 3)), CHILD_WeightedHeight, 0,
+                  TAG_END);
+
+    if (!ra_open(g, globstring[STR_ENTER_NEW_NAME], Window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+    ra_activate(g, root, newname);
+
+    while (ret < 0) {
+        event = ra_event(g, &id, &code);
+        if (event == EV_GADGET) {
+            switch (id) {
+                case RID_OKAY: event = EV_OKAY; break;
+                case RID_CANCEL: event = EV_CANCEL; break;
+                case RID_SKIP: ret = 2; break;
+                case RID_NEW: event = ra_stringevent(code); break;
+                case RID_OLD:
+                    if ((event = ra_stringevent(code)) == EV_OKAY) {
+                        ra_activate(g, root, newname);
+                        event = EV_NONE;
+                    }
+                    break;
+            }
+        }
+        if (event == EV_CANCEL)
+            ret = 0;
+        else if (event == EV_OKAY) {
+            ra_getstring(oldname, src, FILEBUF_SIZE);
+            ra_getstring(newname, dst, FILEBUF_SIZE);
+            ret = 1;
+        }
+    }
+    ra_enddialog(g);
+    return (ret);
+}
+
+/* Select: *BASE and *TYPE are the remembered settings of selectdata.c, BUFFER[base] the pattern of each kind. */
+int ra_getselectdata(char **buffer, int *base, int *type)
+{
+    enum { RID_OKAY = 1, RID_CANCEL, RID_BASE, RID_TYPE, RID_PATTERN };
+    char *buttons[2] = { globstring[STR_OKAY], globstring[STR_CANCEL] };
+    char *bases[5], *types[4];
+    struct RaGui *g;
+    Object *basegad, *typegad, *pattern, *root, *fields, *line;
+    int a, id, code, event, ret = -1;
+
+    for (a = 0; a < 3; a++) {
+        types[a] = globstring[STR_SELECT_ALL_ENTRIES + a];
+        bases[a] = globstring[STR_SELECT_NAME + a];
+    }
+    bases[3] = globstring[STR_SELECT_COMMENT];
+    bases[4] = types[3] = NULL;
+
+    if (!(g = ra_dialog(Window, RAF(RA_STRING) | RAF(RA_CHOOSER)))) return (RA_FAILED);
+
+    basegad = ra_chooser(g, RID_BASE, bases, *base);
+    pattern = ra_string(g, RID_PATTERN, buffer[*base], 80, 28);
+    typegad = ra_chooser(g, RID_TYPE, types, *type);
+    line = ra_new(g, RA_LAYOUT, HGROUP, ADD(basegad), CHILD_WeightedWidth, 30, ADD(pattern), CHILD_WeightedWidth, 70,
+                  TAG_END);
+    fields = ra_new(g, RA_LAYOUT, VGROUP, ADD(line), ADD(typegad), TAG_END);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(fields), ADD(ra_buttonrow(g, RID_OKAY, buttons, 2)), CHILD_WeightedHeight, 0,
+                  TAG_END);
+
+    if (!ra_open(g, globstring[STR_ENTER_SELECT_PATTERN], Window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+    ra_activate(g, root, pattern);
+
+    while (ret < 0) {
+        event = ra_event(g, &id, &code);
+        if (event == EV_GADGET) {
+            switch (id) {
+                case RID_OKAY: event = EV_OKAY; break;
+                case RID_CANCEL: event = EV_CANCEL; break;
+                case RID_PATTERN: event = ra_stringevent(code); break;
+                case RID_BASE:
+                    ra_getstring(pattern, buffer[*base], 80);
+                    if ((a = ra_get(basegad, CHOOSER_Selected)) >= 0 && a < 4) *base = a;
+                    ra_set(g, pattern, STRINGA_TextVal, (ULONG)buffer[*base], TAG_END);
+                    ra_activate(g, root, pattern);
+                    break;
+                case RID_TYPE:
+                    if ((a = ra_get(typegad, CHOOSER_Selected)) >= 0 && a < 3) *type = a;
+                    ra_activate(g, root, pattern);
+                    break;
+            }
+        }
+        if (event == EV_CANCEL)
+            ret = 0;
+        else if (event == EV_OKAY)
+            ret = *type + 1;
+    }
+    ra_getstring(pattern, buffer[*base], 80);
+    ra_enddialog(g);
+    return (ret);
+}
+
+/*
+ * Protect: left column = the new bits, right column = MASK (bits that keep the value each file has now). The
+ * bits r, w, e, d are stored inverted, hence the ^ 15. Returns 0 = cancel, 1 = okay, 2 = all.
+ */
+int ra_getprotectdata(int *prot, int *mask)
+{
+    enum { RID_OKAY = 1, RID_ALL, RID_CANCEL, RID_SETALL, RID_SETNONE, RID_TOGGLE, RID_REVERT, RID_BIT = 20, RID_MASK = 30 };
+    char *buttons[3] = { globstring[STR_PROTECT_OKAY], globstring[STR_PROTECT_ALL], globstring[STR_PROTECT_CANCEL] };
+    char oldtext[64], bits[10];
+    struct RaGui *g;
+    Object *bit[8], *keep[8], *bitcol, *keepcol, *presets, *middle, *root;
+    int a, id, code, event, newprot = *prot, newmask = *mask, ret = -1, change;
+
+    if (!(g = ra_dialog(Window, RAF(RA_CHECKBOX)))) return (RA_FAILED);
+
+    /* first line = highest bit (hidden), as in "hsparwed" */
+    for (a = 0; a < 8; a++) {
+        bit[a] = ra_check(g, RID_BIT + 7 - a, globstring[STR_PROTECT_HIDDEN + a], ((newprot ^ 15) >> (7 - a)) & 1);
+        keep[a] = ra_check(g, RID_MASK + 7 - a, "", (newmask >> (7 - a)) & 1);
+    }
+    getprot(*prot, bits);
+    lsprintf(oldtext, "%s %s", globstring[STR_PROTECT_OLD], bits);
+
+    bitcol = ra_new(g, RA_LAYOUT, VGROUP, LAYOUT_AddImage, (ULONG)ra_text(g, globstring[STR_PROTECT_NEW], 0),
+                    ADD(bit[0]), ADD(bit[1]), ADD(bit[2]), ADD(bit[3]), ADD(bit[4]), ADD(bit[5]), ADD(bit[6]),
+                    ADD(bit[7]), TAG_END);
+    keepcol = ra_new(g, RA_LAYOUT, VGROUP, LAYOUT_AddImage, (ULONG)ra_text(g, globstring[STR_PROTECT_MASK], 0),
+                     ADD(keep[0]), ADD(keep[1]), ADD(keep[2]), ADD(keep[3]), ADD(keep[4]), ADD(keep[5]), ADD(keep[6]),
+                     ADD(keep[7]), TAG_END);
+    presets = ra_new(g, RA_LAYOUT, VGROUP, LAYOUT_AddImage, (ULONG)ra_text(g, oldtext, 1),
+                     ADD(ra_button(g, RID_SETALL, globstring[STR_PROTECT_ALL_BITS])), CHILD_WeightedHeight, 0,
+                     ADD(ra_button(g, RID_SETNONE, globstring[STR_PROTECT_NONE])), CHILD_WeightedHeight, 0,
+                     ADD(ra_button(g, RID_TOGGLE, globstring[STR_PROTECT_TOGGLE])), CHILD_WeightedHeight, 0,
+                     ADD(ra_button(g, RID_REVERT, globstring[STR_PROTECT_REVERT])), CHILD_WeightedHeight, 0, TAG_END);
+    middle = ra_new(g, RA_LAYOUT, HGROUP, FRAME, ADD(bitcol), ADD(keepcol), CHILD_WeightedWidth, 0, ADD(presets),
+                    TAG_END);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(middle), ADD(ra_buttonrow(g, RID_OKAY, buttons, 3)), CHILD_WeightedHeight, 0,
+                  TAG_END);
+
+    if (!ra_open(g, globstring[STR_SELECT_PROTECTION_BITS], Window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+
+    while (ret < 0) {
+        event = ra_event(g, &id, &code);
+        change = 0;
+        if (event == EV_GADGET) {
+            switch (id) {
+                case RID_OKAY: event = EV_OKAY; break;
+                case RID_CANCEL: event = EV_CANCEL; break;
+                case RID_ALL: ret = 2; break;
+                case RID_SETALL: newprot = 240; change = 1; break;
+                case RID_SETNONE: newprot = 15; change = 1; break;
+                case RID_TOGGLE: newprot = ~newprot & 255; change = 1; break;
+                case RID_REVERT: newprot = *prot; change = 1; break;
+                default:
+                    if (id >= RID_BIT && id < RID_BIT + 8) {
+                        a = id - RID_BIT;
+                        newprot &= ~(1 << a);
+                        if (!ra_get(bit[7 - a], GA_Selected) == (a < 4)) newprot |= 1 << a;
+                    }
+                    else if (id >= RID_MASK && id < RID_MASK + 8) {
+                        a = id - RID_MASK;
+                        newmask &= ~(1 << a);
+                        if (ra_get(keep[7 - a], GA_Selected)) newmask |= 1 << a;
+                    }
+                    break;
+            }
+        }
+        if (change)
+            for (a = 0; a < 8; a++) ra_set(g, bit[a], GA_Selected, ((newprot ^ 15) >> (7 - a)) & 1, TAG_END);
+        if (event == EV_CANCEL)
+            ret = 0;
+        else if (event == EV_OKAY)
+            ret = 1;
+    }
+    if (ret) {
+        *prot = newprot;
+        *mask = newmask;
+    }
+    ra_enddialog(g);
+    return (ret);
+}
+
+/* MakeLink: NAME receives the full path of the link, DEST the target, *TYPE 0 = soft, 1 = hard. */
+int ra_getmakelinkdata(char *namebuf, char *destbuf, int *type)
+{
+    enum { RID_OKAY = 1, RID_CANCEL, RID_TYPE, RID_NAME, RID_DEST, RID_FILE };
+    char *buttons[2] = { globstring[STR_OKAY], globstring[STR_CANCEL] };
+    char *types[3] = { globstring[STR_MAKELINK_TYPE_SOFT], globstring[STR_MAKELINK_TYPE_HARD], NULL };
+    struct RaGui *g;
+    Object *typegad, *name, *dest, *file, *fields, *destline, *root;
+    int id, code, event, ret = -1;
+
+    if (!(g = ra_dialog(Window, RAF(RA_STRING) | RAF(RA_CHOOSER)))) return (RA_FAILED);
+
+    typegad = ra_chooser(g, RID_TYPE, types, *type ? 1 : 0);
+    name = ra_string(g, RID_NAME, namebuf, 107, 36);
+    dest = ra_string(g, RID_DEST, destbuf, 255, 36);
+    file = ra_new(g, RA_BUTTON, GA_ID, RID_FILE, GA_RelVerify, TRUE, GA_TabCycle, TRUE, BUTTON_AutoButton, BAG_POPFILE,
+                  TAG_END);
+    destline = ra_new(g, RA_LAYOUT, HGROUP, ADD(dest), ADD(file), CHILD_WeightedWidth, 0, TAG_END);
+    fields = ra_new(g, RA_LAYOUT, VGROUP, ADD(typegad), CHILD_Label, (ULONG)ra_label(g, globstring[STR_MAKELINK_TYPE]),
+                    ADD(name), CHILD_Label, (ULONG)ra_label(g, globstring[STR_MAKELINK_NAME]), ADD(destline),
+                    CHILD_Label, (ULONG)ra_label(g, globstring[STR_MAKELINK_DESTINATION]), TAG_END);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(fields), ADD(ra_buttonrow(g, RID_OKAY, buttons, 2)), CHILD_WeightedHeight, 0,
+                  TAG_END);
+
+    if (!ra_open(g, globstring[STR_ENTER_MAKELINK_PARAMS], Window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+    ra_activate(g, root, name);
+
+    while (ret < 0) {
+        event = ra_event(g, &id, &code);
+        if (event == EV_GADGET) {
+            switch (id) {
+                case RID_OKAY: event = EV_OKAY; break;
+                case RID_CANCEL: event = EV_CANCEL; break;
+                case RID_NAME:
+                case RID_DEST: /* Return only leaves the field: both must be filled in */
+                    if ((event = ra_stringevent(code)) == EV_OKAY) event = EV_NONE;
+                    break;
+                case RID_FILE: {
+                    struct DOpusFileReq filereq;
+                    char text[256], dirbuf[256], filebuf[FILEBUF_SIZE], *ptr;
+
+                    ra_getstring(dest, text, 256);
+                    memset(&filereq, 0, sizeof(filereq));
+                    filereq.dirbuf = dirbuf;
+                    filereq.filebuf = filebuf;
+                    filereq.window = g->win;
+                    filereq.x = -2;
+                    filereq.y = -2;
+                    filereq.lines = 15;
+                    filereq.title = globstring[STR_FILE_REQUEST];
+
+                    filebuf[0] = 0;
+                    LStrCpy(dirbuf, text);
+                    if ((ptr = BaseName(dirbuf)) > dirbuf) {
+                        LStrnCpy(filebuf, ptr, FILEBUF_SIZE - 1);
+                        filebuf[FILEBUF_SIZE - 1] = 0;
+                        *ptr = 0;
+                    }
+                    else if (CheckExist(dirbuf, NULL) < 1) {
+                        dirbuf[0] = 0;
+                        LStrnCpy(filebuf, text, FILEBUF_SIZE - 1);
+                        filebuf[FILEBUF_SIZE - 1] = 0;
+                    }
+                    ra_busy(g, 1);
+                    if (FileRequest(&filereq)) {
+                        TackOn(dirbuf, filebuf, 256);
+                        if (strlen(dirbuf) < 255) ra_set(g, dest, STRINGA_TextVal, (ULONG)dirbuf, TAG_END);
+                    }
+                    ra_busy(g, 0);
+                    break;
+                }
+            }
+        }
+        if (event == EV_CANCEL)
+            ret = 0;
+        else if (event == EV_OKAY)
+            ret = 1;
+    }
+    if (ret) {
+        char text[108];
+
+        ra_getstring(name, text, 108);
+        strcpy(namebuf, str_pathbuffer[data_active_window]);
+        TackOn(namebuf, text, 256);
+        ra_getstring(dest, destbuf, 256);
+        *type = ra_get(typegad, CHOOSER_Selected) ? 1 : 0;
+    }
+    ra_enddialog(g);
+    return (ret);
+}
+
+/* Search (also used by the text viewer, which runs as its own process with WINDOW). 1 = search, 0 = cancel. */
+int ra_get_search_data(char *buffer, int *flagptr, struct Window *window)
+{
+    enum { RID_OKAY = 1, RID_CANCEL, RID_TEXT, RID_CASE, RID_WILD, RID_WORD };
+    char *buttons[2] = { globstring[STR_OKAY], globstring[STR_CANCEL] };
+    struct RaGui *g;
+    Object *text, *nocase, *wild, *word, *options, *root;
+    int id, code, event, flags, ret = -1;
+
+    if (!(g = ra_dialog(window, RAF(RA_STRING) | RAF(RA_CHECKBOX)))) return (RA_FAILED);
+
+    text = ra_string(g, RID_TEXT, buffer, 80, 38);
+    nocase = ra_check(g, RID_CASE, globstring[STR_SEARCH_NO_CASE], *flagptr & SEARCH_NOCASE);
+    wild = ra_check(g, RID_WILD, globstring[STR_SEARCH_WILD], *flagptr & SEARCH_WILDCARD);
+    word = ra_check(g, RID_WORD, globstring[STR_SEARCH_ONLYWORD], *flagptr & SEARCH_ONLYWORDS);
+    options = ra_new(g, RA_LAYOUT, VGROUP, FRAME, ADD(nocase), ADD(wild), ADD(word), TAG_END);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(text), CHILD_WeightedHeight, 0, ADD(options),
+                  ADD(ra_buttonrow(g, RID_OKAY, buttons, 2)), CHILD_WeightedHeight, 0, TAG_END);
+
+    if (!ra_open(g, globstring[STR_ENTER_SEARCH_STRING], window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+    ra_activate(g, root, text);
+
+    while (ret < 0) {
+        event = ra_event(g, &id, &code);
+        if (event == EV_GADGET) {
+            switch (id) {
+                case RID_OKAY: event = EV_OKAY; break;
+                case RID_CANCEL: event = EV_CANCEL; break;
+                case RID_TEXT: event = ra_stringevent(code); break;
+                case RID_CASE:
+                case RID_WILD:
+                case RID_WORD: ra_activate(g, root, text); break;
+            }
+        }
+        if (event == EV_CANCEL)
+            ret = 0;
+        else if (event == EV_OKAY)
+            ret = 1;
+    }
+
+    /* the classic requester edits buffer and flags in place: they are kept after Cancel, too */
+    ra_getstring(text, buffer, 80);
+    flags = *flagptr & ~(SEARCH_NOCASE | SEARCH_WILDCARD | SEARCH_ONLYWORDS);
+    if (ra_get(nocase, GA_Selected)) flags |= SEARCH_NOCASE;
+    if (ra_get(wild, GA_Selected)) flags |= SEARCH_WILDCARD;
+    if (ra_get(word, GA_Selected)) flags |= SEARCH_ONLYWORDS;
+    *flagptr = flags;
+
+    ra_enddialog(g);
+    return (ret);
+}
+
+/* Choose one of the directories TABLE (NULL-terminated); its text goes to BUF. 1 = okay, 0 = cancel. */
+int ra_choosedir(char **table, char *buf)
+{
+    enum { RID_OKAY = 1, RID_CANCEL, RID_LIST };
+    char *buttons[2] = { globstring[STR_OKAY], globstring[STR_CANCEL] };
+    struct RaGui *g;
+    Object *list, *root;
+    int a, count, id, code, event, ret = -1;
+
+    for (count = 0; table[count]; count++);
+    if (!count || !(g = ra_dialog(Window, RAF(RA_LISTBROWSER)))) return (RA_FAILED);
+
+    list = ra_listbrowser(g, RID_LIST, table, 0);
+    root = ra_new(g, RA_LAYOUT, ROOT, LAYOUT_AddImage, (ULONG)ra_text(g, globstring[STR_PARENT_MULTI], 1),
+                  CHILD_WeightedHeight, 0, ADD(list), CHILD_MinWidth, g->dri->dri_Font->tf_XSize * 44, CHILD_MinHeight,
+                  g->dri->dri_Font->tf_YSize * 9, ADD(ra_buttonrow(g, RID_OKAY, buttons, 2)), CHILD_WeightedHeight, 0,
+                  TAG_END);
+    g->freeheight = 1;
+
+    if (!ra_open(g, globstring[STR_SELECT_A_DIRECTORY], Window, root)) {
+        ra_enddialog(g);
+        return (RA_FAILED);
+    }
+
+    while (ret < 0) {
+        event = ra_event(g, &id, &code);
+        if (event == EV_GADGET) {
+            switch (id) {
+                case RID_OKAY: event = EV_OKAY; break;
+                case RID_CANCEL: event = EV_CANCEL; break;
+                case RID_LIST:
+                    if (ra_get(list, LISTBROWSER_RelEvent) == LBRE_DOUBLECLICK) event = EV_OKAY;
+                    break;
+            }
+        }
+        if (event == EV_CANCEL)
+            ret = 0;
+        else if (event == EV_OKAY) {
+            a = ra_get(list, LISTBROWSER_Selected);
+            if (a >= 0 && a < count) {
+                strcpy(buf, table[a]);
+                ret = 1;
+            }
+        }
+    }
+    ra_enddialog(g);
+    return (ret);
+}

@@ -1,0 +1,429 @@
+/*
+ * ra.c - small ReAction helper layer, see ra.h. Included by Library/ra_lib.c and Program/ra_prog.c, which bring
+ * the system headers and library bases of their component.
+ *
+ * This program is free software; you can redistribute it and/or modify it under the terms of the GNU General
+ * Public License as published by the Free Software Foundation; either version 2 of the License, or (at your
+ * option) any later version. See COPYING / GPL-README.txt.
+ */
+
+#include "ra.h"
+#include <dos/var.h>
+#include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/intuition.h>
+#include <proto/utility.h>
+#include <proto/layout.h>
+#include <proto/chooser.h>
+#include <proto/listbrowser.h>
+
+#ifndef RA_VERSION
+#define RA_VERSION   44   /* AmigaOS 3.5 */
+#endif
+#define RA_STACKFREE 7000 /* bytes of free stack needed to build and handle a ReAction window */
+
+static const char *const ra_classname[RA_NUMCLASSES] = {
+    "window.class",           "gadgets/layout.gadget",      "gadgets/button.gadget",
+    "images/label.image",     "gadgets/string.gadget",      "gadgets/checkbox.gadget",
+    "gadgets/chooser.gadget", "gadgets/listbrowser.gadget", "gadgets/fuelgauge.gadget",
+};
+
+static int ra_missing; /* window.class is not installed: do not search the disk again for every requester */
+
+/* Every class library returns its class with its first function (offset -30). */
+static Class *ra_class(struct Library *base)
+{
+    register Class *cl __asm("d0");
+    register struct Library *lib __asm("a6") = base;
+
+    __asm volatile("jsr a6@(-30:W)" : "=r"(cl) : "r"(lib) : "d1", "a0", "a1", "cc", "memory");
+    return (cl);
+}
+
+/* DoMethodA() of amiga.lib. */
+static ULONG ra_method(Object *obj, APTR msg)
+{
+    return (CallHookPkt((struct Hook *)OCLASS(obj), obj, msg));
+}
+
+/*
+ * Open CLASSES (RAF_ bits) for a requester on SCREEN. Returns 0 if ReAction cannot be used here. ra_end() must be
+ * called in both cases.
+ */
+int ra_begin(struct RaGui *g, struct Screen *screen, ULONG classes)
+{
+    struct Task *task = FindTask(NULL);
+    char buf[4];
+    int a;
+
+    memset(g, 0, sizeof(*g));
+
+    /* The classes may be loaded from disk and use DOS: only a process can do that. */
+    if (ra_missing || !screen || task->tc_Node.ln_Type != NT_PROCESS) return (0);
+    if ((char *)&a < (char *)task->tc_SPLower || (char *)&a > (char *)task->tc_SPUpper ||
+        (char *)&a - (char *)task->tc_SPLower < RA_STACKFREE)
+        return (0);
+    if (GetVar("DOpusNoReAction", buf, sizeof(buf), 0) >= 0) return (0);
+
+    classes |= RAF_BASIC;
+    for (a = 0; a < RA_NUMCLASSES; a++) {
+        if (!(classes & RAF(a))) continue;
+        if (!(g->base[a] = OpenLibrary((char *)ra_classname[a], RA_VERSION))) {
+            if (a == RA_WINDOW) ra_missing = 1;
+            return (0);
+        }
+    }
+    g->screen = screen;
+    if (!(g->dri = GetScreenDrawInfo(screen))) return (0);
+    return (1);
+}
+
+/* Close the window and free everything. Safe after a failed ra_begin() and when called twice. */
+void ra_end(struct RaGui *g)
+{
+    struct Library *ChooserBase = g->base[RA_CHOOSER];
+    struct Library *ListBrowserBase = g->base[RA_LISTBROWSER];
+    struct Node *node;
+    int a;
+
+    /* parents were made after their children: go backwards, only over objects nobody owns */
+    for (a = g->num - 1; a >= 0; a--)
+        if (!g->owned[a]) DisposeObject(g->obj[a]);
+    g->num = 0;
+    g->winobj = NULL;
+    g->win = NULL;
+
+    for (a = 0; a < g->numlists; a++) {
+        while ((node = RemHead(&g->list[a]))) {
+            if (g->listclass[a] == RA_CHOOSER)
+                FreeChooserNode(node);
+            else
+                FreeListBrowserNode(node);
+        }
+    }
+    g->numlists = 0;
+
+    for (a = 0; a < g->nummem; a++) FreeVec(g->mem[a]);
+    g->nummem = 0;
+
+    if (g->dri) FreeScreenDrawInfo(g->screen, g->dri);
+    g->dri = NULL;
+
+    for (a = RA_NUMCLASSES - 1; a >= 0; a--) {
+        if (g->base[a]) CloseLibrary(g->base[a]);
+        g->base[a] = NULL;
+    }
+}
+
+/* Cleared memory that lives until ra_end(). */
+APTR ra_alloc(struct RaGui *g, ULONG size)
+{
+    APTR mem;
+
+    if (g->nummem == RA_MAXMEM || !(mem = AllocVec(size, MEMF_ANY | MEMF_CLEAR))) {
+        g->failed = 1;
+        return (NULL);
+    }
+    return (g->mem[g->nummem++] = mem);
+}
+
+/* NewObjectA(). The objects named in TAGS (children, labels, the window's layout) belong to the new object. */
+Object *ra_newa(struct RaGui *g, int class, struct TagItem *tags)
+{
+    struct TagItem *tag;
+    Object *obj;
+    int a;
+
+    if (g->failed || g->num == RA_MAXOBJ || !(obj = NewObjectA(ra_class(g->base[class]), NULL, tags))) {
+        g->failed = 1;
+        return (NULL);
+    }
+    for (tag = tags; tag->ti_Tag != TAG_END; tag++) {
+        if (tag->ti_Tag == LAYOUT_AddChild || tag->ti_Tag == LAYOUT_AddImage || tag->ti_Tag == CHILD_Label ||
+            tag->ti_Tag == WINDOW_Layout) {
+            for (a = 0; a < g->num; a++)
+                if (g->obj[a] == (Object *)tag->ti_Data) g->owned[a] = 1;
+        }
+    }
+    g->obj[g->num++] = obj;
+    return (obj);
+}
+
+Object *ra_new(struct RaGui *g, int class, ...)
+{
+    Object *obj;
+    va_list ap;
+
+    va_start(ap, class);
+    obj = ra_newa(g, class, (struct TagItem *)ap); /* m68k: the variable arguments are an array of longwords */
+    va_end(ap);
+    return (obj);
+}
+
+/* Row of NUM buttons of the same size with the IDs FIRST, FIRST + 1... */
+Object *ra_buttonrow(struct RaGui *g, int first, char **texts, int num)
+{
+    struct TagItem *tags, *tag;
+    int a;
+
+    if (!(tag = tags = ra_alloc(g, sizeof(struct TagItem) * (num + 3)))) return (NULL);
+    tag->ti_Tag = LAYOUT_Orientation;
+    (tag++)->ti_Data = LAYOUT_ORIENT_HORIZ;
+    tag->ti_Tag = LAYOUT_EvenSize;
+    (tag++)->ti_Data = TRUE;
+    for (a = 0; a < num; a++, tag++) {
+        tag->ti_Tag = LAYOUT_AddChild;
+        tag->ti_Data = (ULONG)ra_button(g, first + a, texts[a]);
+    }
+    tag->ti_Tag = TAG_END;
+    return (ra_newa(g, RA_LAYOUT, tags));
+}
+
+Object *ra_button(struct RaGui *g, int id, char *text)
+{
+    char *p;
+
+    /* Remember the underlined letter for ra_poll(). */
+    for (p = text; p && *p; p++) {
+        if (*p == '_' && p[1]) {
+            if (g->numkeys < RA_MAXKEYS) {
+                g->key[g->numkeys] = p[1] | 0x20;
+                g->keyid[g->numkeys++] = id;
+            }
+            break;
+        }
+    }
+    return (ra_new(g, RA_BUTTON, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, GA_Text, (ULONG)text, TAG_END));
+}
+
+Object *ra_check(struct RaGui *g, int id, char *text, int on)
+{
+    return (ra_new(g, RA_CHECKBOX, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, GA_Text, (ULONG)text,
+                   GA_Selected, on ? TRUE : FALSE, TAG_END));
+}
+
+/* String gadget for a text of SIZE bytes (with the final 0). It edits its own copy: read it with ra_getstring(). */
+Object *ra_string(struct RaGui *g, int id, char *value, int size, int visible)
+{
+    char *buf;
+    int max = (size < SG_DEFAULTMAXCHARS) ? SG_DEFAULTMAXCHARS : size;
+
+    if (!(buf = ra_alloc(g, max * 3))) return (NULL);
+    return (ra_new(g, RA_STRING, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, STRINGA_Buffer, (ULONG)buf,
+                   STRINGA_WorkBuffer, (ULONG)(buf + max), STRINGA_UndoBuffer, (ULONG)(buf + max * 2),
+                   STRINGA_MaxChars, size, STRINGA_MinVisible, visible, STRINGA_TextVal, (ULONG)value, TAG_END));
+}
+
+/* Start a new node list of g; CLASS says how its nodes are freed. */
+static struct List *ra_newlist(struct RaGui *g, int class)
+{
+    struct List *list;
+
+    if (g->numlists == RA_MAXLISTS) {
+        g->failed = 1;
+        return (NULL);
+    }
+    list = &g->list[g->numlists];
+    list->lh_Head = (struct Node *)&list->lh_Tail;
+    list->lh_Tail = NULL;
+    list->lh_TailPred = (struct Node *)&list->lh_Head;
+    g->listclass[g->numlists++] = class;
+    return (list);
+}
+
+/* Pop-up list (ReAction's cycle gadget) with the NULL-terminated LABELS. */
+Object *ra_chooser(struct RaGui *g, int id, char **labels, int selected)
+{
+    struct Library *ChooserBase = g->base[RA_CHOOSER];
+    struct TagItem tags[2];
+    struct List *list;
+    struct Node *node;
+
+    if (!(list = ra_newlist(g, RA_CHOOSER))) return (NULL);
+    for (; *labels; labels++) {
+        tags[0].ti_Tag = CNA_Text;
+        tags[0].ti_Data = (ULONG)*labels;
+        tags[1].ti_Tag = TAG_END;
+        if (!(node = AllocChooserNodeA(tags))) {
+            g->failed = 1;
+            return (NULL);
+        }
+        AddTail(list, node);
+    }
+    return (ra_new(g, RA_CHOOSER, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, CHOOSER_PopUp, TRUE,
+                   CHOOSER_Labels, (ULONG)list, CHOOSER_Selected, selected, TAG_END));
+}
+
+/* One-column list of the NULL-terminated ITEMS (the texts must stay valid until ra_end()). */
+Object *ra_listbrowser(struct RaGui *g, int id, char **items, int selected)
+{
+    struct Library *ListBrowserBase = g->base[RA_LISTBROWSER];
+    struct ColumnInfo *ci;
+    struct TagItem tags[3];
+    struct List *list;
+    struct Node *node;
+
+    if (!(ci = ra_alloc(g, sizeof(struct ColumnInfo) * 2)) || !(list = ra_newlist(g, RA_LISTBROWSER))) return (NULL);
+    ci[0].ci_Width = 100;
+    ci[1].ci_Width = -1;
+    ci[1].ci_Title = (STRPTR)-1;
+    ci[1].ci_Flags = -1;
+
+    for (; *items; items++) {
+        tags[0].ti_Tag = LBNA_Column;
+        tags[0].ti_Data = 0;
+        tags[1].ti_Tag = LBNCA_Text;
+        tags[1].ti_Data = (ULONG)*items;
+        tags[2].ti_Tag = TAG_END;
+        if (!(node = AllocListBrowserNodeA(1, tags))) {
+            g->failed = 1;
+            return (NULL);
+        }
+        AddTail(list, node);
+    }
+    return (ra_new(g, RA_LISTBROWSER, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, LISTBROWSER_ColumnInfo,
+                   (ULONG)ci, LISTBROWSER_Labels, (ULONG)list, LISTBROWSER_ShowSelected, TRUE, LISTBROWSER_Selected,
+                   selected, TAG_END));
+}
+
+/* Label for a gadget (CHILD_Label). */
+Object *ra_label(struct RaGui *g, char *text)
+{
+    return (ra_new(g, RA_LABEL, LABEL_DrawInfo, (ULONG)g->dri, LABEL_Text, (ULONG)text, TAG_END));
+}
+
+/* Text for LAYOUT_AddImage, "\n" starts a new line. Underscores are shown (file names!), they are no shortcuts. */
+Object *ra_text(struct RaGui *g, char *text, int center)
+{
+    return (ra_new(g, RA_LABEL, LABEL_DrawInfo, (ULONG)g->dri, LABEL_Underscore, 0, LABEL_Justification,
+                   center ? LJ_CENTER : LJ_LEFT, LABEL_Text, (ULONG)text, TAG_END));
+}
+
+/*
+ * Open the window with layout ROOT, centered on REF or on the screen. Returns NULL if that or any object before
+ * failed.
+ */
+struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object *root)
+{
+    ULONG method = WM_OPEN;
+    struct Library *LayoutBase = g->base[RA_LAYOUT];
+    struct LayoutLimits limits = { 0 };
+    struct Screen *scr = g->screen;
+    int public = ((scr->Flags & SCREENTYPE) != CUSTOMSCREEN);
+    int x, y, w, h;
+
+    if (g->failed || !root) return (NULL);
+    if (ref && ref->WScreen != scr) ref = NULL;
+
+    /*
+     * Center it here: WPOS_CENTERWINDOW does not do it on every version of window.class. The width is the minimum
+     * plus the borders (18 = size gadget).
+     */
+    LayoutLimits((struct Gadget *)root, &limits, g->dri->dri_Font, scr);
+    w = limits.MinWidth + scr->WBorLeft + 18;
+    h = limits.MinHeight + scr->WBorTop + scr->Font->ta_YSize + 1 + scr->WBorBottom;
+    x = ref ? ref->LeftEdge + (ref->Width - w) / 2 : (scr->Width - w) / 2;
+    y = ref ? ref->TopEdge + (ref->Height - h) / 2 : (scr->Height - h) / 2;
+    if (x + w > scr->Width) x = scr->Width - w;
+    if (y + h > scr->Height) y = scr->Height - h;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+
+    g->winobj = ra_new(g, RA_WINDOW, WA_Title, (ULONG)title, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_CloseGadget,
+                       TRUE, WA_SizeGadget, TRUE, WA_Activate, TRUE, WA_RMBTrap, TRUE,
+                       public ? WA_PubScreen : WA_CustomScreen, (ULONG)g->screen, WA_IDCMP,
+                       IDCMP_GADGETUP | IDCMP_CLOSEWINDOW | IDCMP_VANILLAKEY, WINDOW_LockHeight,
+                       g->freeheight ? FALSE : TRUE,
+                       WA_Left, x, WA_Top, y, WINDOW_Layout, (ULONG)root, TAG_END);
+    if (!g->winobj) return (NULL);
+
+    if ((g->win = (struct Window *)ra_method(g->winobj, &method))) g->sigmask = ra_get(g->winobj, WINDOW_SigMask);
+    return (g->win);
+}
+
+/*
+ * Next event (WMHI_..., CODE = its code) without waiting; WMHI_LASTMSG = none. Not every version of window.class
+ * handles the underlined letters of the buttons. A key that comes through and belongs to a button counts as a click.
+ */
+ULONG ra_poll(struct RaGui *g, int *code)
+{
+    struct {
+        ULONG MethodID;
+        WORD *code;
+    } msg;
+    WORD c = 0;
+    ULONG result;
+    int i;
+
+    msg.MethodID = WM_HANDLEINPUT;
+    msg.code = &c;
+    result = ra_method(g->winobj, &msg);
+    if ((result & WMHI_CLASSMASK) == WMHI_VANILLAKEY && (result & WMHI_KEYMASK) > ' ') {
+        for (i = 0; i < g->numkeys; i++) {
+            if (g->key[i] == ((result & WMHI_KEYMASK) | 0x20)) {
+                result = WMHI_GADGETUP | g->keyid[i];
+                c = 0;
+                break;
+            }
+        }
+    }
+    if (code) *code = (UWORD)c;
+    return (result);
+}
+
+/* Wait for the next event. */
+ULONG ra_wait(struct RaGui *g, int *code)
+{
+    ULONG result;
+
+    while ((result = ra_poll(g, code)) == WMHI_LASTMSG) Wait(g->sigmask);
+    return (result);
+}
+
+/* Set attributes of a gadget in the open window and redraw it if it asks for that. */
+void ra_set(struct RaGui *g, Object *gad, ...)
+{
+    va_list ap;
+
+    va_start(ap, gad);
+    if (SetGadgetAttrsA((struct Gadget *)gad, g->win, NULL, (struct TagItem *)ap) && g->win)
+        RefreshGList((struct Gadget *)gad, g->win, NULL, 1);
+    va_end(ap);
+}
+
+ULONG ra_get(Object *obj, ULONG attr)
+{
+    ULONG value = 0;
+
+    GetAttr(attr, obj, &value);
+    return (value);
+}
+
+/* Copy the text of a string gadget to BUF (SIZE bytes). */
+void ra_getstring(Object *obj, char *buf, int size)
+{
+    char *text = (char *)ra_get(obj, STRINGA_TextVal);
+
+    if (!text) text = "";
+    while (--size > 0 && *text) *buf++ = *text++;
+    *buf = 0;
+}
+
+/* Put the cursor into string gadget GAD. */
+void ra_activate(struct RaGui *g, Object *root, Object *gad)
+{
+    struct Library *LayoutBase = g->base[RA_LAYOUT];
+
+    ActivateLayoutGadget((struct Gadget *)root, g->win, NULL, (ULONG)gad);
+}
+
+/* Block (BUSY = 1) or release the window while another requester is open. */
+void ra_busy(struct RaGui *g, int busy)
+{
+    struct TagItem tags[2];
+
+    tags[0].ti_Tag = WA_BusyPointer;
+    tags[0].ti_Data = busy;
+    tags[1].ti_Tag = TAG_END;
+    SetAttrsA(g->winobj, tags);
+}

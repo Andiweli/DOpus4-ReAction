@@ -37,6 +37,7 @@ the existing commercial status of Directory Opus 5.
  */
 
 #include "dopus.h"
+#include "radialogs.h"
 
 enum { PM_CANCEL, PM_OKAY };
 
@@ -77,6 +78,38 @@ struct TagItem pm_lister[] = { { RO_Type, OBJECT_LISTVIEW },
                *pm_gadgets[] = { pm_okay_gadget, pm_cancel_gadget, NULL };
 
 /*
+ * All parents of LOCK and the directories of multi-assigns as a NULL-terminated table of strings, in KEY's memory.
+ * Same contents as the list of the classic requester below. NULL = no memory.
+ */
+static char **parent_table(BPTR lock, struct DOpusRemember **key)
+{
+    char buf[256], **table;
+    BPTR parentlock, temp;
+    int a, count = 0;
+
+    for (parentlock = DupLock(lock); parentlock; parentlock = temp) {
+        count += 1 + get_multi_volume(parentlock, NULL, NULL);
+        temp = ParentDir(parentlock);
+        UnLock(parentlock);
+    }
+    if (!(table = LAllocRemember(key, (count + 1) * sizeof(char *), MEMF_CLEAR))) return (NULL);
+
+    count = 0;
+    for (parentlock = DupLock(lock); parentlock; parentlock = temp) {
+        PathName(parentlock, buf, 256);
+        if ((table[count] = LAllocRemember(key, (a = (strlen(buf) + 3)), 0))) {
+            strcpy(table[count], buf);
+            TackOn(table[count], NULL, a - 1);
+            ++count;
+        }
+        count += get_multi_volume(parentlock, &table[count], key);
+        temp = ParentDir(parentlock);
+        UnLock(parentlock);
+    }
+    return (table);
+}
+
+/*
  * Go to the parent of PATH; if PATH is a multi-directory assign, ask which of its directories (list requester).
  * Returns 1 if the path changed.
  */
@@ -95,6 +128,20 @@ char *path;
     ULONG lastseconds = 0, lastmicros = 0, seconds, micros;
 
     if (!(lock = Lock(path, ACCESS_READ))) return (0);
+
+    /* AmigaOS 3.5+: ReAction window (radialogs.c); below is the classic requester for older systems */
+    {
+        struct DOpusRemember *key = NULL;
+
+        a = RA_FAILED;
+        if ((table = parent_table(lock, &key)) && (a = ra_choosedir(table, buf)) == 1)
+            strcpy(path, LStrnCmp(buf, "  + ", 4) ? buf : &buf[4]);
+        LFreeRemember(&key);
+        if (a != RA_FAILED) {
+            UnLock(lock);
+            return (a);
+        }
+    }
 
     fix_requester(&pm_req, globstring[STR_SELECT_A_DIRECTORY]);
 

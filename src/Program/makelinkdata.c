@@ -36,6 +36,7 @@ the existing commercial status of Directory Opus 5.
  */
 
 #include "dopus.h"
+#include "radialogs.h"
 
 enum { MAKELINK_CANCEL, MAKELINK_OKAY, MAKELINK_NAME, MAKELINK_DESTNAME, MAKELINK_DESTSELECT, MAKELINK_TYPE };
 
@@ -178,6 +179,10 @@ int getmakelinkdata(char *namebuf, char *destbuf, int *type)
     char makelink_namebuf[108], makelink_destbuf[256];
     int makelink_type;
     int ret = 0;
+
+    /* AmigaOS 3.5+: ReAction window (radialogs.c); below is the classic requester for older systems */
+    if ((ret = ra_getmakelinkdata(namebuf, destbuf, type)) != RA_FAILED) return (ret);
+    ret = 0;
 
     strcpy(makelink_namebuf, namebuf);
     strcpy(makelink_destbuf, destbuf);

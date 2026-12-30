@@ -8,7 +8,6 @@ rm -rf obj out; mkdir -p out
 rm -f lib/libpchg.a; m68k-amigaos-ar qc lib/libpchg.a obj/pchg/*.o && m68k-amigaos-ranlib lib/libpchg.a
 ./link-program.sh
 ./link-others.sh
-./build-trace.sh
-./build-nodetach.sh
-./build-stage.sh
+# diagnostic builds: DIAG=1 ./build-all.sh
+if [ -n "$DIAG" ]; then ./build-trace.sh & ./build-nodetach.sh & ./build-stage.sh & wait; fi
 echo; ls -la out

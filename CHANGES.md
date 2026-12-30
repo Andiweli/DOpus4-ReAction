@@ -1,5 +1,16 @@
 # Functional changes (beyond the porting fixes), newest last
 
+
+## ReAction edition, step 1 (based on 4.22)
+
+- Messages and questions, the progress window and six dialogs (Rename, Select, Protect, MakeLink, Search, list of parent
+  directories) are ReAction windows: they can be moved and closed with the close gadget, and follow the screen font.
+- Files: src/ra (helper layer), src/Library/ra_lib.c, src/Program/ra_prog.c, radialogs.c, raprogress.c.
+- ReAction (V44, AmigaOS 3.5 and newer) is opened at run time. Without it, with too little stack or after
+  "SetEnv DOpusNoReAction 1" the former windows are used, so AmigaOS 3.0 and 3.1 still work.
+- Not changed: listers, buttons, viewer, ConfigOpus, and the dialogs of DOpus_Disk, DOpus_Icon and DOpus_Print.
+- Build: common.sh looks for the compiler in /opt/m68k-amigaos (or $TOOLCHAIN), modules are compiled in parallel.
+
 ## Rename never destroys a non-empty directory  (Program/main22.c, FUNC_RENAME)
 Renaming onto an existing *non-empty directory* used to delete that directory recursively (Bugs.txt: "needs fixing ASAP"; fixed in
 the OS4 line, 4.17.36 / 4.18.18). Now: error "object exists" through the normal Retry/Skip/Abort requester; nothing is deleted.

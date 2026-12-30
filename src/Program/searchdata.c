@@ -34,6 +34,7 @@ the existing commercial status of Directory Opus 5.
  */
 
 #include "dopus.h"
+#include "radialogs.h"
 #include "searchdata.h"
 
 enum { SEARCH_TEXT, SEARCH_CASE, SEARCH_WILD, SEARCH_ONLYWORD, SEARCH_OKAY, SEARCH_CANCEL };
@@ -140,6 +141,9 @@ struct TextFont *font;
     struct RequesterBase search_req;
     struct StringExtend extend;
     int a, flags;
+
+    /* AmigaOS 3.5+: ReAction window (radialogs.c); below is the classic requester for older systems */
+    if ((a = ra_get_search_data(buffer, flagptr, window)) != RA_FAILED) return (a);
 
     flags = *flagptr;
 

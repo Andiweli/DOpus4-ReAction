@@ -31,6 +31,11 @@ the existing commercial status of Directory Opus 5.
 /* simplerequest.c - DOpus's message requester (text + buttons, optionally a string gadget) (dopus.library) */
 
 #include "dopuslib.h"
+
+/* ra_lib.c */
+#define RA_FAILED ((int)0x80000001)
+int ra_simplerequest(struct Window *window, struct DOpusSimpleRequest *simple);
+
 /*
  * Open a requester for SIMPLE (text, buttons, optional string gadget) on WINDOW, wait for an answer and close
  * it. Returns the value of the pressed button. Keys work too: Return = first button, Esc = last one, shortcut
@@ -57,6 +62,10 @@ int __saveds DoDoSimpleRequest(register struct Window *window __asm("a0"),
     USHORT code;
 
     if (!simple) return (0);
+
+    /* AmigaOS 3.5+: ReAction window. The rest of this function is the classic requester for older systems. */
+    if ((a = ra_simplerequest(window, simple)) != RA_FAILED) return (a);
+
     if (!window) {
         screen = IntuitionBase->FirstScreen;
         fnt = GfxBase->DefaultFont;

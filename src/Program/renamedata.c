@@ -39,6 +39,7 @@ the existing commercial status of Directory Opus 5.
 */
 
 #include "dopus.h"
+#include "radialogs.h"
 
 enum { RENAME_CANCEL, RENAME_OKAY, RENAME_SKIP, RENAME_OLDNAME, RENAME_NEWNAME };
 
@@ -130,6 +131,10 @@ char *src, *dst;
     USHORT code, gadgetid, qual;
     struct Window *rwindow;
     struct Gadget *gadlist;
+    int result;
+
+    /* AmigaOS 3.5+: ReAction window (radialogs.c); below is the classic requester for older systems */
+    if ((result = ra_getrenamedata(src, dst)) != RA_FAILED) return (result);
 
     fix_requester(&rename_req, globstring[STR_ENTER_NEW_NAME]);
 

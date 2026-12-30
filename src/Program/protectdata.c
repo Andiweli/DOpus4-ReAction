@@ -34,6 +34,7 @@ the existing commercial status of Directory Opus 5.
  */
 
 #include "dopus.h"
+#include "radialogs.h"
 
 enum {
     PROTECT_SET_ALL = 10,
@@ -216,6 +217,9 @@ int *prot, *mask;
     struct Gadget *gadlist;
     Object_Border *old_text, *new_text, *mask_text;
     struct Window *pwindow;
+
+    /* AmigaOS 3.5+: ReAction window (radialogs.c); below is the classic requester for older systems */
+    if ((a = ra_getprotectdata(prot, mask)) != RA_FAILED) return (a);
 
     for (a = 0; a < 8; a++) prot_template[a] = str_protbits[7 - a];
     prot_template[8] = 0;

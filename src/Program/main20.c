@@ -38,6 +38,7 @@ the existing commercial status of Directory Opus 5.
  */
 
 #include "dopus.h"
+#include "radialogs.h"
 #include <setjmp.h>
 
 extern jmp_buf stk_quit; /* main.c: set while DOpus runs on its own stack */
@@ -209,6 +210,7 @@ void remclock()
  */
 void removehotkeys()
 {
+    ra_progressquit();
     if (hotkeymsg_port) {
         dotaskmsg(hotkeymsg_port, TASK_QUIT, 0, 0, NULL, 0);
         DeleteTask(hotkey_task);
@@ -285,6 +287,10 @@ int flag;
 {
     if (port) {
         struct dopustaskmsg taskmsg;
+        struct MsgPort *raport;
+
+        /* the progress window is a ReAction window with its own process if possible (raprogress.c) */
+        if (port == hotkeymsg_port && (raport = ra_progressport(command))) port = raport;
 
         taskmsg.msg.mn_Node.ln_Type = NT_MESSAGE;
         taskmsg.msg.mn_ReplyPort = general_port;
