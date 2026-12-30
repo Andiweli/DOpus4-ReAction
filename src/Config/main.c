@@ -50,6 +50,7 @@ the existing commercial status of Directory Opus 5.
  */
 
 #include "config.h"
+#include "cfgra.h"
 
 #define LIB_VER 22
 #define LIB_REV 20
@@ -448,6 +449,7 @@ char *argv[];
 
     if (config->scrdepth < 2) config->scrdepth += 2;
 
+    if (cfg_classic) cfg_ra = cra_start(); /* ReAction windows, unless the menu layout was chosen */
     open_screen();
 
     cfg_clean_hash = cfg_hash_main(); /* the configuration as DirectoryOpus (or the file) gave it */
@@ -455,6 +457,20 @@ char *argv[];
     giveconfig();
     g_undo = undo;
     strcpy(g_oldconfigname, oldconfigname);
+    if (cfg_ra) {
+        switch (cra_mainloop()) {
+            case ID_CANCEL:
+                doundo(g_undo, UNDO_ALL);
+                strcpy(configname, g_oldconfigname);
+                lchanged = changed = 0; /* fall through */
+            case ID_OKAY:
+                doundo(g_undo, 0);
+                quit();
+        }
+        cfg_ra = 0; /* ReAction failed (memory, screen too small): go on with the classic windows */
+        close_screen();
+        open_screen();
+    }
     FOREVER
     {
         if (cfg_classic)
@@ -490,7 +506,7 @@ int page, sub;
 /* Close everything and end ConfigOpus (telling DirectoryOpus if it was started by it). */
 void quit()
 {
-    if (Window) SetBusyPointer(Window);
+    if (Window && !cfg_ra) SetBusyPointer(Window);
     if (cmdport) {
         giveconfig();
         configmsg(CONFIG_ALL_DONE);
@@ -606,7 +622,7 @@ struct ConfigStuff *cstuff;
     cstuff->firstbank = firstbank;
     cstuff->curbank = curbank;
     cstuff->firsthotkey = firsthotkey;
-    if (!Screen && Window) {
+    if (!Screen && Window && !cfg_ra) {
         config->config_x = Window->LeftEdge;
         config->config_y = Window->TopEdge;
     }
@@ -2224,6 +2240,7 @@ void open_screen()
         }
 
         if (!usedopusscr) configscr.Depth = config->scrdepth;
+        if (cfg_ra && configscr.Height < 256) configscr.Height = 256; /* the ReAction windows are higher */
         if (!onworkbench) {
             /*if (version2 >= OSVER_39)*/ {
                 /* 4.21: the new screen must be visible where the user is looking. Reference = the public screen
@@ -2249,7 +2266,13 @@ void open_screen()
                 if (scr_taglist[1].ti_Data == INVALID_ID) scr_taglist[1].ti_Data = HIRES_KEY;
             }
             theme_fit_title();
+            /* a public screen: not every version of window.class opens a window on a private one */
+            scr_taglist[2].ti_Tag = cfg_ra ? SA_PubName : TAG_IGNORE;
             while (!(Screen = OpenScreen((struct NewScreen *)&configscr))) {
+                if (scr_taglist[2].ti_Tag != TAG_IGNORE) { /* perhaps the name is in use */
+                    scr_taglist[2].ti_Tag = TAG_IGNORE;
+                    continue;
+                }
                 if (configscr.Depth <= 2) quit();
                 --configscr.Depth;
             }
@@ -2259,6 +2282,7 @@ void open_screen()
                 CloseScreen(Screen);
                 if (!(Screen = OpenScreen((struct NewScreen *)&configscr))) quit();
             }
+            if (scr_taglist[2].ti_Tag == SA_PubName) PubScreenStatus(Screen, 0);
             ShowTitle(Screen, FALSE);
             usescreen = Screen;
         }
@@ -2287,13 +2311,23 @@ void open_screen()
         if (configwin.Height + configwin.TopEdge > usescreen->Height)
             configwin.TopEdge = usescreen->Height - configwin.Height;
 
-        if (!(Window = OpenWindow(&configwin))) quit();
+        if (cfg_ra) { /* only a point: see cfgra.h */
+            struct NewWindow small = configwin;
+
+            small.LeftEdge = small.TopEdge = 0;
+            small.Width = small.Height = 1;
+            small.Flags = WFLG_BORDERLESS | WFLG_BACKDROP | WFLG_NOCAREREFRESH;
+            small.IDCMPFlags = 0;
+            if (!(Window = OpenWindow(&small))) quit();
+        }
+        else if (!(Window = OpenWindow(&configwin)))
+            quit();
 
         if (!Screen) SetWindowTitles(Window, (char *)-1, configscr.DefaultTitle);
 
         rp = Window->RPort;
         projectmenu.NextMenu = PAGESNEXT;
-        FSSetMenuStrip(Window, &projectmenu);
+        if (!cfg_ra) FSSetMenuStrip(Window, &projectmenu);
 
         x_off = x_base = Window->BorderLeft;
         y_off = Window->BorderTop;

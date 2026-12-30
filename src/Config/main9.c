@@ -31,6 +31,7 @@ the existing commercial status of Directory Opus 5.
 /* main9.c - ConfigOpus: help, button clipboard file, menus, translated texts, list window set-up */
 
 #include "config.h"
+#include "cfgra.h"
 #include <proto/powerpacker.h>
 
 /* Read ConfigOpus's help file into memory: CO_<language>.HLP, else ConfigOpus.HLP. */
@@ -158,6 +159,12 @@ char *text;
             pos = 0;
         else
             ++pos;
+    }
+
+    if (cfg_ra) {
+        cra_list(currenthelpname, helpbuf, NULL, NULL, 14);
+        LFreeRemember(&key);
+        return;
     }
 
     setup_list_window(&requestwin, &helplist, &helpcancelgad, 1);

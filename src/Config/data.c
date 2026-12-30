@@ -57,6 +57,7 @@ struct TagItem
     scr_taglist[]={
         {SA_Pens,(ULONG)drawinfo},
         {SA_DisplayID,0},
+        {TAG_IGNORE,(ULONG)"ConfigOpus"}, /* SA_PubName: see open_screen() */
         {TAG_END,0}};
 
 struct ExtNewScreen configscr={

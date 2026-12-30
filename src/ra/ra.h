@@ -53,14 +53,18 @@ enum {
 #define RAF(x)    (1L << (x))
 #define RAF_BASIC (RAF(RA_WINDOW) | RAF(RA_LAYOUT) | RAF(RA_BUTTON) | RAF(RA_LABEL))
 
+#ifndef RA_MAXOBJ /* ConfigOpus needs more */
 #define RA_MAXOBJ   100
 #define RA_MAXMEM   24
 #define RA_MAXLISTS 6
+#endif
 
 /* "not done with ReAction, use the classic requester" */
 #define RA_FAILED ((int)0x80000001)
 
+#ifndef RA_MAXKEYS
 #define RA_MAXKEYS 16
+#endif
 
 struct RaGui {
     struct Library *base[RA_NUMCLASSES];
@@ -87,6 +91,9 @@ struct RaGui {
     ULONG idcmp;                  /* set before ra_open(): more IDCMP classes */
     ULONG extrasig;               /* ra_wait() also returns (WMHI_IGNORE) for these signals */
     int diskchange;               /* a disk was inserted or removed (with IDCMP_DISKINSERTED | IDCMP_DISKREMOVED) */
+    int compact;                  /* set before the first ra_new(): little space between lines (low screens) */
+    int rawkeys;                  /* set before ra_open(): every key comes as IDCMP_RAWKEY, none as a letter */
+    UWORD rawcode, rawqual;       /* the last key (with IDCMP_RAWKEY) */
     struct Hook hook;
     int freeheight; /* set before ra_open(): the user can change the window's height (lists) */
 };

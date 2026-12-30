@@ -870,7 +870,7 @@ int bit;
     if (FileRequest(&filereq)) {
         strcpy(buf, dirbuf);
         if (bit == 0) TackOn(buf, filebuf, 256);
-        RefreshStrGad(gad, Window);
+        if (gad) RefreshStrGad(gad, Window);
         return (1);
     }
     return (0);

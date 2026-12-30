@@ -168,8 +168,30 @@ static Class *ra_pageclass(struct RaGui *g)
     return (g->pagebase ? ra_class(g->pagebase) : NULL);
 }
 
+static Object *ra_make(struct RaGui *g, int class, struct TagItem *alltags, struct TagItem *tags);
+
 /* NewObjectA(). The objects named in TAGS (children, labels, the window's layout) belong to the new object. */
 Object *ra_newa(struct RaGui *g, int class, struct TagItem *tags)
+{
+    struct TagItem *tag, tight[4];
+
+    if (g->compact && class == RA_LAYOUT) {
+        for (tag = tags; tag->ti_Tag != TAG_END; tag++) {
+            if (tag->ti_Tag != LAYOUT_Orientation || tag->ti_Data != LAYOUT_ORIENT_VERT) continue;
+            tight[0].ti_Tag = LAYOUT_InnerSpacing;
+            tight[1].ti_Tag = LAYOUT_TopSpacing;
+            tight[2].ti_Tag = LAYOUT_BottomSpacing;
+            tight[0].ti_Data = tight[1].ti_Data = tight[2].ti_Data = 1;
+            tight[3].ti_Tag = TAG_MORE;
+            tight[3].ti_Data = (ULONG)tags;
+            return (ra_make(g, class, tight, tags));
+        }
+    }
+    return (ra_make(g, class, tags, tags));
+}
+
+/* NewObjectA() with ALLTAGS; TAGS = the part of them that may name other objects. */
+static Object *ra_make(struct RaGui *g, int class, struct TagItem *alltags, struct TagItem *tags)
 {
     struct TagItem *tag;
     Class *cl;
@@ -178,7 +200,7 @@ Object *ra_newa(struct RaGui *g, int class, struct TagItem *tags)
 
     ra_log("new", class, g->num);
     if (g->failed || g->num == RA_MAXOBJ ||
-        !(cl = (class == RA_PAGE) ? ra_pageclass(g) : ra_class(g->base[class])) || !(obj = NewObjectA(cl, NULL, tags))) {
+        !(cl = (class == RA_PAGE) ? ra_pageclass(g) : ra_class(g->base[class])) || !(obj = NewObjectA(cl, NULL, alltags))) {
         ra_log("NewObject failed", class, g->num);
         g->failed = 1;
         return (NULL);
@@ -477,11 +499,16 @@ Object *ra_text(struct RaGui *g, char *text, int center)
                    center ? LJ_CENTER : LJ_LEFT, LABEL_Text, (ULONG)text, TAG_END));
 }
 
-/* Called by window.class for each disk change: it has no event of its own for that. */
+/* Called by window.class for each disk change and key: it has no event of its own for the first, and does not tell
+   the qualifier of the second. */
 static ULONG ra_idcmphook(register struct Hook *hook __asm("a0"), register Object *obj __asm("a2"),
                           register struct IntuiMessage *msg __asm("a1"))
 {
     if (msg->Class & (IDCMP_DISKINSERTED | IDCMP_DISKREMOVED)) ((struct RaGui *)hook->h_Data)->diskchange = 1;
+    if (msg->Class == IDCMP_RAWKEY) {
+        ((struct RaGui *)hook->h_Data)->rawcode = msg->Code;
+        ((struct RaGui *)hook->h_Data)->rawqual = msg->Qualifier;
+    }
     return (0);
 }
 
@@ -495,11 +522,12 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     struct Library *LayoutBase = g->base[RA_LAYOUT];
     struct LayoutLimits limits = { 0 };
     struct Screen *scr = g->screen;
+    ULONG hookbits;
     int x, y, w, h;
 
     ra_log("open", g->failed, (long)root);
     if (g->failed || !root) return (NULL);
-    if (ref && ref->WScreen != scr) ref = NULL;
+    if (ref && (ref->WScreen != scr || ref->Width < 20)) ref = NULL; /* (ConfigOpus has a window that is only a point) */
 
     /*
      * Center it here: WPOS_CENTERWINDOW does not do it on every version of window.class. The width is the minimum
@@ -510,6 +538,8 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
     h = limits.MinHeight + scr->WBorTop + scr->Font->ta_YSize + 1 + scr->WBorBottom;
     x = ref ? ref->LeftEdge + (ref->Width - w) / 2 : (scr->Width - w) / 2;
     y = ref ? ref->TopEdge + (ref->Height - h) / 2 : (scr->Height - h) / 2;
+    ra_log("size", w, h);
+    ra_log("screen", scr->Width, scr->Height);
     if (x + w > scr->Width) x = scr->Width - w;
     if (y + h > scr->Height) y = scr->Height - h;
     if (x < 0) x = 0;
@@ -517,15 +547,15 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
 
     g->hook.h_Entry = (HOOKFUNC)ra_idcmphook;
     g->hook.h_Data = g;
+    hookbits = g->idcmp & (IDCMP_DISKINSERTED | IDCMP_DISKREMOVED | IDCMP_RAWKEY);
 
     g->winobj = ra_new(g, RA_WINDOW, WA_Title, (ULONG)title, WA_DragBar, TRUE, WA_DepthGadget, TRUE, WA_CloseGadget,
                        TRUE, WA_SizeGadget, TRUE, WA_Activate, TRUE, WA_RMBTrap, TRUE,
                        /* WA_CustomScreen wins and also works for private screens; AROS only looks at WA_PubScreen */
                        WA_PubScreen, (ULONG)g->screen, WA_CustomScreen, (ULONG)g->screen, WA_IDCMP,
-                       IDCMP_GADGETUP | IDCMP_CLOSEWINDOW | IDCMP_VANILLAKEY | g->idcmp,
-                       (g->idcmp & IDCMP_DISKINSERTED) ? WINDOW_IDCMPHook : TAG_IGNORE, (ULONG)&g->hook,
-                       (g->idcmp & IDCMP_DISKINSERTED) ? WINDOW_IDCMPHookBits : TAG_IGNORE,
-                       IDCMP_DISKINSERTED | IDCMP_DISKREMOVED, WINDOW_LockHeight,
+                       IDCMP_GADGETUP | IDCMP_CLOSEWINDOW | (g->rawkeys ? 0 : IDCMP_VANILLAKEY) | g->idcmp,
+                       hookbits ? WINDOW_IDCMPHook : TAG_IGNORE, (ULONG)&g->hook,
+                       hookbits ? WINDOW_IDCMPHookBits : TAG_IGNORE, hookbits, WINDOW_LockHeight,
                        g->freeheight ? FALSE : TRUE,
                        WA_Left, x, WA_Top, y, WINDOW_Layout, (ULONG)root, TAG_END);
     if (!g->winobj) return (NULL);
@@ -541,6 +571,7 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
         ra_method(g->winobj, &method);
         g->win = NULL;
     }
+    ra_log("window", (long)g->win, (long)g->winobj);
     if (g->win) g->sigmask = ra_get(g->winobj, WINDOW_SigMask);
     return (g->win);
 }
@@ -572,6 +603,7 @@ ULONG ra_poll(struct RaGui *g, int *code)
         }
     }
     if (code) *code = (UWORD)c;
+    if (result != WMHI_LASTMSG) ra_log("event", result, c);
     return (result);
 }
 

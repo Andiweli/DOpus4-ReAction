@@ -10,6 +10,7 @@ the Modules drawer), then in S:; a missing file is created next to DirectoryOpus
 */
 
 #include "config.h"
+#include "cfgra.h"
 
 /* state of the page (struct OptState: config.h; hashed by cfg_hash() so leaving the page with unapplied changes can be noticed) */
 struct OptState opt_state, opt_orig;
@@ -406,4 +407,44 @@ int dooptionsconfig()
             }
         }
     }
+}
+
+/* The page as a ReAction window. */
+int ra_options()
+{
+    struct RaGui *g;
+    struct CraTable tab;
+    struct ConfigUndo *undo = makeundo(UNDO_MAIN);
+    char *strings[1] = { timeout_buf }, ebuf[80];
+    int id, code, a, r = RA_FAILED;
+
+    opts_load();
+    if ((g = cra_begin(RAF(RA_STRING) | RAF(RA_CHECKBOX) | RAF(RA_CHOOSER)))) {
+        Object *body = cra_table(g, &tab, opt_gadgets, 100, opt_state.bits, opt_state.lf, strings);
+
+        cra_help(cfg_string[STR_OPTIONS_SCREEN], NULL);
+        if (cra_open(g, cfg_string[STR_OPTIONS_SCREEN], cra_root(g, body, 0))) {
+            for (r = -1; r < 0;) {
+                switch (cra_event(g, &id, &code)) {
+                    case EV_CANCEL: r = 0; break;
+                    case EV_OKAY:
+                        cra_tableread(&tab, NULL, NULL);
+                        opt_state.bits = cra_readflags(&tab, 0, opt_state.bits);
+                        opt_state.lf = cra_readflags(&tab, 1, opt_state.lf);
+                        a = atoi(timeout_buf);
+                        opt_state.find_timeout = (a < 200) ? 200 : (a > 10000) ? 10000 : a;
+                        apply_lister_flags();
+                        r = 1;
+                        if (!opts_save()) {
+                            lsprintf(ebuf, cfg_string[STR_SAVE_FAILED], IoErr());
+                            if (request(ebuf)) r = -1; /* try again */
+                        }
+                        break;
+                }
+            }
+        }
+        cra_end(g);
+    }
+    doundo(undo, 0);
+    return (r);
 }

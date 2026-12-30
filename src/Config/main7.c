@@ -31,6 +31,7 @@ the existing commercial status of Directory Opus 5.
 /* main7.c - ConfigOpus: busy state, loading/saving configurations, the list window, the clipboard of buttons */
 
 #include "config.h"
+#include "cfgra.h"
 
 struct Gadget busygadget = { NULL, 0, 0, 0, 0, GFLG_GADGHNONE, 0, GTYP_BOOLGADGET, NULL, NULL, NULL, 0, NULL, 0, NULL };
 static int oldidcmp, busyflag;
@@ -38,6 +39,10 @@ static int oldidcmp, busyflag;
 /* Show the busy pointer and block input (a requester) while ConfigOpus works. */
 void busy()
 {
+    if (cfg_ra) {
+        cra_busy(1);
+        return;
+    }
     if (!busyflag) {
         busygadget.TopEdge = Window->BorderTop;
         busygadget.LeftEdge = Window->BorderLeft;
@@ -55,6 +60,10 @@ void busy()
 /* End the busy state. */
 void unbusy()
 {
+    if (cfg_ra) {
+        cra_busy(0);
+        return;
+    }
     if (busyflag) {
         RemoveGList(Window, &busygadget, 1);
         ModifyIDCMP(Window, oldidcmp);
@@ -425,6 +434,8 @@ int *item;
     USHORT code;
     int a, gadgetid, all = 1, count;
     char **gadtxt;
+
+    if (cfg_ra) return (cra_list(title, items, (selarray && flags & DLVF_MULTI) ? selarray : NULL, item, h / 8 + 2));
 
     listlist.w = w;
     listlist.h = h;
