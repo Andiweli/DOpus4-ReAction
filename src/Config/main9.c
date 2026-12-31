@@ -378,7 +378,9 @@ void init_strings()
     for (a = 0; a < 3; a++) fileclasstype[a] = cfg_string[STR_FILECLASS_DEFINE + a];
     fileclasstype[3] = cfg_string[STR_FILECLASS_DUPLICATE];
 
-    for (a = 0; a < 9; a++) fontplacenames[a] = cfg_string[STR_FONTPLACE_CLOCK + a];
+    for (a = 0; a < 5; a++) fontplacenames[a] = cfg_string[STR_FONTPLACE_CLOCK + a];
+    fontplacenames[a++] = cfg_string[STR_FONTPLACE_HEADING]; /* the same order as fontplacevals[] */
+    for (; a < 10; a++) fontplacenames[a] = cfg_string[STR_FONTPLACE_CLOCK + a - 1];
     fontplacenames[a++] = cfg_string[STR_FONTPLACE_SCREEN];
     fontplacenames[a++] = cfg_string[STR_FONTPLACE_STATUS];
     fontplacenames[a++] = cfg_string[STR_FONTPLACE_TEXTVIEWER];
@@ -561,6 +563,9 @@ void init_strings()
 
     for (a = 0; a < 3; a++) arrowgadtxt[a] = cfg_string[STR_ARROWS_INSIDE + a];
     arrowgadtxt[3] = NULL;
+    for (a = 0; a < 3; a++) arrowhidetxt[a] = arrowgadtxt[a];
+    arrowhidetxt[3] = cfg_string[STR_ARROWS_HIDDEN];
+    arrowhidetxt[4] = NULL;
 
     for (a = 0; a < 3; a++) arrowtypetxt[a] = cfg_string[STR_ARROWTYPE_UPDOWN + a];
 

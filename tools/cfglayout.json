@@ -443,7 +443,7 @@
     "name": "listgrid",
     "off": 5303,
     "size": 1,
-    "base": "char",
+    "base": "UBYTE",
     "dims": []
    },
    {
@@ -647,10 +647,10 @@
     "dims": []
    },
    {
-    "name": "pad8",
+    "name": "lookflags",
     "off": 6023,
     "size": 1,
-    "base": "char",
+    "base": "UBYTE",
     "dims": []
    },
    {
@@ -789,12 +789,21 @@
     "dims": []
    },
    {
-    "name": "morepadding",
+    "name": "fontbold",
     "off": 6866,
-    "size": 223,
+    "size": 2,
+    "base": "UBYTE",
+    "dims": [
+     2
+    ]
+   },
+   {
+    "name": "morepadding",
+    "off": 6868,
+    "size": 221,
     "base": "char",
     "dims": [
-     223
+     221
     ]
    },
    {

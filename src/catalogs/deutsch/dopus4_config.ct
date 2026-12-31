@@ -2974,3 +2974,19 @@ STR_OP_DATE_GERMAN4
 TT.MM.JJJJ  (22.09.1992)
 ;#DEF DD.MM.YYYY  (22.09.1992)
 ;
+STR_ARROWS_HIDDEN
+Pfeile ausblenden
+;#DEF No arrows
+;
+STR_SCREEN_GENERAL_NOHBARS
+Untere Scrollbalken ausblenden
+;#DEF Hide the lower scroll bars
+;
+STR_FONTPLACE_HEADING
+Spaltenüberschriften
+;#DEF Column headings
+;
+STR_FONT_BOLD
+Fett
+;#DEF Bold
+;

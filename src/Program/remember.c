@@ -74,6 +74,8 @@ struct RememberData *data;
         data->fontsizes[a] = config->fontsizes[a];
         strcpy(data->fontbufs[a], config->fontbufs[a]);
     }
+    CopyMem(config->fontbold, data->fontbold, sizeof(config->fontbold));
+    data->lookflags = config->lookflags;
     data->dateformat = config->dateformat;
     data->gadgetrows = config->gadgetrows;
     CopyMem(config->displaylength, data->displaylength, 32);
@@ -127,6 +129,8 @@ struct RememberData *data;
         config->fontsizes[a] = data->fontsizes[a];
         strcpy(config->fontbufs[a], data->fontbufs[a]);
     }
+    CopyMem(data->fontbold, config->fontbold, sizeof(config->fontbold));
+    config->lookflags = (config->lookflags & ~LOOK_HEADFONT) | (data->lookflags & LOOK_HEADFONT);
     config->dateformat = data->dateformat;
     config->gadgetrows = data->gadgetrows;
     CopyMem(data->displaylength, config->displaylength, 32);

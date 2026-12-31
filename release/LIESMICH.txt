@@ -1,10 +1,23 @@
-Directory Opus 4.22 mit ReAction, Etappe 8
+Directory Opus 4.22 mit ReAction, Etappe 9
 ==========================================
 
 Das ist eine inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
 Quelltext: https://github.com/Andiweli/DOpus4-ReAction
 
-Neu in Etappe 8:
+Neu in Etappe 9:
+  - Pfeile ausblenden: Einstellungen, "Bildschirm", Eintrag "Pfeile", bei "Links/rechts" und "Puffer vor/zurück"
+    jeweils "Pfeile ausblenden". Der Rollbalken und das Pfadfeld werden dafür breiter.
+  - Untere Rollbalken ausblenden: Einstellungen, "Bildschirm", Eintrag "Aussehen", "Untere Scrollbalken ausblenden".
+    Die Listen reichen dann bis zur Zeile mit den Pfadfeldern. Seitlich blättern die Tasten "Cursor links" und
+    "Cursor rechts".
+  - Fettschrift: Einstellungen, "Bildschirm", Eintrag "Schriften", bei jeder Schrift das Kästchen "Fett".
+    Farbige Schriften (ColorFonts) bleiben, wie sie sind.
+  - Eigene Schrift für die Spaltenüberschriften, ebenfalls unter "Schriften". Solange dort nichts anderes gewählt
+    ist, gilt die Schrift der Verzeichnisfenster.
+  - Die Schrift für den Bildschirm (Titelzeile, Dialoge) wirkt jetzt. Bisher galt immer die Schrift des Systems.
+  - Fenster und Bildschirm heißen "DOpus4" statt "DOPUS.1". Für ARexx-Skripte bleibt der Name DOPUS.1.
+  - "Über DOpus": Überschrift "Über das Programm" und rechts das Icon des Programms.
+Seit Etappe 8:
   - Die Pfeile neben den Pfadfeldern und an den waagerechten Rollbalken sind alle gleich groß. Die Zeile mit den
     Pfadfeldern ist dafür so hoch wie die Zeile mit den Rollbalken.
   - Datumsformate "TT.MM.JJ" (30.12.26) und "TT.MM.JJJJ" (30.12.2026): Einstellungen, "Funktionen", Eintrag

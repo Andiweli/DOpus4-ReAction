@@ -61,6 +61,7 @@ enum {
     FONT_STRING,
     FONT_ICONIFY,
     FONT_SCREEN,
+    FONT_HEADING, /* column headings of the lists */
 
     FONT_LAST
 };
@@ -127,6 +128,7 @@ enum {
 #define SCREENTAGS_OVERSCAN    3
 #define SCREENTAGS_AUTOSCROLL  4
 #define SCREENTAGS_INTERLEAVED 5
+#define SCREENTAGS_SYSFONT     7
 
 /* System-Signals Recognised By DOpus */
 

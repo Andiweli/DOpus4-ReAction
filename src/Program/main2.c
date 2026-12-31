@@ -485,6 +485,7 @@ int win;
 {
     if (win > -1 && !status_iconified && !lister_hold[win]) {
         fixhlen(win);
+        if (!HBARS_ON) return;
         if (scrollers_on())
             scrollers_set(win + 2, dopus_curwin[win]->hlen, scrdata_dispwin_nchars[win], dopus_curwin[win]->hoffset);
         else if (Window) {
@@ -523,7 +524,7 @@ int win;
 {
     int i;
 
-    if (!status_iconified && win > -1) {
+    if (!status_iconified && win > -1 && HBARS_ON) {
         if (scrollers_on())
             i = scrollers_top(win + 2);
         else {

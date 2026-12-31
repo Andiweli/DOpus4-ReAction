@@ -242,7 +242,7 @@ int louise, buttons, banknum;
         icon_win.TopEdge = config->icony;
 
         if (icon_type & ICON_APPICON) {
-            if (!WorkbenchBase || !(appmenu = AddAppMenuItemA(0, 0, (UBYTE *)str_arexx_portname, appmsg_port, NULL)) ||
+            if (!WorkbenchBase || !(appmenu = AddAppMenuItemA(0, 0, (UBYTE *)str_title, appmsg_port, NULL)) ||
                 !(appicon = AddAppIconA(0, 0, (UBYTE *)"Directory Opus", appmsg_port, NULL,
                                         user_appicon == NULL ? &iconify_appicon : user_appicon, NULL))) {
                 icon_type &= ~(ICON_APPICON);

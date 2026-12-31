@@ -13,6 +13,8 @@
 #include "dopus.h"
 #include "searchdata.h"
 #include "../ra/radlg.h"
+#include "../ra/iconpic.h"
+#include <workbench/icon.h>
 #include "radialogs.h"
 
 /* Rename: returns 0 = cancel, 1 = okay, 2 = skip (enum of renamedata.c). */
@@ -438,27 +440,65 @@ static Object *ra_table(struct RaGui *g, char *title, char *names, char *values,
                    ADD(ra_textlines(g, values, LALIGN_TOP)), TAG_END));
 }
 
+/* The icon of the program as an image (*ICON has to be freed after the window is closed), NULL = there is none. */
+static Object *about_icon(struct RaGui *g, struct RaPicture *pic, struct DiskObject **icon)
+{
+    char name[120], *file;
+    struct DiskObject *dobj = NULL;
+    PLANEPTR mask = NULL;
+    Object *picture;
+    int a;
+
+    memset(pic, 0, sizeof(*pic));
+    *icon = NULL;
+    if (!IconBase) return (NULL);
+    for (a = 0; a < 2 && !dobj; a++) { /* the file can have another name: then it is the one of the process */
+        strcpy(name, "PROGDIR:");
+        file = a ? "DirectoryOpus" : FilePart(main_proc->pr_Task.tc_Node.ln_Name);
+        if (!file || strlen(file) > 100) continue;
+        strcat(name, file);
+        if (IconBase->lib_Version >= 44)
+            dobj = GetIconTags(name, ICONGETA_Screen, (ULONG)g->screen, TAG_END);
+        else
+            dobj = GetDiskObject(name);
+    }
+    if (!(*icon = dobj) || !dobj->do_Gadget.GadgetRender) return (NULL);
+    if (IconBase->lib_Version >= 44) IconControl(dobj, ICONCTRLA_GetImageMask1, (ULONG)&mask, TAG_END);
+    if (!icon_picture(g, pic, (struct Image *)dobj->do_Gadget.GadgetRender, mask, 1) || !(picture = ra_picture(g, pic, NULL)))
+        return (NULL);
+    return (ra_new(g, RA_BUTTON, GA_ReadOnly, TRUE, BUTTON_BevelStyle, BVS_NONE, BUTTON_Transparent, TRUE,
+                   BUTTON_RenderImage, (ULONG)picture, TAG_END));
+}
+
 /* About: PROGRAM = names and authors, LICENCE = the text of the licence. Returns RA_FAILED or 0. */
 int ra_about(char *program, char *licence)
 {
     char *button[1] = { globstring[STR_CONTINUE] };
     struct RaGui *g;
-    Object *root;
+    struct RaPicture pic;
+    struct DiskObject *icon;
+    Object *root, *upper, *image;
     int id, code, event;
 
     if (!(g = ra_dialog(Window, 0))) return (RA_FAILED);
-    root = ra_new(g, RA_LAYOUT, ROOT, ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, ADD(ra_textlines(g, program, LALIGN_TOP)), TAG_END)),
+    image = about_icon(g, &pic, &icon);
+    upper = ra_new(g, RA_LAYOUT, HGROUP, FRAME, LAYOUT_Label, (ULONG)globstring[STR_ABOUT_PROGRAM], LAYOUT_VertAlignment,
+                   LALIGN_TOP, ADD(ra_textlines(g, program, LALIGN_TOP)), image ? LAYOUT_AddChild : TAG_END, (ULONG)image,
+                   CHILD_WeightedWidth, 0, CHILD_WeightedHeight, 0, CHILD_MinWidth, pic.width + 4, CHILD_MinHeight,
+                   pic.height + 4, TAG_END);
+    root = ra_new(g, RA_LAYOUT, ROOT, ADD(upper),
                   ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, LAYOUT_Label, (ULONG)globstring[STR_ABOUT_LICENCE],
                              ADD(ra_textlines(g, licence, LALIGN_TOP)), TAG_END)),
                   ADD(ra_buttonrow(g, 1, button, 1)), CHILD_WeightedHeight, 0, TAG_END);
-    if (!ra_open(g, globstring[STR_ABOUT_TITLE], Window, root)) {
-        ra_enddialog(g);
-        return (RA_FAILED);
+    code = ra_open(g, globstring[STR_ABOUT_TITLE], Window, root) ? 0 : RA_FAILED;
+    if (code != RA_FAILED) {
+        do event = ra_event(g, &id, &code);
+        while (event == EV_NONE || event == EV_OTHER);
+        code = 0;
     }
-    do event = ra_event(g, &id, &code);
-    while (event == EV_NONE || event == EV_OTHER);
     ra_enddialog(g);
-    return (0);
+    if (icon) FreeDiskObject(icon); /* its colours were needed until now */
+    return (code);
 }
 
 /* Version: the values of about.c, one line each. Returns RA_FAILED or 0. */

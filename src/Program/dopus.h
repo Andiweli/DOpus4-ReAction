@@ -214,6 +214,9 @@ the existing commercial status of Directory Opus 5.
 #define ARROWS_INSIDE   0
 #define ARROWS_OUTSIDE  1
 #define ARROWS_EACHSIDE 2
+#define ARROWS_HIDDEN   3 /* not for the vertical sliders */
+
+#define HBARS_ON (!(config->lookflags & LOOK_NOHBARS)) /* the listers have horizontal sliders */
 
 #define ABSI(n) ((n < 0) ? -n : n)
 

@@ -219,6 +219,7 @@ struct RememberData {
     char showfree;
     char fontsizes[NUMFONTS];
     char fontbufs[NUMFONTS][40];
+    UBYTE fontbold[2], lookflags;
     char dateformat;
     int gadgetrows;
     char displaylength[2][16];

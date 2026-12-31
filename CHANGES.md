@@ -588,3 +588,24 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
 - **Date formats "DD.MM.YY" and "DD.MM.YYYY"**: DATE_GER + DATE_AUS (72) and DATE_GER + DATE_AUS + DATE_USA (76) in
   config->dateformat. So the radio buttons of ConfigOpus can now stand for several bits (racfg.c, main.c).
 - Dates can be typed as "30.12.26" or "30.12.2026" with every date format (main10.c plaindates()).
+
+## ReAction edition, step 9
+
+- **Arrows can be hidden**: ConfigOpus, Screen, Arrows has the entry "No arrows" for left/right and for buffer
+  back/forward (config->arrowpos[1], [2] = 3). The scroll bar or the path field gets their room (main8.c layoutcenter(),
+  main21.c arrow_hidden()).
+- **"Hide the lower scroll bars"** (ConfigOpus, Screen, General; LOOK_NOHBARS in config->lookflags, the former padding byte
+  pad8): there are no horizontal scroll bars and the lists go down to the path fields. The vertical scroll bars and the four
+  small buttons stay where they are (scrdata_vert_height). The cursor keys left and right still scroll sideways.
+- **Every font can be used in bold** (check box "Bold" on the page Fonts; config->fontbold, two of the unused bytes at the
+  end). src/ra/boldfont.c makes a bold copy of the font in memory and adds it to the system as "NAME-DOpusBold.font". So it
+  works for screens, menus and ReAction gadgets, too. It is removed when nobody uses it any more. Colour fonts stay as
+  they are.
+- **The column headings have a font of their own** (FONT_HEADING). Until another one is chosen they follow the font of the
+  listers (LOOK_HEADFONT).
+- **The font for the screen was ignored** because the screen was opened with SA_SysFont, which wins over the font in
+  NewScreen. The tag is only used for topaz 8 now, which is what the default configuration contains.
+- The screen and the window are called "DOpus4", a second copy "DOpus4 (2)". Before, the name of the ARexx port was shown
+  there. The port and the public screen are still called DOPUS.1, scripts work as before.
+- About: heading "About the program" and the icon of the program (src/ra/iconpic.h, shared with DOpus_Icon).
+- The size of struct Config has not changed; old configurations can be loaded, and these settings are off then.

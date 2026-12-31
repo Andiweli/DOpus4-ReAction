@@ -27,6 +27,8 @@ An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter
 - Buttons and drives can be headings: they show their name and do nothing.
 - Changes made with the ReAction preferences editor are seen at once, without a restart.
 - Additional date formats: "30. Dez 26", "30.12.26" and "30.12.2026".
+- The lower scroll bars and the arrows can be hidden, so that the lists and path fields get more room.
+- Every font can be used in bold, and the column headings have a font of their own.
 - German catalogs and German help are included.
 
 Still drawn by the program itself: the file lists and buttons of the main window (ReAction lists would be much slower) and the picture and font displays, which have no controls.
@@ -86,6 +88,8 @@ Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL).
 - Knöpfe und Laufwerke können Überschriften sein: Sie zeigen nur ihren Namen und lösen nichts aus.
 - Änderungen aus dem Editor der ReAction-Voreinstellungen sind sofort zu sehen, ohne Neustart.
 - Zusätzliche Datumsformate: "30. Dez 26", "30.12.26" und "30.12.2026".
+- Die unteren Rollbalken und die Pfeile lassen sich ausblenden, damit Listen und Pfadfelder mehr Platz haben.
+- Jede Schrift lässt sich fett benutzen, und die Spaltenüberschriften haben eine eigene Schrift.
 - Deutsche Kataloge und deutsche Hilfe liegen bei.
 
 Weiterhin selbst gezeichnet sind die Dateilisten und Knöpfe im Hauptfenster (Listen von ReAction wären deutlich langsamer) sowie Bild- und Schriftanzeige, die keine Bedienelemente haben.

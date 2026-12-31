@@ -114,6 +114,11 @@ static void openfont(struct BtnPage *p)
     p->attr.ta_Name = (STRPTR)config->fontbufs[FONT_GADGETS];
     p->attr.ta_YSize = config->fontsizes[FONT_GADGETS];
     if (p->attr.ta_Name[0] && p->attr.ta_YSize && DiskfontBase) p->font = OpenDiskFont(&p->attr);
+    if (p->font && FONTBOLD(config, FONT_GADGETS)) {
+        p->font = bold_open(p->font);
+        p->attr.ta_Name = (STRPTR)p->font->tf_Message.mn_Node.ln_Name;
+        p->attr.ta_YSize = p->font->tf_YSize;
+    }
 }
 
 /* Width of the widest name, so that the page is not wider than it has to be. */
@@ -796,6 +801,7 @@ static int btnpage(int type)
     font = p->font; /* P is gone after cra_end() */
     cra_end(g);
     if (font) CloseFont(font);
+    bold_purge();
     if (r != 1) doundo(undo, undotype);
     doundo(undo, 0);
     return (r);

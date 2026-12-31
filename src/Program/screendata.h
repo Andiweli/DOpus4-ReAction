@@ -129,6 +129,7 @@ extern USHORT scrdata_sliderheight;      /* Height of the horizontal sliders */
 extern USHORT scrdata_textpad;           /* Free lines above and below the text of the buttons */
 extern USHORT scrdata_string_height;     /* Height of the path string gadgets */
 extern USHORT scrdata_path_height;       /* Height of the row they are in */
+extern USHORT scrdata_vert_height;       /* Height of the column with the vertical slider (the list can be higher) */
 extern USHORT scrdata_arrowsize[3];      /* Size of the arrows: [1] horizontal sliders, [2] path fields */
 extern USHORT scrdata_closegad_width;    /* Width of the screen close gadget */
 

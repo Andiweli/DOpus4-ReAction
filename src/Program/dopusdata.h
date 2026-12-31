@@ -184,6 +184,7 @@ extern char str_arcorgname[FILEBUF_SIZE];
 
 extern char str_version_string[30]; /* Current version string */
 extern char str_arexx_portname[30]; /* ARexx Port name */
+extern char str_title[16];          /* Title of screen and window */
 
 //extern UBYTE var_key_matrix[13];                 /* Keyboard matrix data area */
 extern char *str_last_statustext; /* Last status text displayed */

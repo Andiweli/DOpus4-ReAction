@@ -377,11 +377,13 @@ int off;
     for (a = 0; a < 2; a++) {
         path_strgadget[a].TopEdge =
             scrdata_dirwin_bottom + 30 + scrdata_sliderheight + (scrdata_path_height - scrdata_string_height) / 2;
-        path_strgadget[a].Width = scrdata_dispwin_width[a] - ((scrdata_arrowsize[2] * 2) + 20);
+        path_strgadget[a].Width =
+            scrdata_dispwin_width[a] - (arrow_hidden(SCRGAD_BUFFERLEFT1) ? 4 : (scrdata_arrowsize[2] * 2) + 20);
         path_strgadget[a].Height = scrdata_string_height;
 
         horiz_propgad[a].TopEdge = scrdata_dirwin_bottom + 26;
-        horiz_propgad[a].Width = scrdata_dispwin_width[a] - ((scrdata_arrowsize[1] * 2) + 20);
+        horiz_propgad[a].Width =
+            scrdata_dispwin_width[a] - (arrow_hidden(SCRGAD_MOVELEFT1) ? 4 : (scrdata_arrowsize[1] * 2) + 20);
         horiz_propgad[a].Height = scrdata_sliderheight;
 
         screen_gadgets[SCRGAD_TINYBUFFERLIST + a].TopEdge = scrdata_dirwin_bottom + 24;
@@ -428,6 +430,11 @@ int off;
             horiz_propgad[1].LeftEdge = screen_gadgets[SCRGAD_MOVELEFT2].LeftEdge + scrdata_arrowsize[1] + 12;
             screen_gadgets[SCRGAD_MOVERIGHT2].LeftEdge = horiz_propgad[1].LeftEdge + horiz_propgad[1].Width + 4;
             break;
+
+        case ARROWS_HIDDEN:
+            horiz_propgad[0].LeftEdge = scrdata_xoffset + 4;
+            horiz_propgad[1].LeftEdge = scrdata_dispwin_xpos[1] + 4 + tiny_extra;
+            break;
     }
 
     switch (config->arrowpos[2]) {
@@ -464,6 +471,11 @@ int off;
             path_strgadget[1].LeftEdge = screen_gadgets[SCRGAD_BUFFERLEFT2].LeftEdge + scrdata_arrowsize[2] + 12;
             screen_gadgets[SCRGAD_BUFFERRIGHT2].LeftEdge = path_strgadget[1].LeftEdge + path_strgadget[1].Width + 4;
             break;
+
+        case ARROWS_HIDDEN:
+            path_strgadget[0].LeftEdge = scrdata_xoffset + 4;
+            path_strgadget[1].LeftEdge = scrdata_dispwin_xpos[1] + 4 + tiny_extra;
+            break;
     }
 
     for (a = 0; a < 4; a++) {
@@ -493,6 +505,8 @@ int off;
     screen_gadgets[SCRGAD_TINYBUFFERLIST].LeftEdge = screen_gadgets[SCRGAD_TINYSELECT].LeftEdge =
         scrdata_dispwin_center - config->sliderwidth - 8;
     screen_gadgets[SCRGAD_TINYRESELECT].LeftEdge = screen_gadgets[SCRGAD_TINYAREXX].LeftEdge = scrdata_dispwin_center;
+    if (!HBARS_ON) /* the upper two have to be below the vertical sliders, wherever these are: beside them are the lists */
+        for (a = 0; a < 2; a++) screen_gadgets[SCRGAD_TINYBUFFERLIST + a].LeftEdge = vert_propgad[a].LeftEdge - 4;
 
     screen_gadgets[SCRGAD_LEFTPARENT].LeftEdge = 0;
     screen_gadgets[SCRGAD_RIGHTPARENT].LeftEdge = scrdata_xoffset + (scrdata_width - 2);

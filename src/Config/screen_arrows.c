@@ -36,6 +36,19 @@ the existing commercial status of Directory Opus 5.
 
 #include "config.h"
 
+struct Gadget arrowhidegad; /* the radio button "No arrows", not for the vertical sliders */
+
+/* Preview A (1, 2) has another arrangement now: remove what is between the old gadgets. */
+static void arrows_clear(int a)
+{
+    static int last[3] = { -1, -1, -1 };
+
+    if (last[a] == config->arrowpos[a]) return;
+    last[a] = config->arrowpos[a];
+    SetAPen(rp, screen_pens[0].pen);
+    RectFill(rp, x_off + 184 + a * 129, y_off + 33, x_off + 304 + a * 129, y_off + 87);
+}
+
 /* Draw the preview of the vertical lister slider with its arrows as configured. */
 void showupdownslider()
 {
@@ -119,7 +132,12 @@ void showleftrightslider()
             x = ax[0] + config->arrowsize[1] + 6;
             ax[1] = x + width + 8;
             break;
+        case 3: /* no arrows */
+            x = x_off + 317;
+            width = 109;
+            break;
     }
+    arrows_clear(1);
 
     if (config->sliderheight < 5)
         config->sliderheight = 5;
@@ -129,7 +147,7 @@ void showleftrightslider()
 
     y = (y_off + 60) - (config->sliderheight / 2);
 
-    for (a = 0; a < 2; a++) {
+    for (a = 0; a < 2 && config->arrowpos[1] != 3; a++) {
         DoArrow(rp, ax[a], y - 1, config->arrowsize[1] + 2, config->sliderheight + 2,
                 screen_pens[(int)config->arrowfg].pen, screen_pens[(int)config->arrowbg].pen, 3 - a);
         do3dbox(ax[a], y - 1, config->arrowsize[1] + 2, config->sliderheight + 2);
@@ -174,7 +192,12 @@ void showstringgadget()
             x = ax[0] + config->arrowsize[2] + 8;
             ax[1] = x + width + 7;
             break;
+        case 3:
+            x = x_off + 448;
+            width = 108;
+            break;
     }
+    arrows_clear(2);
 
     if (config->stringheight < 5)
         config->stringheight = 5;
@@ -183,7 +206,7 @@ void showstringgadget()
 
     y = (y_off + 60) - (config->stringheight / 2);
 
-    for (a = 0; a < 2; a++) {
+    for (a = 0; a < 2 && config->arrowpos[2] != 3; a++) {
         DoArrow(rp, ax[a], y - 1, config->arrowsize[2] + 2, config->stringheight + 2,
                 screen_pens[(int)config->arrowfg].pen, screen_pens[(int)config->arrowbg].pen, 3 - a);
         do3dbox(ax[a], y - 1, config->arrowsize[2] + 2, config->stringheight + 2);
@@ -238,6 +261,15 @@ int active;
             arrowgadgets[a].Flags &= ~SELECTED;
     }
     RefreshGList(arrowgadgets, Window, NULL, 3);
+    if (active && config->arrowpos[active] == 3)
+        arrowhidegad.Flags |= SELECTED;
+    else
+        arrowhidegad.Flags &= ~SELECTED;
+    if (active)
+        arrowhidegad.Flags &= ~GFLG_DISABLED;
+    else
+        arrowhidegad.Flags |= GFLG_DISABLED;
+    RefreshGList(&arrowhidegad, Window, NULL, 1);
 }
 
 /* Positions of the radio buttons and of the four "adjust size" arrow gadgets (window coordinates).  Classic: the original places

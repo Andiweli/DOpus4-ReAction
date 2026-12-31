@@ -76,7 +76,7 @@ struct ExtNewScreen
         0,
         CUSTOMSCREEN|SCREENBEHIND|NS_EXTENDED,
         &main_screen_attr,
-        (STRPTR)str_arexx_portname,
+        (STRPTR)str_title,
         NULL,NULL,
         mainscreen_tags},
 
@@ -194,6 +194,7 @@ USHORT scrdata_sliderheight;      /* Height of the horizontal sliders (higher fo
 USHORT scrdata_textpad;           /* Free lines above and below the text of the buttons; status and clock: twice */
 USHORT scrdata_string_height;     /* Height of the path string gadgets */
 USHORT scrdata_path_height;       /* Height of the row they are in (higher with the gadgets of ReAction) */
+USHORT scrdata_vert_height;       /* Height of the column with the vertical slider and its arrows */
 USHORT scrdata_arrowsize[3];      /* [1], [2]: size of the arrows in the rows of the horizontal sliders and path fields */
 USHORT scrdata_closegad_width;    /* Width of the screen close gadget */
 

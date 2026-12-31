@@ -461,6 +461,9 @@ static int __attribute__((noinline)) dopus_main(int argc, char *argv[])
         !(arexx_port = CreateUniquePort("DOPUS", str_arexx_portname, &system_dopus_runcount)))
         quit();
 
+    strcpy(str_title, "DOpus4");
+    if (system_dopus_runcount) lsprintf(str_title + 6, " (%ld)", (long)system_dopus_runcount + 1);
+
     rexx_signalbit = 1 << arexx_port->mp_SigBit;
 
     if (WorkbenchBase) {
@@ -711,9 +714,16 @@ tryfonts:
     config->fontsizes[0] = 8;
     for (a = 0; a < FONT_LAST; a++) {
         freefont(a);
+        if (a == FONT_HEADING && !(config->lookflags & LOOK_HEADFONT)) {
+            strcpy(config->fontbufs[a], config->fontbufs[FONT_DIRS]);
+            config->fontsizes[a] = config->fontsizes[FONT_DIRS];
+            config->fontbold[a >> 3] &= ~(1 << (a & 7));
+            if (FONTBOLD(config, FONT_DIRS)) config->fontbold[a >> 3] |= 1 << (a & 7);
+        }
         b = config->fontsizes[a];
         scr_font[a] = getfont(config->fontbufs[a], &b, (a == FONT_GENERAL) || (a == FONT_TEXT));
         config->fontsizes[a] = b;
+        if (FONTBOLD(config, a)) scr_font[a] = bold_open(scr_font[a]);
     }
 
     if (Window && count) unbusy();
@@ -725,10 +735,14 @@ tryfonts:
     scrdata_font_ysize += grid_top + grid_bottom;
     scrdata_font_baseline += grid_top;
 
-    screen_attr.ta_Name = (STRPTR)config->fontbufs[FONT_GENERAL];
-    menu_attr.ta_Name = (STRPTR)config->fontbufs[FONT_MENUS];
+    /* a bold font has a name of its own */
+    screen_attr.ta_Name = (STRPTR)(FONTBOLD(config, FONT_GENERAL) ? scr_font[FONT_GENERAL]->tf_Message.mn_Node.ln_Name :
+                                                                    config->fontbufs[FONT_GENERAL]);
+    menu_attr.ta_Name = (STRPTR)(FONTBOLD(config, FONT_MENUS) ? scr_font[FONT_MENUS]->tf_Message.mn_Node.ln_Name :
+                                                                config->fontbufs[FONT_MENUS]);
     menu_attr.ta_YSize = config->fontsizes[FONT_MENUS];
-    main_screen_attr.ta_Name = (STRPTR)config->fontbufs[FONT_SCREEN];
+    main_screen_attr.ta_Name = (STRPTR)(FONTBOLD(config, FONT_SCREEN) ? scr_font[FONT_SCREEN]->tf_Message.mn_Node.ln_Name :
+                                                                        config->fontbufs[FONT_SCREEN]);
     main_screen_attr.ta_YSize = config->fontsizes[FONT_SCREEN];
 
     if (tit > -1) {
@@ -755,6 +769,13 @@ tryfonts:
             }
 
             if (!MainScreen) {
+                /*
+                 * SA_SysFont is stronger than the font in main_scr: without the tag, the one chosen by the user is used.
+                 * Topaz 8 is what the configuration contains if nothing has been chosen.
+                 */
+                mainscreen_tags[SCREENTAGS_SYSFONT].ti_Tag =
+                    (config->fontsizes[FONT_SCREEN] == 8 && !FONTBOLD(config, FONT_SCREEN) &&
+                     !stricmp(config->fontbufs[FONT_SCREEN], "topaz.font")) ? SA_SysFont : TAG_IGNORE;
                 if (!(MainScreen = (struct Screen *)OpenScreen((struct NewScreen *)&main_scr))) {
                     status_iconified = 1;
                     simplerequest(globstring[STR_UNABLE_TO_OPEN_WINDOW], globstring[STR_CONTINUE], NULL);
@@ -828,7 +849,7 @@ tryfonts:
     if (status_publicscreen) {
         if (MainScreen) {
             scrdata_xoffset = MainScreen->WBorLeft;
-            scrdata_yoffset = MainScreen->WBorTop + scr_font[FONT_SCREEN]->tf_YSize + 1;
+            scrdata_yoffset = MainScreen->WBorTop + MainScreen->Font->ta_YSize + 1;
         }
         else {
             scrdata_xoffset = scrbuf.WBorLeft;
@@ -922,7 +943,7 @@ tryfonts:
     scrdata_gadget_height = scr_font[FONT_GADGETS]->tf_YSize + 2 + scrdata_textpad * 2;
 
     kb_init(); /* key bindings + options file (keys.c); lister.header is needed here */
-    colhead_height = kb_opt_lister_header ? scr_font[FONT_DIRS]->tf_YSize + 4 : 0; /* columns.c */
+    colhead_height = kb_opt_lister_header ? scr_font[FONT_HEADING]->tf_YSize + 4 : 0; /* columns.c */
 
     /*
      * FOREVER is a macro from intuition/intuition.h: "for(;;)", an endless loop left with break. The loop
@@ -937,7 +958,7 @@ tryfonts:
         colhead_ypos = scrdata_diskname_ypos + scrdata_diskname_height - 1;
         scrdata_dispwin_ypos = scrdata_diskname_ypos + scrdata_diskname_height + colhead_height;
 
-        scrdata_dispwin_height = scrdata_scr_height - other_offset; /*+scrdata_yoffset;*/
+        scrdata_dispwin_height = scrdata_vert_height = scrdata_scr_height - other_offset; /*+scrdata_yoffset;*/
 
         if (((config->arrowsize[0] * 2) + 8 + scrdata_font_ysize) > scrdata_dispwin_height ||
             (other_offset > scrdata_scr_height - (scrdata_sliderheight + 32))) {
@@ -961,6 +982,9 @@ tryfonts:
             break;
     }
 
+    /* without the horizontal sliders the lists go down to the path fields; the buttons in the middle stay where they are */
+    if (!HBARS_ON) scrdata_dispwin_height += scrdata_sliderheight + 4;
+
     scrdata_dispwin_lines = scrdata_dispwin_height / scrdata_font_ysize;
     scrdata_dirwin_height = scrdata_dispwin_lines * scrdata_font_ysize;
     scrdata_dirwin_bottom = scrdata_yoffset + (scrdata_scr_height - scrdata_path_height - scrdata_sliderheight -
@@ -968,7 +992,7 @@ tryfonts:
 
     scrdata_gadget_ypos = scrdata_dirwin_bottom + 33 + scrdata_path_height + scrdata_sliderheight;
 
-    scrdata_prop_height = scrdata_dispwin_height - ((config->arrowsize[0] + 2) * 2);
+    scrdata_prop_height = scrdata_vert_height - ((config->arrowsize[0] + 2) * 2);
 
     scrdata_gadget_width = scrdata_width / 8;
     scrdata_drive_width = 0;
@@ -1136,7 +1160,7 @@ tryfonts:
             if (main_win.LeftEdge < 0) main_win.LeftEdge = 0;
             if (main_win.TopEdge < 0) main_win.TopEdge = 0;
             main_win.Flags |= WFLG_ACTIVATE | WFLG_RMBTRAP | WFLG_DRAGBAR | WFLG_DEPTHGADGET | WFLG_CLOSEGADGET;
-            main_win.Title = str_arexx_portname;
+            main_win.Title = str_title;
         }
         else {
             main_win.LeftEdge = 0;
@@ -1213,7 +1237,7 @@ tryfonts:
                  */
                 dopus_appwindow = AddAppWindowA(APPWINID, 0, Window, appmsg_port, NULL);
 
-            SetWindowTitles(Window, (char *)-1, str_arexx_portname);
+            SetWindowTitles(Window, (char *)-1, str_title);
             screen_gadgets[SCRGAD_LEFTPARENT].Width = Window->BorderLeft + 2;
             screen_gadgets[SCRGAD_RIGHTPARENT].Width = Window->BorderRight + 2;
 
@@ -1354,7 +1378,7 @@ int all;
     scrollers_make();
     drawscreen();
     for (a = 0; a < 2; a++) {
-        if (!scrollers_on() && config->generalscreenflags & SCR_GENERAL_NEWLOOKPROP /*&& system_version2*/)
+        if (HBARS_ON && !scrollers_on() && config->generalscreenflags & SCR_GENERAL_NEWLOOKPROP /*&& system_version2*/)
             RefreshGList(horiz_propgad, Window, NULL, 2);
         fixhorizprop(a);
         if (!all && !scrollers_on()) doposhprop(a);
@@ -1424,8 +1448,9 @@ void drawscreen()
         if (!scrollers_on()) {
             do3dbox(main_rp, vert_propgad[a].LeftEdge - 2, vert_propgad[a].TopEdge - 1, config->sliderwidth + 4,
                     scrdata_prop_height + 2);
-            do3dbox(main_rp, horiz_propgad[a].LeftEdge - 2, horiz_propgad[a].TopEdge - 1, horiz_propgad[a].Width + 4,
-                    scrdata_sliderheight + 2);
+            if (HBARS_ON)
+                do3dbox(main_rp, horiz_propgad[a].LeftEdge - 2, horiz_propgad[a].TopEdge - 1, horiz_propgad[a].Width + 4,
+                        scrdata_sliderheight + 2);
         }
         path_margins(a, 0);
         Do3DStringBox(main_rp, path_strgadget[a].LeftEdge, scrdata_dirwin_bottom + 30 + scrdata_sliderheight,
@@ -1438,10 +1463,14 @@ void drawscreen()
     if (!scrollers_on()) {
         doarrowgadgets(&screen_gadgets[SCRGAD_MOVEUP1], 0);
         doarrowgadgets(&screen_gadgets[SCRGAD_MOVEDOWN1], 1);
-        doarrowgadgets(&screen_gadgets[SCRGAD_MOVELEFT1], 3);
-        doarrowgadgets(&screen_gadgets[SCRGAD_MOVERIGHT1], 2);
-        doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERLEFT1], 3);
-        doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERRIGHT1], 2);
+        if (!arrow_hidden(SCRGAD_MOVELEFT1)) {
+            doarrowgadgets(&screen_gadgets[SCRGAD_MOVELEFT1], 3);
+            doarrowgadgets(&screen_gadgets[SCRGAD_MOVERIGHT1], 2);
+        }
+        if (!arrow_hidden(SCRGAD_BUFFERLEFT1)) {
+            doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERLEFT1], 3);
+            doarrowgadgets(&screen_gadgets[SCRGAD_BUFFERRIGHT1], 2);
+        }
     }
 
     /* Status bar */

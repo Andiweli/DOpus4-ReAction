@@ -319,7 +319,7 @@ struct Config {
     char showpatparsed[40], hidepatparsed[40];
     char icontype, scrclktype, showfree;
 
-    char pad8;
+    UBYTE lookflags; /* LOOK_ flags (was pad8) */
 
     short iconx, icony;
     short wbwinx, wbwiny;
@@ -339,7 +339,8 @@ struct Config {
 
     short viewtext_topleftx, viewtext_toplefty; //HUX
     short viewtext_width, viewtext_height;      //HUX
-    char morepadding[223];                      //HUX was 231
+    UBYTE fontbold[2];                          /* bit n = font n is bold, see FONTBOLD() (was padding) */
+    char morepadding[221];                      //HUX was 231
 
     char old_displaypos[2][8];
     char dateformat, addiconflags;

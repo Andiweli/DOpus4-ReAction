@@ -3,3 +3,4 @@
 #include "config.h"
 #include "cfgra.h"
 #include "../ra/ra.c"
+#include "../ra/boldfont.c"

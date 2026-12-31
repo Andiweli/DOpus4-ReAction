@@ -3,3 +3,4 @@
 #include "dopus.h"
 #define RA_WITHPREFS
 #include "../ra/ra.c"
+#include "../ra/boldfont.c"

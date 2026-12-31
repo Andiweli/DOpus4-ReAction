@@ -89,6 +89,9 @@ void path_margins(int, int);
 void scrollers_hold(struct Gadget *, int, int);
 ULONG scrollers_watch(int);
 void scrollers_prefs(int);
+int arrow_hidden(int);
+struct TextFont *bold_open(struct TextFont *); /* ../ra/boldfont.c */
+void bold_purge(void);
 /* columns.c */
 extern int kb_opt_lister_header, colhead_height, colhead_ypos;
 void col_setup(void);

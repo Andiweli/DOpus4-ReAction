@@ -353,6 +353,12 @@ int type, def;
             case CFG_SCREEN:
                 CopyMem(newcstuff->config->fontsizes, config->fontsizes, NUMFONTS);
                 CopyMem(newcstuff->config->fontbufs, config->fontbufs, NUMFONTS * 40);
+                for (a = 0; a < 2; a++) config->fontbold[a] = newcstuff->config->fontbold[a];
+                config->lookflags = newcstuff->config->lookflags;
+                for (a = 0; a < 3; a++) {
+                    config->arrowpos[a] = newcstuff->config->arrowpos[a];
+                    config->arrowsize[a] = newcstuff->config->arrowsize[a];
+                }
                 config->sliderbgcol = newcstuff->config->sliderbgcol;
                 config->stringfgcol = newcstuff->config->stringfgcol;
                 config->stringbgcol = newcstuff->config->stringbgcol;
@@ -373,7 +379,7 @@ int type, def;
                 CopyMem((char *)newcstuff->config->outputcmd, (char *)config->outputcmd,
                         offsetof(struct Config, gadgetrows) - offsetof(struct Config, outputcmd));
                 CopyMem((char *)newcstuff->config->startupscript, (char *)config->startupscript,
-                        offsetof(struct Config, pad8) - offsetof(struct Config, startupscript));
+                        offsetof(struct Config, lookflags) - offsetof(struct Config, startupscript));
                 strcpy(config->uniconscript, newcstuff->config->uniconscript);
                 config->addiconflags = newcstuff->config->addiconflags;
                 strcpy(config->shellstartup, newcstuff->config->shellstartup);

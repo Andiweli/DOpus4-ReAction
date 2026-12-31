@@ -14,7 +14,7 @@
 #define NUMCOLS  (1 << ((screen_depth > 4) ? 4 : screen_depth))
 
 enum {
-    SC_LIST = ID_USER, SC_FG, SC_BG = SC_FG + 16, SF_PLACE = SC_BG + 16, SF_FONT, SF_SIZE, SF_NUMBER,
+    SC_LIST = ID_USER, SC_FG, SC_BG = SC_FG + 16, SF_PLACE = SC_BG + 16, SF_FONT, SF_SIZE, SF_NUMBER, SF_BOLD,
     SL_PEN, SL_SLIDER = SL_PEN + 16, SL_NUMBER = SL_SLIDER + 3, SL_PRESET = SL_NUMBER + 3,
     SM_LIST, SM_WIDTH, SM_HEIGHT, SM_DEFWIDTH, SM_DEFHEIGHT, SM_DEPTH, SM_HALF, SA_ANY,
     SG_TABLE = 200
@@ -32,11 +32,11 @@ struct ScrPage {
     int colour;
     char *cline[17], ctext[16][60];
     /* fonts */
-    Object *place, *fonts, *sizes, *size, *demo;
+    Object *place, *fonts, *sizes, *size, *bold, *demo;
     int font, fontsfilled;
     struct TextFont *demofont;
     struct TextAttr demoattr;
-    char demoname[44];
+    char demoname[64];
     /* general */
     struct CraTable general;
     /* palette */
@@ -87,7 +87,7 @@ static Object *arrows_make(void)
     for (a = 0; a < 3; a++) {
         w = a ? config->arrowsize[a] : config->sliderwidth;
         h = (a == 0) ? config->arrowsize[0] : ((a == 1) ? config->sliderheight : config->stringheight);
-        sp->pos[a] = ra_chooser(g, SA_ANY, arrowgadtxt, config->arrowpos[a]);
+        sp->pos[a] = ra_chooser(g, SA_ANY, a ? arrowhidetxt : arrowgadtxt, config->arrowpos[a]);
         sp->width[a] = ra_number(g, SA_ANY, w, 999);
         sp->height[a] = ra_number(g, SA_ANY, h, 999);
         cra_tag(&t, LAYOUT_AddChild, (ULONG)sp->pos[a]);
@@ -236,11 +236,12 @@ static Object *fonts_make(void)
     sp->fonts = ra_listbrowser(g, SF_FONT, none, -1);
     sp->sizes = ra_listbrowser(g, SF_SIZE, none, -1);
     sp->size = ra_number(g, SF_NUMBER, config->fontsizes[sp->font], 99);
+    sp->bold = ra_check(g, SF_BOLD, cfg_string[STR_FONT_BOLD], FONTBOLD(config, sp->font));
     sp->demo = ra_infobox(g);
     return (ra_new(g, RA_LAYOUT, VGROUP, ADD(sp->place), CHILD_WeightedHeight, 0,
                    ADD(ra_new(g, RA_LAYOUT, HGROUP, ADD(sp->fonts), CHILD_WeightedWidth, 70, CHILD_MinHeight, 70,
                               ADD(ra_new(g, RA_LAYOUT, VGROUP, ADD(sp->sizes), ADD(sp->size), CHILD_WeightedHeight, 0,
-                                         TAG_END)),
+                                         ADD(sp->bold), CHILD_WeightedHeight, 0, TAG_END)),
                               CHILD_WeightedWidth, 30, TAG_END)),
                    ADD(sp->demo), CHILD_WeightedHeight, 0, CHILD_MinHeight, g->compact ? 26 : 40, TAG_END));
 }
@@ -291,6 +292,7 @@ static void font_demo(void)
     ra_setinpage(sp->g, sp->page, sp->demo, GA_Text, (ULONG)cfg_string[STR_LOADING_FONT], TAG_END);
     cra_busy(1);
     sp->demofont = getfont(name, &size, 0);
+    if (FONTBOLD(config, sp->font)) sp->demofont = bold_open(sp->demofont);
     cra_busy(0);
     if (!sp->demofont || stricmp(name, config->fontbufs[sp->font])) {
         strcpy(buf, cfg_string[STR_FONT_COULD_NOT_BE_LOADED]);
@@ -301,6 +303,8 @@ static void font_demo(void)
         strcpy(strchr(buf, '.') ? strchr(buf, '.') : buf, "");
         lsprintf(buf + strlen(buf), " %ld:%s", (long)config->fontsizes[sp->font], sample);
     }
+    if (sp->demofont && FONTBOLD(config, sp->font))
+        strncpy(sp->demoname, sp->demofont->tf_Message.mn_Node.ln_Name, sizeof(sp->demoname) - 1);
     room = ((struct Gadget *)sp->demo)->Height - 4;
     sp->demoattr.ta_Name = sp->demoname;
     sp->demoattr.ta_YSize = sp->demofont ? sp->demofont->tf_YSize : 8;
@@ -308,19 +312,23 @@ static void font_demo(void)
         sp->demoattr = *sp->g->screen->Font; /* too high for the line */
     ra_setinpage(sp->g, sp->page, sp->demo, GA_TextAttr, (ULONG)&sp->demoattr, GA_Text, (ULONG)buf, TAG_END);
     if (old) CloseFont(old);
+    bold_purge();
 }
 
 /* Show the font of the current item. NAMES = 1: fill the list of names, too. */
 static void font_show(int names)
 {
     char **sizes;
-    int n = font_index(), a;
+    int n, a;
 
+    if (sp->font == FONT_HEADING) heading_font(0);
+    n = font_index();
     if (names) ra_listset(sp->g, sp->fonts, font_names(), n);
     sizes = font_sizes(n);
     for (a = 0; sizes[a] && atoi(sizes[a]) != config->fontsizes[sp->font]; a++);
     ra_listset(sp->g, sp->sizes, sizes, sizes[a] ? a : -1);
     setnumber(sp->size, config->fontsizes[sp->font], fontplaceflags[sp->font] == FFLAG_8ONLY);
+    ra_setinpage(sp->g, sp->page, sp->bold, GA_Selected, FONTBOLD(config, sp->font) ? TRUE : FALSE, TAG_END);
     font_demo();
 }
 
@@ -338,6 +346,7 @@ static void fonts_read(void)
 {
     if (sp->fontsfilled && fontplaceflags[sp->font] != FFLAG_8ONLY)
         config->fontsizes[sp->font] = ra_getnumber(sp->size, 5, 99);
+    if (sp->fontsfilled && sp->font == FONT_HEADING) heading_font(1);
 }
 
 static void font_event(int id)
@@ -380,7 +389,9 @@ static void font_event(int id)
             config->fontsizes[sp->font] = atoi(list[a]);
             break;
         case SF_NUMBER: fonts_read(); break;
+        case SF_BOLD: fontbold_set(sp->font, ra_get(sp->bold, GA_Selected)); break;
     }
+    if (sp->font == FONT_HEADING) heading_font(1);
     font_show(0);
 }
 
@@ -664,6 +675,7 @@ static void read_all(void)
     arrows_read();
     fonts_read();
     config->generalscreenflags = cra_readflags(&sp->general, 0, (UBYTE)config->generalscreenflags);
+    config->lookflags = cra_readflags(&sp->general, 1, config->lookflags);
     if (sp->shown & (1 << SCREEN_SCREENMODE)) mode_read();
 }
 
@@ -694,7 +706,7 @@ int ra_screen(void)
         pages[SCREEN_COLOURS] = colours_make();
         pages[SCREEN_FONTS] = fonts_make();
         pages[SCREEN_GENERAL] = cra_table(g, &sp->general, scr_generalgadgets, SG_TABLE,
-                                          (UBYTE)config->generalscreenflags, 0, NULL);
+                                          (UBYTE)config->generalscreenflags, config->lookflags, NULL);
         pages[SCREEN_PALETTE] = palette_make();
         pages[SCREEN_SCREENMODE] = mode_make();
         body = cra_subpages(g, names, pages, NUMPAGES, current, &list, &sp->page);
@@ -724,7 +736,7 @@ int ra_screen(void)
                         }
                         else if (id >= SC_LIST && id < SC_BG + 16)
                             colour_event(id);
-                        else if (id >= SF_PLACE && id <= SF_NUMBER)
+                        else if (id >= SF_PLACE && id <= SF_BOLD)
                             font_event(id);
                         else if (id >= SL_PEN && id < SL_PEN + 16) {
                             cra_colourevent(g, &sp->pens, id, sp->page);
@@ -747,6 +759,7 @@ int ra_screen(void)
         cra_end(g);
         if (sp->demofont) CloseFont(sp->demofont);
         sp->demofont = NULL;
+        bold_purge();
         LFreeRemember(&screenkey); /* the list of screen modes */
         firstmode = NULL;
         if (r == RA_FAILED) break;

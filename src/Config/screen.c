@@ -287,8 +287,9 @@ doscreenconfig()
                                 if (class == GADGETUP) break;
                             }
                         }
-                        else if (gadgetid >= ARROWBASE && gadgetid < ARROWBASE + 3) {
-                            gadgetid -= ARROWBASE;
+                        else if ((gadgetid >= ARROWBASE && gadgetid < ARROWBASE + 3) || gadgetid == ARROWHIDE) {
+                            gadgetid = (gadgetid == ARROWHIDE) ? 3 : gadgetid - ARROWBASE;
+                            if (gadgetid == 3 && !arrowact) gadgetid = config->arrowpos[0]; /* the vertical ones stay */
                             if (config->arrowpos[arrowact] != gadgetid) {
                                 config->arrowpos[arrowact] = gadgetid;
                                 if (arrowact == 0)
@@ -304,8 +305,13 @@ doscreenconfig()
 
                     case IDCMP_GADGETUP:
                         if (mode == SCREEN_GENERAL && gadgetid > GAD_BASE) {
-                            config->generalscreenflags =
-                                processtickgad(scr_generalgadgets, config->generalscreenflags, gadgetid - GAD_BASE, -1);
+                            if (gadgetid > GAD_BASE + 4000)
+                                config->lookflags =
+                                    (config->lookflags & ~LOOK_NOHBARS) |
+                                    processtickgad(scr_generalgadgets, config->lookflags, gadgetid - GAD_BASE - 4000, 1);
+                            else
+                                config->generalscreenflags = processtickgad(
+                                    scr_generalgadgets, config->generalscreenflags, gadgetid - GAD_BASE, 0);
                             break;
                         }
                         if (gadgetid < SCREEN_OKAY) {
@@ -356,6 +362,14 @@ doscreenconfig()
                                         RefreshListView(&fontsizelistview, 1);
                                     }
                                     if (c != a) dofontdemo(config->fontbufs[fontnum], config->fontsizes[fontnum]);
+                                    if (fontnum == FONT_HEADING) heading_font(1);
+                                    break;
+
+                                case FONT_BOLDGAD:
+                                    fontbold_set(fontnum, fontboldgad.Flags & SELECTED);
+                                    if (fontnum == FONT_HEADING) heading_font(1);
+                                    fontbold_show(fontnum);
+                                    dofontdemo(config->fontbufs[fontnum], config->fontsizes[fontnum]);
                                     break;
 
                                 case ARROWCYCLE:
@@ -548,6 +562,7 @@ doscreenconfig()
                             if (a != config->fontsizes[fontnum])
                                 dofontdemo(config->fontbufs[fontnum], config->fontsizes[fontnum]);
                         }
+                        if (fontnum == FONT_HEADING) heading_font(1);
                     }
                 }
                 else if (view->listid == 1) {
@@ -702,6 +717,7 @@ int buildfontlist()
         }
     }
     for (fnum = 0, fontnum = 0, nopropnum = 0, only8num = 0; fnum < num; fnum++) {
+        if (strstr((char *)avail[fnum].af_Attr.ta_Name, "-DOpusBold")) continue; /* made by bold_open() */
         for (a = 0; a < fontnum; a++) {
             if (strcmp(fontlist[a], (char *)avail[fnum].af_Attr.ta_Name) == 0) break;
         }
@@ -854,11 +870,25 @@ int mode;
                 AddGadgets(Window, &fontsizegadget, NULL, 1, screen_pens[config->gadgettopcol].pen,
                            screen_pens[config->gadgetbotcol].pen, 1);
             }
+            memset(&fontboldgad, 0, sizeof(fontboldgad));
+            fontboldgad.LeftEdge = x_off + 146;
+            fontboldgad.TopEdge = y_off + 171;
+            fontboldgad.Width = 26;
+            fontboldgad.Height = 11;
+            fontboldgad.Flags = GADGIMAGE | GADGHIMAGE;
+            fontboldgad.Activation = RELVERIFY | TOGGLESELECT;
+            fontboldgad.GadgetType = BOOLGADGET;
+            fontboldgad.GadgetRender = checkoffimage;
+            fontboldgad.SelectRender = checkonimage;
+            fontboldgad.MutualExclude = GAD_CHECK;
+            fontboldgad.GadgetID = FONT_BOLDGAD;
+            AddGadgets(Window, &fontboldgad, &cfg_string[STR_FONT_BOLD], 1, screen_pens[config->gadgettopcol].pen,
+                       screen_pens[config->gadgetbotcol].pen, 1);
             initfontlist(FONT_CLOCK, 1, 0);
             strcpy(old_general_font, config->fontbufs[0]);
             break;
 
-        case SCREEN_GENERAL: inittickgads(scr_generalgadgets, config->generalscreenflags, 0); break;
+        case SCREEN_GENERAL: inittickgads(scr_generalgadgets, config->generalscreenflags, config->lookflags); break;
 
         case SCREEN_ARROWS:
             arrows_place(sys_merged);
@@ -876,6 +906,12 @@ int mode;
                              screen_pens[config->gadgetbotcol].pen);
 
             AddGadgets(Window, arrowgadgets, arrowgadtxt, 8, screen_pens[config->gadgettopcol].pen,
+                       screen_pens[config->gadgetbotcol].pen, 1);
+            arrowhidegad = arrowgadgets[2]; /* the fourth radio button: no arrows */
+            arrowhidegad.TopEdge += 10;
+            arrowhidegad.GadgetID = ARROWHIDE;
+            arrowhidegad.NextGadget = NULL;
+            AddGadgets(Window, &arrowhidegad, arrowhidetxt + 3, 1, screen_pens[config->gadgettopcol].pen,
                        screen_pens[config->gadgetbotcol].pen, 1);
             if (sys_merged)
                 arrows_adjust_decor();
@@ -953,6 +989,8 @@ int mode;
         case SCREEN_FONTS:
             RemoveListView(&fontplacelist, 3);
             /*if (version2)*/ RemoveGList(Window, &fontsizegadget, 1);
+            RemoveGList(Window, &fontboldgad, 1);
+            fontboldgad.GadgetID = 0;
             if (LStrCmpI(config->fontbufs[0], old_general_font) != 0) {
                 close_screen();
                 open_screen();
@@ -962,6 +1000,7 @@ int mode;
 
         case SCREEN_ARROWS:
             RemoveGList(Window, arrowgadgets, 8);
+            RemoveGList(Window, &arrowhidegad, 1);
             if (sys_merged) RemoveGList(Window, screen_sliders_gadgets, 2);
             break;
 

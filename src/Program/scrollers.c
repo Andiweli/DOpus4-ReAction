@@ -11,6 +11,8 @@ The arrows of the horizontal scrollers and those beside the path fields are butt
 they replace (SCRGAD_MOVELEFT..., SCRGAD_BUFFER...). So they have the same size: the size of the arrows that belong to a
 scroller.gadget is different in each version of the class and cannot be asked for.
 
+The user can switch off the arrows of both rows (arrow_hidden()) and the horizontal scrollers (HBARS_ON).
+
 DirectoryOpus's own ones are used if ReAction is missing or switched off, and if the user prefers them
 (SCR_GENERAL_OLDBARS: they have sizes and colours of their own).
 
@@ -34,7 +36,7 @@ static struct RaGui *sc_gui;
 #define SC_NUM 12
 /*
  * 4 scrollers: vertical left, right, horizontal left, right; 4 arrows of the path fields (left 2x, right 2x); 4 arrows
- * of the horizontal scrollers. NULL = not in use
+ * of the horizontal scrollers. NULL = not in use or hidden
  */
 static struct Gadget *sc_gad[SC_NUM];
 static struct ScrollPos {
@@ -174,22 +176,29 @@ void scrollers_make()
         sc_prefs = ra_prefssum();
         for (a = 0; a < 2; a++) {
             sc_gad[a] = sc_new(0, vert_propgad[a].LeftEdge - 4, scrdata_dispwin_ypos - 1, config->sliderwidth + 8,
-                               scrdata_dispwin_height + 2);
+                               scrdata_vert_height + 2);
             prop = &horiz_propgad[a];
             left = &screen_gadgets[SCRGAD_MOVELEFT1 + a];
             right = &screen_gadgets[SCRGAD_MOVERIGHT1 + a];
-            x = MIN(left->LeftEdge, MIN(right->LeftEdge, prop->LeftEdge - 4));
-            x2 = MAX(left->LeftEdge + left->Width, right->LeftEdge + right->Width);
-            x2 = MAX(x2, prop->LeftEdge + prop->Width + 4);
-            sc_gad[a + 2] = sc_new(1, x, prop->TopEdge - 2, x2 - x - left->Width - right->Width, scrdata_sliderheight + 4);
-            sc_gad[a + 8] = sc_arrow(left, x2 - right->Width - left->Width, 0, 1);
-            sc_gad[a + 10] = sc_arrow(right, x2 - right->Width, 1, 1);
+            x = prop->LeftEdge - 4;
+            x2 = prop->LeftEdge + prop->Width + 4;
+            if (!arrow_hidden(SCRGAD_MOVELEFT1)) {
+                x = MIN(x, MIN(left->LeftEdge, right->LeftEdge));
+                x2 = MAX(x2, MAX(left->LeftEdge + left->Width, right->LeftEdge + right->Width));
+                x2 -= right->Width;
+                sc_gad[a + 10] = sc_arrow(right, x2, 1, 1);
+                x2 -= left->Width;
+                sc_gad[a + 8] = sc_arrow(left, x2, 0, 1);
+            }
+            if (HBARS_ON) sc_gad[a + 2] = sc_new(1, x, prop->TopEdge - 2, x2 - x, scrdata_sliderheight + 4);
+            if (arrow_hidden(SCRGAD_BUFFERLEFT1)) continue;
             left = &screen_gadgets[SCRGAD_BUFFERLEFT1 + a];
             right = &screen_gadgets[SCRGAD_BUFFERRIGHT1 + a];
             sc_gad[a + 4] = sc_arrow(left, left->LeftEdge, 0, 0);
             sc_gad[a + 6] = sc_arrow(right, right->LeftEdge, 1, 0);
         }
         for (a = 0; a < 4 && !sc_gui->failed; a++) {
+            if (!sc_gad[a]) continue;
             if (ra_get((Object *)sc_gad[a], SCROLLER_Top) != 5) sc_gui->failed = 1; /* a class that can do less */
             sc_pos[a].total = sc_pos[a].visible = 1;
             sc_pos[a].top = 0;
@@ -209,6 +218,7 @@ void scrollers_add()
     if (!sc_gui) return;
     sc_gui->win = Window;
     for (a = 0; a < SC_NUM; a++) {
+        if (!sc_gad[a]) continue;
         AddGList(Window, sc_gad[a], -1, 1, NULL);
         layout.MethodID = GM_LAYOUT; /* as layout.gadget does: Intuition sends it to relative gadgets only */
         layout.gpl_GInfo = NULL;
@@ -223,7 +233,7 @@ void scrollers_set(int bar, int total, int visible, int top)
 {
     struct ScrollPos *p = &sc_pos[bar];
 
-    if (!sc_gui || !sc_gui->win) return;
+    if (!sc_gui || !sc_gui->win || !sc_gad[bar]) return;
     if (total < 1) total = 1;
     if (visible > total) visible = total;
     if (top > total - visible) top = total - visible;
@@ -263,6 +273,7 @@ void scrollers_event()
     sc_moved = 0;
     if (!sc_gui || !Window || status_iconified || Window->FirstRequest) return;
     for (a = 0; a < 4; a++) {
+        if (!sc_gad[a]) continue;
         top = ra_get((Object *)sc_gad[a], SCROLLER_Top);
         if (top == sc_pos[a].top) continue;
         sc_pos[a].top = top;

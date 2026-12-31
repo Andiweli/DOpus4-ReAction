@@ -408,7 +408,7 @@ char *get_our_pubscreen()
         }
 
         /* Otherwise use default title */
-        if (!name) name = Window->WScreen->DefaultTitle;
+        if (!name) name = (Window->WScreen == MainScreen) ? str_arexx_portname : Window->WScreen->DefaultTitle;
     }
 
     /* If no window open, use port name */

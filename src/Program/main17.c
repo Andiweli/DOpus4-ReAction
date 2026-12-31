@@ -1164,6 +1164,7 @@ char *command;
                     strcpy(config->fontbufs[b], rexx_args[2]);
                     if (!strstri(config->fontbufs[b], ".font")) strcat(config->fontbufs[b], ".font");
                     if (rexx_argcount > 3) config->fontsizes[b] = atoi(rexx_args[3]);
+                    if (b == FONT_HEADING) config->lookflags |= LOOK_HEADFONT;
                     break;
 
                 case MOD_BANKNUMBER:

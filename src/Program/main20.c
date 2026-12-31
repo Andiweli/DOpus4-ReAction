@@ -224,6 +224,7 @@ void freefont(num)
 int num;
 {
     if (scr_font[num]) CloseFont(scr_font[num]);
+    bold_purge();
     scr_font[num] = NULL;
 }
 

@@ -94,6 +94,7 @@ char
     *formatgadgets[11], //JRZ: was 10
     *hotkeygadgets[3],
     *arrowgadtxt[4],
+    *arrowhidetxt[5],
     *keysgadtxt[6],
     *fcolgadtxt[7],
     *arrowtypetxt[3],
@@ -328,6 +329,7 @@ struct ConfigGadget
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_INDICATERMB,-1,-1,-1,-1,8,0},
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_NEWLOOKSLIDERS,-1,-1,-1,-1,16,0},
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_OLDBARS,-1,-1,-1,-1,64,0},
+        {CTYPE_GAD,1,STR_SCREEN_GENERAL_NOHBARS,-1,-1,-1,-1,LOOK_NOHBARS,0},
         {0,0,-1}},
 
     *systemgadgets[9]={

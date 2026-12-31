@@ -225,6 +225,11 @@ struct ScreenMode *getscreenmode(int);
 int initfontlist(int, int, int);
 void sortfontlist(struct AvailFonts *, int, int);
 void dofontdemo(char *, int);
+void fontbold_show(int);
+void fontbold_set(int, int);
+void heading_font(int);
+struct TextFont *bold_open(struct TextFont *); /* ../ra/boldfont.c */
+void bold_purge(void);
 
 /* screen_palette.c */
 

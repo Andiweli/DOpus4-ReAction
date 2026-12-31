@@ -793,6 +793,10 @@ struct DefaultString default_strings[] = {
     { STR_OP_DATE_GERMAN, "DD. MMM YY  (22. Sep 92)" },
     { STR_OP_DATE_GERMAN2, "DD.MM.YY    (22.09.92)" },
     { STR_OP_DATE_GERMAN4, "DD.MM.YYYY  (22.09.1992)" },
+    { STR_ARROWS_HIDDEN, "No arrows" },
+    { STR_SCREEN_GENERAL_NOHBARS, "Hide the lower scroll bars" },
+    { STR_FONTPLACE_HEADING, "Column headings" },
+    { STR_FONT_BOLD, "Bold" },
 
     { STR_STRING_COUNT, NULL }
 };

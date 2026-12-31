@@ -34,6 +34,49 @@ the existing commercial status of Directory Opus 5.
 
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
+struct Gadget fontboldgad; /* the check box "Bold" */
+static int demobold;
+
+/* Show whether font NUM is used in bold. */
+void fontbold_show(int num)
+{
+    demobold = FONTBOLD(config, num) != 0;
+    if (demobold)
+        fontboldgad.Flags |= SELECTED;
+    else
+        fontboldgad.Flags &= ~SELECTED;
+    if (fontboldgad.GadgetID) RefreshGList(&fontboldgad, Window, NULL, 1);
+}
+
+/* Use font NUM in bold (ON = 1) or as it is. */
+void fontbold_set(int num, int on)
+{
+    if (on)
+        config->fontbold[num >> 3] |= 1 << (num & 7);
+    else
+        config->fontbold[num >> 3] &= ~(1 << (num & 7));
+}
+
+/*
+ * The column headings have the font of the listers until the user chooses another one. CHANGED = 0: make the entries equal
+ * if that is so (before they are shown); 1: the user has changed something - do they still follow?
+ */
+void heading_font(int changed)
+{
+    if (changed) {
+        config->lookflags &= ~LOOK_HEADFONT;
+        if (config->fontsizes[FONT_HEADING] != config->fontsizes[FONT_DIRS] ||
+            stricmp(config->fontbufs[FONT_HEADING], config->fontbufs[FONT_DIRS]) ||
+            !FONTBOLD(config, FONT_HEADING) != !FONTBOLD(config, FONT_DIRS))
+            config->lookflags |= LOOK_HEADFONT;
+    }
+    else if (!(config->lookflags & LOOK_HEADFONT)) {
+        config->fontsizes[FONT_HEADING] = config->fontsizes[FONT_DIRS];
+        strcpy(config->fontbufs[FONT_HEADING], config->fontbufs[FONT_DIRS]);
+        fontbold_set(FONT_HEADING, FONTBOLD(config, FONT_DIRS));
+    }
+}
+
 /*
  * List the available fonts for font NUM (diskfont.library AvailFonts()); fixed-width ones only where required.
  */
@@ -44,6 +87,10 @@ int num, move, flags;
     char name[80], *ptr;
 
     if (!fontlist) return (0);
+    if (move) {
+        if (num == FONT_HEADING) heading_font(0);
+        fontbold_show(num);
+    }
     if (!flags)
         fontlistview.items = fontlist;
     else if (flags == FFLAG_8ONLY)
@@ -153,6 +200,7 @@ int size;
     busy();
     UScoreText(rp, cfg_string[STR_LOADING_FONT], x_off + 329, y_off + 133, -1);
     if (font = getfont(name, &size, 0)) {
+        if (demobold) font = bold_open(font);
         SetAPen(rp, screen_pens[0].pen);
         RectFill(rp, x_off + 146, y_off + 94, x_off + 613, y_off + 167);
         SetAPen(rp, screen_pens[1].pen);
@@ -189,6 +237,7 @@ int size;
         }
         SetFont(rp, tfont);
         CloseFont(font);
+        bold_purge();
     }
     else
         UScoreText(rp, cfg_string[STR_FONT_COULD_NOT_BE_LOADED], x_off + 289, y_off + 133, -1);

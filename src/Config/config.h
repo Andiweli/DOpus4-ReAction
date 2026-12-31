@@ -85,6 +85,7 @@ enum {
     FONT_STRING,
     FONT_ICONIFY,
     FONT_SCREEN,
+    FONT_HEADING,
 
     FONT_COUNT
 };
@@ -438,8 +439,10 @@ struct ConfigGadget {
 
 #define ARROWBASE  600
 #define ARROWCYCLE 610
+#define ARROWHIDE  609
 
 #define FONT_SIZE 700
+#define FONT_BOLDGAD 701
 
 #define SCREEN_SLIDER_LEFTCYCLE  800
 #define SCREEN_SLIDER_RIGHTCYCLE 801
@@ -492,7 +495,7 @@ extern char *mainmenugads[17], *optionsgads[14], *keysgadtxt[6], *fcolgadtxt[7],
     *editfuncgads[6], *editfuncgads2[16], *gadflaglist[17], *editclassgads[10], *menugadgets[11], *drivegadgets[11],
     *drivegadgets2[5], *screengadgets[14],
     *formatgadgets[11], // JRZ: was 10
-    *hotkeygadgets[3], *arrowgadtxt[4], *arrowtypetxt[3], *filetypeactiongadgets[11],
+    *hotkeygadgets[3], *arrowgadtxt[4], *arrowhidetxt[5], *arrowtypetxt[3], *filetypeactiongadgets[11],
 
     *commandlist[102], *arglist[18],
     *classopslist[], // JRZ: was 12
@@ -538,7 +541,7 @@ extern int external_module_map[];
 
 extern struct Gadget editfuncgadgets[15], cmdcancelgad, menuslidergads[3], editdrivegadgets[4], palettegads[6],
     coloursgad, screenmodegads[7], editclassgadgets[14], listokaygad[3], formatgads[11 /* HUX: was 10 */], hotkeygad,
-    hotkeymmbgad, arrowgadgets[8], fontsizegadget, helpgad, helpcancelgad, draggad, icongads[4], depthgads[2],
+    hotkeymmbgad, arrowgadgets[8], arrowhidegad, fontboldgad, fontsizegadget, helpgad, helpcancelgad, draggad, icongads[4], depthgads[2],
     screen_sliders_gadgets[];
 
 extern struct Image menusliderimage;

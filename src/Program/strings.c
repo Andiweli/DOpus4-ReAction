@@ -467,6 +467,7 @@ static const struct DefaultString default_strings[] = {
     { STR_ABOUT_EDITION, "%s\nmodified by %s" },
     { STR_ABOUT_TITLE, "About DOpus" },
     { STR_ABOUT_LICENCE, "License" },
+    { STR_ABOUT_PROGRAM, "About the program" },
     { STR_STRING_COUNT, NULL }
 };
 

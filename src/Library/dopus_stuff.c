@@ -279,10 +279,11 @@ int __saveds DoReadConfig(register char *name __asm("a0"), register struct Confi
     if (config->version <= CONFIG_CHANGE_DOSREQ) {
         config->errorflags ^= 1;
         config->hotkeyflags = 0;
-        config->cursorcol = config->listgrid = config->pad8 = 0;
+        config->cursorcol = config->listgrid = config->lookflags = 0;
         // HUX
         for (a = 0; a < 2; a++) config->pad7[a] = 0;
-        for (a = 0; a < 224; a++) config->morepadding[a] = 0;
+        config->fontbold[0] = config->fontbold[1] = 0;
+        for (a = 0; a < 221; a++) config->morepadding[a] = 0;
         for (a = 0; a < 2; a++) {
             config->scrollborders[a].MinX = ~0;
             config->scrollborders[a].MaxX = ~0;
@@ -962,6 +963,8 @@ int __saveds DoDefaultConfig(register struct ConfigStuff *cstuff __asm("a0"))
         config->fontsizes[i] = 8;
         LStrCpy(config->fontbufs[i], "topaz.font");
     }
+    config->fontbold[0] = config->fontbold[1] = 0;
+    config->lookflags = 0;
 
     config->generalscreenflags = SCR_GENERAL_TINYGADS | SCR_GENERAL_INDICATERMB | SCR_GENERAL_REQDRAG |
                                  //                               SCR_GENERAL_NEWLOOKMENU|

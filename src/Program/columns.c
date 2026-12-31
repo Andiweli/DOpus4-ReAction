@@ -368,7 +368,8 @@ void colhead_draw(int win)
         DisposeRegion(newreg);
         return;
     }
-    rp = dir_rp[win]; /* a copy: the lister's own RastPort keeps its pens */
+    rp = dir_rp[win]; /* a copy: the lister's own RastPort keeps its pens and its font */
+    SetFont(&rp, scr_font[FONT_HEADING]);
     SetDrMd(&rp, JAM1);
     SetSoftStyle(&rp, FS_NORMAL, 0xff);
     oldreg = InstallClipRegion(Window->WLayer, newreg);

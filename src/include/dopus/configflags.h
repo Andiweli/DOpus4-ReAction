@@ -222,6 +222,15 @@ the existing commercial status of Directory Opus 5.
 #define LISTGRID_NOCOLS 4 /* no lines between the columns */
 #define LISTGRID_NOROWS 8 /* no lines between the files */
 
+/* LookFlags */
+
+#define LOOK_NOHBARS  1 /* no horizontal scroll bars below the lists */
+#define LOOK_HEADFONT 2 /* the column headings have a font of their own, not the one of the lists */
+
+/* FontBold: is font N (FONT_...) of configuration C to be bold? */
+
+#define FONTBOLD(c, n) ((c)->fontbold[(n) >> 3] & (1 << ((n)&7)))
+
 /* ListerDisplayFlags */
 
 #define SIZE_KMG 1 /* If not set use entries total bytes, otherwise K/M/G */

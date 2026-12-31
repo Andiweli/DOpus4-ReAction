@@ -97,30 +97,39 @@ void nextdrives()
     }
 }
 
+/* Has the user switched off the arrow SCRGAD (SCRGAD_MOVELEFT1...SCRGAD_BUFFERRIGHT2)? */
+int arrow_hidden(int gad)
+{
+    if (gad <= SCRGAD_MOVERIGHT2) return (!HBARS_ON || config->arrowpos[1] == ARROWS_HIDDEN);
+    return (gad >= SCRGAD_BUFFERLEFT1 && config->arrowpos[2] == ARROWS_HIDDEN);
+}
+
 /* Add DOpus's own gadgets to the main window (path string gadgets, sliders, arrows, tiny buttons). */
 void setupgadgets()
 {
-    int a, num = (config->generalscreenflags & SCR_GENERAL_TINYGADS) ? 24 : 18;
-    struct Gadget *arrows = &screen_gadgets[SCRGAD_MOVELEFT1], *before;
+    int a, num = (config->generalscreenflags & SCR_GENERAL_TINYGADS) ? 12 : 6;
+    struct Gadget *last = &screen_gadgets[(num == 12) ? SCRGAD_TINYQUIT : SCRGAD_TINYAREXX];
 
     AddGList(Window, &path_strgadget[0], -1, 2, NULL);
-    before = (num == 24) ? arrows - 1 : &screen_gadgets[SCRGAD_TINYAREXX];
-    if (scrollers_on()) { /* they have their own arrows: leave out all 12 */
-        before->NextGadget = NULL;
-        num -= 12;
-    }
-    else {
-        before->NextGadget = arrows;
+    if (!scrollers_on()) { /* those of ReAction have their own arrows */
+        for (a = SCRGAD_MOVELEFT1; a <= SCRGAD_BUFFERRIGHT2; a++) {
+            screen_gadgets[a].NextGadget = (a < SCRGAD_BUFFERRIGHT2) ? &screen_gadgets[a + 1] : NULL;
+            if (arrow_hidden(a)) continue;
+            last->NextGadget = &screen_gadgets[a];
+            last = &screen_gadgets[a];
+            num++;
+        }
         AddGList(Window, &vert_propgad[0], -1, 2, NULL);
-        AddGList(Window, &horiz_propgad[0], -1, 2, NULL);
+        if (HBARS_ON) AddGList(Window, &horiz_propgad[0], -1, 2, NULL);
     }
+    last->NextGadget = NULL;
     AddGList(Window, screen_gadgets, -1, num, NULL);
     if (status_publicscreen) AddGList(Window, size_gadgets, -1, 2, NULL);
     RefreshGList(&path_strgadget[0], Window, NULL, 2);
     scrollers_add();
     for (a = 0; a < 2 && !scrollers_on(); a++) {
         ShowSlider(Window, &vert_propgad[a]);
-        ShowSlider(Window, &horiz_propgad[a]);
+        if (HBARS_ON) ShowSlider(Window, &horiz_propgad[a]);
     }
     if (config->generalscreenflags & SCR_GENERAL_GADSLIDERS && scr_gadget_rows) {
         if (scrdata_drive_width > 0) {

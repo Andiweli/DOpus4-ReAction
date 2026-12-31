@@ -193,6 +193,7 @@ char str_filter_parsed[84]/*={0}*/;           /* File filter parsed */
 char str_arcorgname[FILEBUF_SIZE]/*={0}*/;    /* Original name of temporarily unarchived file */
 char str_version_string[30]/*={0}*/;          /* Current version string */
 char str_arexx_portname[30]/*={0}*/;          /* ARexx Port name */
+char str_title[16];                           /* Title of screen and window: "DOpus4", "DOpus4 (2)" for a second copy */
 
 //UBYTE var_key_matrix[13]/*={0}*/;             /* Keyboard matrix data area */
 char *str_last_statustext/*=NULL*/;           /* Last status text displayed */
