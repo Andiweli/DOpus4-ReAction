@@ -83,9 +83,7 @@ static char g_oldconfigname[256];
 /* Adjust the page lists and menus for the chosen layout (some pages are merged in the menu layout). */
 static void apply_ui_mode()
 {
-    sys_merged = !cfg_classic; /* menu layout: Show pattern is part of the Modules page */
-    systemgads[SYS_SHOWPATTERN] = sys_merged ? "" : cfg_string[STR_SYSTEM_AMIGADOS + 5];
-    systemgadgets[SYS_MODULES] = sys_merged ? sys_modulesgadgets : NULL;
+    sys_merged = !cfg_classic; /* menu layout: Sliders is part of the Arrows page */
     screengadgets[SCREEN_SLIDERS] =
         sys_merged ? "" : cfg_string[STR_SCREEN_SLIDERS]; /* Sliders: merged into the Arrows page */
     screengadgets[SCREEN_ARROWS] = sys_merged ? cfg_string[STR_SCREEN_ARROWSLIDERS] : cfg_string[STR_COLOR_ARROWS];
@@ -362,7 +360,6 @@ char *argv[];
     Forbid();
     if (FindName(&SysBase->LibList, "services.library") || (FindName(&SysBase->LibList, "multiuser.library"))) {
         network = 1;
-        formatgads[8 /* HUX: was 7 */].NextGadget = &formatgads[9 /* HUX: was 8 */];
     }
     Permit();
 

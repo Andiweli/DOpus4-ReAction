@@ -17,20 +17,18 @@ static int page_done(struct ConfigUndo *undo, int types, int r)
 
 /* ---------------------------------------------------------------- Operation */
 
-/* The list format page: which columns the lists have, and how each list is sorted. */
+/* The list format page: which columns the lists have, and how each list is sorted. Their width is set with the mouse. */
 enum {
     LF_AVAIL = 800, LF_SHOWN, LF_REMOVE, LF_UP, LF_DOWN, LF_RESET, LF_CLEAR,
-    LF_LENGTH, LF_WINDOW = LF_LENGTH + 5, LG_STYLE, LG_COLS, LG_ROWS, LG_STRIPES
+    LF_WINDOW, LG_STYLE, LG_COLS, LG_ROWS, LG_STRIPES
 };
 
 struct ListFormat {
     signed char pos[FORMAT_MAXNUM];
     int num;
     char *names[FORMAT_MAXNUM + 1];
-    Object *avail, *shown, *len[5], *sort[2], *sep[2], *reverse[2], *kmg[2];
+    Object *avail, *shown, *sort[2], *sep[2], *reverse[2], *kmg[2];
 };
-
-static const char lenmap[5] = { DISPLAY_NAME, DISPLAY_COMMENT, DISPLAY_FILETYPE, DISPLAY_OWNER, DISPLAY_GROUP };
 
 static void lf_names(struct ListFormat *f)
 {
@@ -40,24 +38,10 @@ static void lf_names(struct ListFormat *f)
     f->names[a] = NULL;
 }
 
-/* The lengths of the columns that only exist with a network: a second line. */
-static Object *lf_network(struct RaGui *g, struct ListFormat *f, Object *first)
-{
-    f->len[3] = ra_number(g, LF_LENGTH + 3, config->displaylength[0][DISPLAY_OWNER], MAX_DISPLAYLENGTH);
-    f->len[4] = ra_number(g, LF_LENGTH + 4, config->displaylength[0][DISPLAY_GROUP], MAX_DISPLAYLENGTH);
-    return (ra_new(g, RA_LAYOUT, VGROUP, ADD(first),
-                   ADD(ra_new(g, RA_LAYOUT, HGROUP, ADD(f->len[3]), CHILD_Label,
-                              (ULONG)ra_label(g, cfg_string[STR_FORMAT_OWNER]), ADD(f->len[4]), CHILD_Label,
-                              (ULONG)ra_label(g, cfg_string[STR_FORMAT_GROUP]), TAG_END)),
-                   TAG_END));
-}
-
 static Object *lf_make(struct RaGui *g, struct ListFormat *f)
 {
-    static const short lentext[3] = { STR_FORMAT_NAME, STR_FORMAT_COMMENT, STR_FORMAT_TYPE };
-    struct CraTags t;
     char *sort[FORMAT_MAXNUM + 2], *sep[4];
-    Object *lists, *buttons, *lengths, *win[2];
+    Object *lists, *buttons, *win[2];
     char *title;
     int a, b, w, h, sel;
 
@@ -81,15 +65,6 @@ static Object *lf_make(struct RaGui *g, struct ListFormat *f)
     lists = ra_new(g, RA_LAYOUT, HGROUP, ADD(f->avail), CHILD_MinWidth, w + 34, CHILD_MinHeight, h, ADD(f->shown),
                    CHILD_MinWidth, w + 34, TAG_END);
 
-    t.n = 0;
-    for (a = 0; a < 3; a++) {
-        f->len[a] = ra_number(g, LF_LENGTH + a, config->displaylength[0][(int)lenmap[a]], MAX_DISPLAYLENGTH);
-        cra_tag(&t, LAYOUT_AddChild, (ULONG)f->len[a]);
-        cra_tag(&t, CHILD_Label, (ULONG)ra_label(g, cfg_string[lentext[a]]));
-    }
-    lengths = cra_layout(g, &t);
-    if (network) lengths = lf_network(g, f, lengths);
-
     sort[0] = cfg_string[STR_RA_UNSORTED];
     for (a = 0; formatnames[a]; a++) sort[a + 1] = formatnames[a];
     sort[a + 1] = NULL;
@@ -108,7 +83,7 @@ static Object *lf_make(struct RaGui *g, struct ListFormat *f)
     }
     return (ra_new(g, RA_LAYOUT, VGROUP,
                    ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, LAYOUT_Label, (ULONG)cra_plain(g, cfg_string[STR_RA_BOTHLISTS]),
-                              ADD(lists), ADD(buttons), CHILD_WeightedHeight, 0, ADD(lengths), CHILD_WeightedHeight, 0, TAG_END)),
+                              ADD(lists), ADD(buttons), CHILD_WeightedHeight, 0, TAG_END)),
                    ADD(ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(win[0]), ADD(win[1]), TAG_END)),
                    CHILD_WeightedHeight, 0, TAG_END));
 }
@@ -168,8 +143,6 @@ static void lf_read(struct ListFormat *f)
 
     for (b = 0; b < 2; b++) {
         for (a = 0; a < 16; a++) config->displaypos[b][a] = (a < f->num) ? f->pos[a] : -1;
-        for (a = 0; a < (network ? 5 : 3); a++)
-            config->displaylength[b][(int)lenmap[a]] = ra_getnumber(f->len[a], 20, MAX_DISPLAYLENGTH);
         config->sortmethod[b] = (int)ra_get(f->sort[b], CHOOSER_Selected) - 1;
         config->separatemethod[b] = ra_get(f->sep[b], CHOOSER_Selected);
         config->sortflags &= ~(1 << b);
@@ -306,7 +279,7 @@ int ra_operation(void)
                             ra_setinpage(g, page, grid.cols, GA_Disabled, a, TAG_END);
                             ra_setinpage(g, page, grid.rows, GA_Disabled, a, TAG_END);
                         }
-                        else if (id >= LF_AVAIL && id < LF_LENGTH)
+                        else if (id >= LF_AVAIL && id < LF_WINDOW)
                             lf_event(g, &format, id);
                         else if (id >= OP_BASE && id < OP_BASE + 40 && prot && arc) {
                             a = !ra_get(prot, GA_Selected);
@@ -323,10 +296,10 @@ int ra_operation(void)
 
 /* ---------------------------------------------------------------- System */
 
-#define SYSP_NUM  10
-#define SYS_OPTS  9   /* the page of DirectoryOpus.opts, see options.c */
+#define SYSP_NUM  9
+#define SYS_OPTS  8   /* the page of DirectoryOpus.opts, see options.c */
 #define SYSP_BASE 100 /* IDs of the tables: SYSP_BASE + 40 * page */
-enum { SY_SETKEY = 800, SY_MMB, SY_ICONLIST, SY_ICONSTR, SY_ICONREQ, SY_TOOLSTR, SY_TOOLREQ, SY_MODULE };
+enum { SY_SETKEY = 800, SY_MMB, SY_ICONLIST, SY_ICONSTR, SY_ICONREQ, SY_TOOLSTR, SY_TOOLREQ };
 
 struct IconPage {
     int num, sel;
@@ -425,27 +398,32 @@ static void hotkey_text(char *buf, int code, int qual)
 
 static char *sysp_name(int page)
 {
+    if (page == SYS_ICONS) return (cfg_string[STR_RA_DEFICONS]); /* too long for the button in the classic window */
     return ((page == SYS_OPTS) ? cra_nodots(cfg_string[STR_OPTIONS_PAGE]) : systemgads[page]);
+}
+
+/* The help texts have the names of the classic pages. */
+static char *sysp_help(int page)
+{
+    return ((page == SYS_ICONS) ? systemgads[page] : sysp_name(page));
 }
 
 int ra_system(void)
 {
     static const char order[SYSP_NUM] = { SYS_STARTUP, SYS_DIRECTORIES, SYS_ICONS,   SYS_VIEWPLAY, SYS_AMIGADOS,
-                                          SYS_OPTS,    SYS_SHOWPATTERN, SYS_MODULES, SYS_HOTKEYS,  SYS_CLOCK };
+                                          SYS_OPTS,    SYS_SHOWPATTERN, SYS_HOTKEYS, SYS_CLOCK };
     static int current;
     struct RaGui *g;
     struct CraTable tab[SYSP_NUM];
     struct IconPage icon;
     struct ConfigUndo *undo = makeundo(UNDO_MAIN | UNDO_FILETYPE);
-    Object *pages[SYSP_NUM], *list, *page, *body, *root, *hotbox, *mmb, *module[NUM_MODULES];
-    struct CraTags t;
-    char *names[SYSP_NUM + 1], pri[8], bufs[8], delay[8], fade[8], tabs[8], tx[8], ty[8], tw[8], th[8], hottext[90], path[84];
+    Object *pages[SYSP_NUM], *list, *page, *body, *root, *hotbox, *mmb;
+    char *names[SYSP_NUM + 1], pri[8], bufs[8], delay[8], fade[8], tabs[8], tx[8], ty[8], tw[8], th[8], hottext[90];
     char *sdos[4] = { config->outputcmd, config->output, config->shellstartup, pri }, *sdir[1] = { bufs };
     char *spat[2] = { config->showpat, config->hidepat };
     char *sstart[5] = { config->autodirs[0], config->autodirs[1], config->startupscript, config->uniconscript,
                         config->configreturnscript };
     char *sview[7] = { delay, fade, tabs, tx, ty, tw, th };
-    char *text;
     USHORT hotcode, hotqual, oldcode = config->hotkeycode, oldqual = config->hotkeyqual;
     int a, id, code, r, again;
 
@@ -487,30 +465,9 @@ int ra_system(void)
             CHILD_WeightedHeight, 0, ADD(cra_filler(g)), TAG_END);
         pages[SYS_ICONS] = icon_make(g, &icon);
 
-        t.n = 0;
-        for (a = 0; a < NUM_MODULES; a++) {
-            text = external_module_list[a];
-            if (!FindSystemFile(external_module_name[a], path, 80, SYSFILE_MODULE)) {
-                if ((text = ra_alloc(g, strlen(text) + strlen(cfg_string[STR_RA_NOTFOUND]) + 4)))
-                    lsprintf(text, "%s (%s)", external_module_list[a], cfg_string[STR_RA_NOTFOUND]);
-            }
-            module[a] = ra_check(g, SY_MODULE, text, config->loadexternal & external_module_map[a]);
-            cra_tag(&t, LAYOUT_AddChild, (ULONG)module[a]);
-        }
-        cra_tag(&t, LAYOUT_Orientation, LAYOUT_ORIENT_VERT);
-        cra_tag(&t, LAYOUT_BevelStyle, BVS_GROUP);
-        cra_tag(&t, LAYOUT_SpaceOuter, TRUE);
-        cra_tag(&t, LAYOUT_Label, (ULONG)cra_plain(g, cfg_string[STR_MODULE_LIST_TITLE]));
-        text = cra_plain(g, cfg_string[STR_MODULE_LIST_CHECK_STRING]); /* "(  Check indicates a module to be pre-loaded)" */
-        while (*text == '(' || *text == ' ') text++;
-        if (*text && text[strlen(text) - 1] == ')') text[strlen(text) - 1] = 0;
-        pages[SYS_MODULES] = ra_new(g, RA_LAYOUT, VGROUP, ADD(cra_layout(g, &t)), CHILD_WeightedHeight, 0,
-                                    LAYOUT_AddImage, (ULONG)ra_text(g, text, 0), CHILD_WeightedHeight, 0,
-                                    ADD(cra_filler(g)), TAG_END);
-
         body = cra_subpages(g, names, pages, order, SYSP_NUM, current, &list, &page);
         root = cra_root(g, body, CRAF_LOAD);
-        cra_help(cfg_string[STR_MAINMENU_SYSTEM], names[current]);
+        cra_help(cfg_string[STR_MAINMENU_SYSTEM], sysp_help(order[current]));
         if (cra_open(g, cfg_string[STR_SYSTEM_SCREEN], root)) {
             for (r = -1; r < 0 && !again;) {
                 switch (cra_event(g, &id, &code)) {
@@ -539,10 +496,6 @@ int ra_system(void)
                         if (ra_get(mmb, GA_Selected)) config->hotkeyflags |= 1;
                         icon_keep(g, &icon);
                         icon_store(&icon);
-                        for (a = 0; a < NUM_MODULES; a++) {
-                            config->loadexternal &= ~external_module_map[a];
-                            if (ra_get(module[a], GA_Selected)) config->loadexternal |= external_module_map[a];
-                        }
                         configmsg(CONFIG_NEW_HOTKEY);
                         cra_busy(1);
                         readhelp();
@@ -556,7 +509,7 @@ int ra_system(void)
                                 a = (LONG)ra_get(list, LISTBROWSER_Selected);
                                 if (a < 0 || a >= SYSP_NUM || a == current) break;
                                 ra_setpage(g, root, page, current = a);
-                                cra_help(cfg_string[STR_MAINMENU_SYSTEM], names[a]);
+                                cra_help(cfg_string[STR_MAINMENU_SYSTEM], sysp_help(order[a]));
                                 break;
                             case ID_DEFAULT:
                             case ID_LOAD: again = doload(CFG_SYSTEM, id == ID_LOAD); break;
@@ -598,7 +551,7 @@ int ra_system(void)
                             case SY_TOOLREQ: cra_browse(g, page, icon.tool, NULL, 0, 80); break;
                             default:
                                 a = (id - SYSP_BASE) / 40;
-                                if (id >= SYSP_BASE && a < SYS_OPTS && systemgadgets[a] && a != SYS_MODULES)
+                                if (id >= SYSP_BASE && a < SYS_OPTS && systemgadgets[a])
                                     cra_tablereq(g, &tab[a], id, page);
                                 break;
                         }

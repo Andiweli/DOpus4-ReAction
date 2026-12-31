@@ -2488,3 +2488,11 @@ STR_OP_GENERAL_MMBSELECTS
 Varsayýlan düðme bankalarý mevcutlara eklenir.
 ; Single MMB click selects lister
 ;
+STR_SYS_DIR_SHOWFREEAS
+Boþ alaný göster...
+;#DEF Show free space as...
+;
+STR_RA_DEFICONS
+Simgeler
+;#DEF Default icons
+;

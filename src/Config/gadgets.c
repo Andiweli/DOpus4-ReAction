@@ -91,7 +91,7 @@ char
     *palettegadgets[7],
     *coloursgadgets[17],
     *screenmodegadgets[7],
-    *formatgadgets[11], //JRZ: was 10
+    *formatgadgets[6],
     *hotkeygadgets[3],
     *arrowgadtxt[4],
     *arrowhidetxt[5],
@@ -171,7 +171,6 @@ struct ConfigGadget
         {CTYPE_TEXT,0,-1,-1,-1},
         {CTYPE_TEXT,0,STR_MISC_FLAGS,-1,-1},
         {CTYPE_GAD,0,STR_OP_UPDATE_STARTNOTIFY,237,-1,-1,-1,8,0},
-        {CTYPE_GAD,0,STR_OP_UPDATE_REDRAWMORE,237,-1,-1,-1,4,0},
         {CTYPE_GAD,0,STR_OP_UPDATE_QUIETGETDIR,237,-1,-1,-1,128,0}, // HUX
         {0,0,-1}},
 
@@ -235,27 +234,21 @@ struct ConfigGadget
 
         {CTYPE_TEXT,0,STR_MISC_FLAGS,160,136},
         {CTYPE_GAD,0,STR_SYS_DIR_AUTODISKCHANGE,189,142,-1,-1,4,0},
-        {CTYPE_GAD,0,STR_SYS_DIR_AUTODISKLOAD,189,155,-1,-1,8,0},
-        {CTYPE_GAD,0,STR_SYS_DIR_EXPANDPATHS,189,168,-1,-1,128,0},
-        {CTYPE_GAD,0,STR_SYS_DIR_USEEXALL,189,181,-1,-1,2,0},
+        {CTYPE_GAD,0,STR_SYS_DIR_AUTODISKLOAD,189,181,-1,-1,8,0},
+        {CTYPE_GAD,0,STR_SYS_DIR_EXPANDPATHS,189,155,-1,-1,128,0},
+        {CTYPE_GAD,0,STR_SYS_DIR_USEEXALL,189,168,-1,-1,2,0},
 
-        {CTYPE_TEXT,0,STR_SYS_CLOCK_SHOWFREEAS,377,148},
-        {CTYPE_RAD,1,STR_SYS_CLOCK_BYTES,392,153,-1,-1,1,15},
-        {CTYPE_RAD,1,STR_SYS_CLOCK_KILOBYTES,392,163,-1,-1,2,15},
-        {CTYPE_RAD,1,STR_SYS_DIR_BLOCKSFREE,392,173,-1,-1,4,15},
-        {CTYPE_RAD,1,STR_SYS_DIR_PERCENTAGE,392,183,-1,-1,8,15},
+        {CTYPE_TEXT,0,STR_SYS_DIR_SHOWFREEAS,425,136},
+        {CTYPE_RAD,1,STR_SYS_CLOCK_BYTES,440,143,-1,-1,1,15},
+        {CTYPE_RAD,1,STR_SYS_CLOCK_KILOBYTES,440,153,-1,-1,2,15},
+        {CTYPE_RAD,1,STR_SYS_DIR_BLOCKSFREE,440,163,-1,-1,4,15},
+        {CTYPE_RAD,1,STR_SYS_DIR_PERCENTAGE,440,173,-1,-1,8,15},
         {0,0,-1}},
     sys_showpatterngadgets[]={
         {CTYPE_TEXT,0,STR_SYS_SHOWPATTERN_TITLE,169,91},
         {CTYPE_GAD,0,STR_SYS_SHOWPATTERN_HIDDENBIT,248,97,-1,-1,1,0},
         {CTYPE_STR,0,STR_SYS_SHOWPATTERN_SHOW,252,112,-1,-1,0,40},
         {CTYPE_STR,0,STR_SYS_SHOWPATTERN_HIDE,252,126,-1,-1,0,40},
-        {0,0,-1}},
-    sys_modulesgadgets[]={                      /* the Show pattern block, 20 pixels lower: it sits under the module list and its hint line */
-        {CTYPE_TEXT,0,STR_SYS_SHOWPATTERN_TITLE,169,111},
-        {CTYPE_GAD,0,STR_SYS_SHOWPATTERN_HIDDENBIT,248,117,-1,-1,1,0},
-        {CTYPE_STR,0,STR_SYS_SHOWPATTERN_SHOW,252,132,-1,-1,0,40},
-        {CTYPE_STR,0,STR_SYS_SHOWPATTERN_HIDE,252,146,-1,-1,0,40},
         {0,0,-1}},
     opt_gadgets[]={                              /* Options page (fits 640x200: columns start at y=30); bit values stay below 4000 (GadgetID = GAD_BASE + value*4000 + bit) */
         {CTYPE_TEXT,0,STR_OPT_KEYBOARD,112,30},
@@ -330,14 +323,14 @@ struct ConfigGadget
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_TITLEBARSTATUS,-1,-1,-1,-1,128,0},
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_DRAGREQUESTERS,-1,-1,-1,-1,32,0},
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_INDICATERMB,-1,-1,-1,-1,8,0},
-        {CTYPE_GAD,0,STR_SCREEN_GENERAL_NEWLOOKSLIDERS,-1,-1,-1,-1,16,0},
         {CTYPE_GAD,0,STR_SCREEN_GENERAL_OLDBARS,-1,-1,-1,-1,64,0},
+        {CTYPE_GAD,0,STR_SCREEN_GENERAL_NEWLOOKSLIDERS,-1,-1,-1,-1,16,0},
         {CTYPE_GAD,1,STR_SCREEN_GENERAL_NOHBARS,-1,-1,-1,-1,LOOK_NOHBARS,0},
         {0,0,-1}},
 
-    *systemgadgets[9]={
+    *systemgadgets[8]={
         sys_amigadosgadgets,sys_clockgadgets,sys_directorygadgets,
-        NULL,NULL,sys_modulesgadgets,sys_showpatterngadgets,sys_startupgadgets,
+        NULL,NULL,sys_showpatterngadgets,sys_startupgadgets,
         sys_viewplaygadgets};
 
 struct DOpusListView
@@ -367,7 +360,7 @@ char
     edit_namebuf[256],edit_stackbuf[7],edit_prioritybuf[5],edit_delaybuf[3],
     edit_funcbuf[256],edit_pathbuf[256],edit_actionbuf[40],
     palette_buf[3][4],screenwidth_buf[6],screenheight_buf[6],screendepth_buf[4],
-    formatlen_buf[5][8],fontsize_buf[12],edit_typeidbuf[8];
+    fontsize_buf[12],edit_typeidbuf[8];
 
 struct StringInfo
     namesinfo={(STRPTR)edit_namebuf,(STRPTR)undobuf,0,0,0,0,0,0,0,0,&stringex},
@@ -385,12 +378,6 @@ struct StringInfo
     screenwidthsinfo={(STRPTR)screenwidth_buf,(STRPTR)undobuf,0,6,0,0,0,0,0,0,&stringex},
     screenheightsinfo={(STRPTR)screenheight_buf,(STRPTR)undobuf,0,6,0,0,0,0,0,0,&stringex},
     screendepthsinfo={(STRPTR)screendepth_buf,(STRPTR)undobuf,0,4,0,0,0,0,0,0,&stringex},
-    formatlensinfo[5]={
-        {(STRPTR)formatlen_buf[0],(STRPTR)undobuf,0,5,0,0,0,0,0,0,&stringex},
-        {(STRPTR)formatlen_buf[1],(STRPTR)undobuf,0,5,0,0,0,0,0,0,&stringex},
-        {(STRPTR)formatlen_buf[2],(STRPTR)undobuf,0,5,0,0,0,0,0,0,&stringex},
-        {(STRPTR)formatlen_buf[3],(STRPTR)undobuf,0,5,0,0,0,0,0,0,&stringex},
-        {(STRPTR)formatlen_buf[4],(STRPTR)undobuf,0,5,0,0,0,0,0,0,&stringex}},
     fontsizesinfo={(STRPTR)fontsize_buf,(STRPTR)undobuf,0,4,0,0,0,0,0,0,&stringex};
 
 struct PropInfo
@@ -530,7 +517,7 @@ struct Gadget
             GFLG_GADGHNONE,GACT_RELVERIFY,
             GTYP_PROPGADGET,(APTR)&screenmodeimage,NULL,NULL,0,(APTR)&screenmodeprop,
             SCREENMODE_SLIDER,NULL}},
-    formatgads[11 /* HUX: was 10 */]={
+    formatgads[6]={
         {&formatgads[1],366,19,150,14,
             GFLG_GADGHCOMP,GACT_RELVERIFY,
             GTYP_BOOLGADGET,NULL,NULL,NULL,GAD_CYCLE,NULL,FORMAT_WINDOW,NULL},
@@ -549,25 +536,10 @@ struct Gadget
         {&formatgads[5],417,167,208,14, // JRZ
             GFLG_GADGHCOMP,GACT_RELVERIFY,
             GTYP_BOOLGADGET,NULL,NULL,NULL,GAD_CYCLE,NULL,FORMAT_SEPARATE,NULL},
-        {&formatgads[6],417,183,26,11,
+        {NULL,417,183,26,11,
             GFLG_GADGIMAGE|GFLG_GADGHIMAGE,GACT_RELVERIFY|GACT_TOGGLESELECT,
             GTYP_BOOLGADGET,(APTR)&copy_checkoffimage,(APTR)&copy_checkonimage,NULL,GAD_CHECK,NULL,
-            FORMAT_REVERSESORT,NULL},
-        {&formatgads[7],552,52,40,8,
-            GFLG_GADGHCOMP|GFLG_STRINGEXTEND|GFLG_TABCYCLE,GACT_RELVERIFY|GACT_TOGGLESELECT|GACT_LONGINT,
-            GTYP_STRGADGET,NULL,NULL,NULL,0,(APTR)&formatlensinfo[0],FORMAT_LENGTH+0,NULL},
-        {&formatgads[8],552,78,40,8,
-            GFLG_GADGHCOMP|GFLG_STRINGEXTEND|GFLG_TABCYCLE,GACT_RELVERIFY|GACT_TOGGLESELECT|GACT_LONGINT,
-            GTYP_STRGADGET,NULL,NULL,NULL,0,(APTR)&formatlensinfo[1],FORMAT_LENGTH+1,NULL},
-        {NULL,552,91,40,8,
-            GFLG_GADGHCOMP|GFLG_STRINGEXTEND|GFLG_TABCYCLE,GACT_RELVERIFY|GACT_TOGGLESELECT|GACT_LONGINT,
-            GTYP_STRGADGET,NULL,NULL,NULL,0,(APTR)&formatlensinfo[2],FORMAT_LENGTH+2,NULL},
-        {&formatgads[10],552,104,40,8,
-            GFLG_GADGHCOMP|GFLG_STRINGEXTEND|GFLG_TABCYCLE,GACT_RELVERIFY|GACT_TOGGLESELECT|GACT_LONGINT,
-            GTYP_STRGADGET,NULL,NULL,NULL,0,(APTR)&formatlensinfo[3],FORMAT_LENGTH+3,NULL},
-        {NULL,552,117,40,8,
-            GFLG_GADGHCOMP|GFLG_STRINGEXTEND|GFLG_TABCYCLE,GACT_RELVERIFY|GACT_TOGGLESELECT|GACT_LONGINT,
-            GTYP_STRGADGET,NULL,NULL,NULL,0,(APTR)&formatlensinfo[4],FORMAT_LENGTH+4,NULL}},
+            FORMAT_REVERSESORT,NULL}},
     icongads[4]={
         {&icongads[1],140,137,28,14,
             GFLG_GADGHCOMP,GACT_RELVERIFY,
@@ -741,18 +713,13 @@ short
         {379,81},
         {297,111},
         {343,97}},
-    formatgads_xy[11 /* HUX: was 10 */][2]={
+    formatgads_xy[6][2]={
         {364,7},
-        {415,116}, //HUX // JRZ
-        {415,130}, // JRZ
-        {519,130}, // JRZ
-        {415,155},
-        {415,171},
-        {550,40},
-        {550,53},
-        {550,66},
-        {550,79},
-        {550,92}},
+        {415,50},
+        {415,64},
+        {519,64},
+        {415,89},
+        {415,105}},
     icongads_xy[4][2]={
         {138,125},
         {174,128},

@@ -313,13 +313,7 @@ static void init_pages_menu()
     fill_menu_items(pagesitems, pagestext, PAGES_TOP, toplabels);
     fill_menu_items(opsitems, opstext, SUB_OP, operationgads);
     fill_menu_items(scritems, scrtext, SUB_SCR, screengadgets);
-    { /* the System sub-pages that have a button (the merged Show pattern is skipped): menu item index = side gadget ID */
-        static char *syslabels[SUB_SYS];
-        int n = 0;
-        for (a = 0; a < 9 && n < SUB_SYS; a++)
-            if (a != SYS_SHOWPATTERN) syslabels[n++] = systemgads[a];
-        fill_menu_items(sysitems, systext, SUB_SYS, syslabels);
-    }
+    fill_menu_items(sysitems, systext, SUB_SYS, systemgads);
     opmenu.MenuName = cfg_string[STR_MAINMENU_OPERATION];
     scrmenu.MenuName = cfg_string[STR_MAINMENU_SCREEN];
     sysmenu.MenuName = cfg_string[STR_MAINMENU_SYSTEM];
@@ -450,9 +444,9 @@ void init_strings()
 
     for (a = 0; a < 3; a++) systemgads[a] = cfg_string[STR_SYSTEM_AMIGADOS + a];
     systemgads[3] = cfg_string[STR_HOTKEY];
-    for (a = 3; a < 8; a++) systemgads[a + 1] = cfg_string[STR_SYSTEM_AMIGADOS + a];
-    systemgads[9] = "";
-    systemgads[10] = "";
+    systemgads[4] = cfg_string[STR_SYSTEM_ICONS];
+    for (a = 5; a < 8; a++) systemgads[a] = cfg_string[STR_SYSTEM_AMIGADOS + a]; /* (+ 4 were the modules) */
+    for (a = 8; a < 11; a++) systemgads[a] = "";
     systemgads[11] = cfg_string[STR_OKAY];
     systemgads[12] = cfg_string[STR_CANCEL];
     systemgads[13] = NULL;
@@ -552,11 +546,6 @@ void init_strings()
     formatgadgets[3] = cfg_string[STR_CLEAR];              //HUX was 2
     formatgadgets[4] = (char *)-1;                         //HUX was 3
     formatgadgets[5] = cfg_string[STR_LISTFORMAT_REVERSE]; //HUX was 4
-    formatgadgets[6] = cfg_string[STR_FORMAT_NAME];        //HUX was 5
-    formatgadgets[7] = cfg_string[STR_FORMAT_COMMENT];     //HUX was 6
-    formatgadgets[8] = cfg_string[STR_FORMAT_TYPE];        //HUX was 7
-    formatgadgets[9] = cfg_string[STR_FORMAT_OWNER];       //HUX was 8
-    formatgadgets[10] = cfg_string[STR_FORMAT_GROUP];      //HUX was 9
 
     hotkeygadgets[0] = cfg_string[STR_EDIT_SAMPLE];
     hotkeygadgets[1] = cfg_string[STR_USE_MMB];
@@ -585,7 +574,6 @@ void init_strings()
     filetypeactionlist.title = cfg_string[STR_FILETYPEACTIONLIST_TITLE];
     hotkeyslist.title = cfg_string[STR_HOTKEYSLIST_TITLE];
     screenmodeview.title = cfg_string[STR_SCREENMODELIST_TITLE];
-    modulelist.title = cfg_string[STR_MODULE_LIST_TITLE];
 
     windownames[0] = cfg_string[STR_LEFT_WINDOW];
     windownames[1] = cfg_string[STR_RIGHT_WINDOW];

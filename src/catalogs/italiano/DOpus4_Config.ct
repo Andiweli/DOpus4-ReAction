@@ -2479,3 +2479,11 @@ STR_USE
 Usa
 ; Use
 ;
+STR_SYS_DIR_SHOWFREEAS
+Mostra spazio come...
+;#DEF Show free space as...
+;
+STR_RA_DEFICONS
+Icone
+;#DEF Default icons
+;

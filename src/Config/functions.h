@@ -77,7 +77,6 @@ int dooperationconfig(void);
 int dosystemconfig(void);
 void getnextgadget(struct Gadget *);
 int fixformlist(int);
-void fixdisplaylengths(int);
 int system_requester(char *, char *, struct Gadget *, int);
 void system_makeiconlist(int);
 void system_showicon(char *, int);

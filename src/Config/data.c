@@ -156,33 +156,7 @@ struct DOpusListView
         0,0,0,0,0,0,0,0,0,0,-1,NULL},
     helplist={
         1,NULL,0,0,516,131,NULL,NULL,NULL,DLVF_HIREC,8,
-        0,0,0,0,0,0,0,0,0,0,-1,NULL},
-    modulelist={
-        5,NULL,0,0,338,56,NULL,NULL,NULL,
-        DLVF_MULTI|DLVF_TTOP|DLVF_CHECK|DLVF_HIREC,8,0,0,0,0,0,0,0,0,0,0,-1,/*&languagelist},
-    languagelist={
-        6,NULL,0,0,338,56,NULL,NULL,NULL,
-        DLVF_CHECK|DLVF_LEAVE|DLVF_TTOP|DLVF_HIREC,8,0,0,0,0,0,0,0,0,0,0,-1,*/NULL};
-
-char *external_module_list[]={
-    "ConfigOpus",
-    "Diskcopy, Format, Install",
-    "IconInfo",
-    "Print, Printdir",
-    NULL};
-
-char *external_module_name[]={
-    "ConfigOpus",
-    "DOpus_Disk",
-    "DOpus_Icon",
-    "DOpus_Print",
-    NULL};
-
-int external_module_map[]={
-    65536,
-    1,
-    4,
-    2};
+        0,0,0,0,0,0,0,0,0,0,-1,NULL};
 
 struct Gadget
     cmdcancelgad={

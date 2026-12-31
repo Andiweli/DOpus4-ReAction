@@ -20,13 +20,14 @@ INSTALL  (try it in a separate drawer first; existing configurations keep workin
 Start it from a Shell as usual (it detaches), or from its icon.
 Updating from 4.20, 4.21 or 4.22: replace DirectoryOpus, Libs/dopus.library, Modules/* and the C tools; your configuration stays.
 
-NEW IN 4.30  (details in CHANGES.md, "ReAction edition", steps 1 to 12)
+NEW IN 4.30  (details in CHANGES.md, "ReAction edition", steps 1 to 13)
   - dialogs, messages and all settings are ReAction windows; ReAction scroll bars in the main window
   - column headings and a grid in the listers, headings between the buttons, bold fonts, additional date formats
   - ConfigOpus, Drives, "Drive buttons below the file lists": the drives side by side below each lister, a click opens the
     drive in the lister above. Too long names are replaced by the device (DH0:). Right mouse button or wheel: more drives
   - footer (memory, CPU, date, time) centered or "Modern" with date and time at the right: ConfigOpus, System, "Footer"
   - every button of the ReAction windows has an underlined letter as its shortcut
+  - ConfigOpus: settings that do nothing (or nothing with ReAction) are gone, "Options" is called "Keyboard"
   - the number 4.30 sets this edition apart from DOpus4NG (4.2x). Your configuration stays.
 
 NEW IN 4.22, DOpus4NG  (details in CHANGES.md, section 4.22)

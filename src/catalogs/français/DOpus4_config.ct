@@ -2487,3 +2487,11 @@ STR_OP_GENERAL_MMBSELECTS
 Groupes de boutons par défaut ajoutés aux existants.
 ; Single MMB click selects lister
 ;
+STR_SYS_DIR_SHOWFREEAS
+Affichage espace libre...
+;#DEF Show free space as...
+;
+STR_RA_DEFICONS
+Icônes
+;#DEF Default icons
+;

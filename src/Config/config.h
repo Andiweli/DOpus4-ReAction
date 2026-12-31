@@ -58,7 +58,6 @@ the existing commercial status of Directory Opus 5.
 #include <dopus/dopusmessage.h>
 #undef CONFIG_VERSION
 
-#define NUM_MODULES 4
 
 #define OSVER_34 0
 #define OSVER_37 1
@@ -292,16 +291,11 @@ struct ConfigGadget {
 #define SYS_DIRECTORIES 2
 #define SYS_HOTKEYS     3
 #define SYS_ICONS       4
-#define SYS_MODULES     5
-#define SYS_SHOWPATTERN 6
-#define SYS_STARTUP     7
-#define SYS_VIEWPLAY    8
-/* The Show pattern sub-page was merged into Modules: its side button is gone, so the side gadget IDs after Modules are one lower than the
-   SYS_* page numbers.  dosystemconfig() translates side gadget IDs to SYS_* numbers on arrival and back (SYSSIDE) for maingad[] access. */
-#define SYSSIDE(l) ((sys_merged && (l) > SYS_SHOWPATTERN) ? ((l) - 1) : (l))
-#define SYSTAB(l)  systemgadgets[l] /* gadget table of a page (Modules = list + the pattern block, see gadgets.c) */
-#define SYS_OKAY   9
-#define SYS_CANCEL 10
+#define SYS_SHOWPATTERN 5
+#define SYS_STARTUP     6
+#define SYS_VIEWPLAY    7
+#define SYS_OKAY        8
+#define SYS_CANCEL      9
 
 #define GAD_NEXTBANK     0
 #define GAD_NEWBANK      1
@@ -427,7 +421,6 @@ struct ConfigGadget {
 #define FORMAT_WINDOW      500
 #define FORMAT_RESET       501
 #define FORMAT_CLEAR       502
-#define FORMAT_LENGTH      503
 #define FORMAT_SEPARATE    510
 #define FORMAT_REVERSESORT 511
 #define FORMAT_SIZEKMG     512 // HUX
@@ -494,7 +487,7 @@ extern char *mainmenugads[17], *optionsgads[14], *keysgadtxt[6], *fcolgadtxt[7],
     *operationgads[14], *systemgads[14], *gadgetgads[11], *functypelist[], ftype_funcmap[], *functypestr[],
     *editfuncgads[6], *editfuncgads2[16], *gadflaglist[17], *editclassgads[10], *menugadgets[11], *drivegadgets[11],
     *drivegadgets2[5], *screengadgets[14],
-    *formatgadgets[11], // JRZ: was 10
+    *formatgadgets[6],
     *hotkeygadgets[3], *arrowgadtxt[4], *arrowhidetxt[5], *arrowtypetxt[3], *filetypeactiongadgets[11],
 
     *commandlist[102], *arglist[18],
@@ -505,7 +498,7 @@ extern char *mainmenugads[17], *optionsgads[14], *keysgadtxt[6], *fcolgadtxt[7],
     *defdir[], *palettegadgets[], *coloursgadgets[], *screenmodegadgets[], *hotkeysgadgets[], *windownames[2],
     *errorcheckingtxt[], *separatenames[3];
 
-extern struct ConfigGadget sys_modulesgadgets[], opt_gadgets[], *operationgadgets[8], *systemgadgets[9],
+extern struct ConfigGadget opt_gadgets[], *operationgadgets[8], *systemgadgets[8],
     scr_generalgadgets[];
 
 
@@ -535,12 +528,10 @@ extern struct dopusgadgetbanks *lastbank();
 extern int fontplaceflags[], fontplacevals[];
 extern struct RMBGadget nextbankrmb, insertbankrmb, formatclearrmb, sampleclearrmb;
 extern struct DOpusListView editlists[3], cmdlist, screenmodeview, listlist, iconlistview, keyslist, fcollist, fontsizelistview,
-    fontlistview, fontplacelist, editclasslist, hotkeyslist, helplist, filetypeactionlist, modulelist /*,languagelist*/;
-extern char *external_module_list[], *external_module_name[];
-extern int external_module_map[];
+    fontlistview, fontplacelist, editclasslist, hotkeyslist, helplist, filetypeactionlist;
 
 extern struct Gadget editfuncgadgets[15], cmdcancelgad, menuslidergads[3], editdrivegadgets[4], palettegads[6],
-    coloursgad, screenmodegads[7], editclassgadgets[14], listokaygad[3], formatgads[11 /* HUX: was 10 */], hotkeygad,
+    coloursgad, screenmodegads[7], editclassgadgets[14], listokaygad[3], formatgads[6], hotkeygad,
     hotkeymmbgad, arrowgadgets[8], arrowhidegad, fontboldgad, fontsizegadget, helpgad, helpcancelgad, draggad, icongads[4], depthgads[2],
     screen_sliders_gadgets[];
 
@@ -549,7 +540,7 @@ extern struct PropInfo menusliderprop, paletteprop[3];
 
 extern char edit_namebuf[256], edit_stackbuf[7], edit_prioritybuf[5], edit_delaybuf[3], edit_funcbuf[256],
     edit_pathbuf[256], edit_actionbuf[40], palette_buf[3][4], screenwidth_buf[6], screenheight_buf[6],
-    screendepth_buf[4], formatlen_buf[5][8], fontsize_buf[12], edit_typeidbuf[8];
+    screendepth_buf[4], fontsize_buf[12], edit_typeidbuf[8];
 
 extern struct StringInfo namesinfo, funcsinfo;
 
@@ -594,7 +585,7 @@ extern struct Menu projectmenu, editmenu, gadrowsmenu, classmenu, neatstuffmenu,
     8 /* Buttons Drives Filetypes Hotkeys Menus (= CFG_GADGET..CFG_MENU), Options, Keys, File colours (see page_of_item()); Operation / Screen / System are menus of their own */
 #define SUB_OP  8
 #define SUB_SCR 6 /* Sliders is part of the Arrows page in the menu layout */
-#define SUB_SYS 8 /* Show pattern is part of the Modules page now */
+#define SUB_SYS 8
 extern struct IntuiText pagestext[PAGES_TOP], opstext[SUB_OP], scrtext[SUB_SCR], systext[SUB_SYS];
 extern struct MenuItem pagesitems[PAGES_TOP], opsitems[SUB_OP], scritems[SUB_SCR], sysitems[SUB_SYS];
 extern int cfg_goto, cfg_gosub, cfg_inject, cfg_subclick, cfg_cursub, cfg_clickwant, side_okay, side_cancel, side_count,
@@ -726,7 +717,7 @@ extern int paint_state, paint_fg, paint_bg;
 extern int screen_depth;
 
 extern short editfuncgadgets_xy[15][2], editdrivegadgets_xy[4][2], menuslidergads_xy[3][2], palettegads_xy[6][2],
-    coloursgad_xy[2], screenmodegads_xy[7][2], formatgads_xy[11 /* HUX: was 10 */][2], icongads_xy[4][2],
+    coloursgad_xy[2], screenmodegads_xy[7][2], formatgads_xy[6][2], icongads_xy[4][2],
     hotkeymmbgad_xy[2], hotkeygad_xy[2], arrowgadgets_xy[8][2], fontsizegadget_xy[2], editclassgadgets_xy[14][2],
     screen_sliders_gadgets_xy[2][2];
 #define FREQ_FILETYPE  10

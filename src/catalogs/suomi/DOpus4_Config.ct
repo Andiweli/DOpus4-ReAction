@@ -1848,3 +1848,11 @@ VertaaI           - teksti(kokosamaistus)
 STR_MENU_MAX_REACHED
 Varoitus! Joitakin valikoita jätettiin tilanpuutteen vuoksi pois.
 ; Warning! Some menus were not imported due to lack of free space.
+STR_SYS_DIR_SHOWFREEAS
+Näytä vapaa tila...
+;#DEF Show free space as...
+;
+STR_RA_DEFICONS
+Ikonit
+;#DEF Default icons
+;

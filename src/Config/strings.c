@@ -508,8 +508,8 @@ struct DefaultString default_strings[] = {
     { STR_UI_CLASSIC, "Classic layout" },
     { STR_UI_MENUS, "Menu layout" },
     { STR_SCREEN_ARROWSLIDERS, "Arrows & sliders" },
-    { STR_OPTIONS_PAGE, "Options" },
-    { STR_OPTIONS_SCREEN, "Directory Opus options" },
+    { STR_OPTIONS_PAGE, "Keyboard" },
+    { STR_OPTIONS_SCREEN, "Directory Opus keyboard" },
     { STR_OPT_KEYBOARD, "Keyboard..." },
     { STR_OPT_PROFILE_AMIGA, "Shift+cursor pages (Amiga)" },
     { STR_OPT_PROFILE_COMMANDER, "Shift+cursor selects" },
@@ -802,6 +802,8 @@ struct DefaultString default_strings[] = {
     { STR_SYS_CLOCK_PLACEMENT, "Placement" },
     { STR_SYS_CLOCK_CENTERED, "Centered" },
     { STR_SYS_CLOCK_MODERN, "Modern" },
+    { STR_SYS_DIR_SHOWFREEAS, "Show free space as..." },
+    { STR_RA_DEFICONS, "Default icons" },
 
     { STR_STRING_COUNT, NULL }
 };

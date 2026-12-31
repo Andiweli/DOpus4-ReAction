@@ -2879,3 +2879,11 @@ MakeLink      -  Vytvoøení soft nebo hard linkù
 STR_OP_GENERAL_MMBSELECTS
 Výbìr okna pomocí kliku prostøední my¹i
 ; Single MMB click selects lister
+STR_SYS_DIR_SHOWFREEAS
+Volné místo jako...
+;#DEF Show free space as...
+;
+STR_RA_DEFICONS
+Ikony
+;#DEF Default icons
+;

@@ -38,8 +38,6 @@ the existing commercial status of Directory Opus 5.
 #include "config.h"
 #include <workbench/icon.h>
 
-static char displenmap[] = { DISPLAY_NAME, DISPLAY_COMMENT, DISPLAY_FILETYPE, DISPLAY_OWNER, DISPLAY_GROUP };
-
 /*
  * The Operation page (copy, delete, date format, display, error, icons, list format...). Returns 1 = Okay, 0 =
  * Cancel.
@@ -157,23 +155,6 @@ dooperationconfig()
                                     disppos = fixformlist(formatwin);
                                     break;
 
-                                case FORMAT_LENGTH + 0:
-                                case FORMAT_LENGTH + 1:
-                                case FORMAT_LENGTH + 2:
-                                case FORMAT_LENGTH + 3:
-                                case FORMAT_LENGTH + 4:
-                                    b = gadgetid - FORMAT_LENGTH;
-                                    a = atoi(formatlen_buf[b]);
-                                    if (a < 20)
-                                        a = 20;
-                                    else if (a > MAX_DISPLAYLENGTH)
-                                        a = MAX_DISPLAYLENGTH;
-                                    lsprintf(formatlen_buf[b], "%ld", a);
-                                    RefreshStrGad(gad, Window);
-                                    config->displaylength[formatwin][displenmap[b]] = a;
-                                    if (code != 0x9) getnextgadget(gad);
-                                    break;
-
                                 case FORMAT_WINDOW:
                                     formatwin = 1 - formatwin;
                                     DoCycleGadget(&formatgads[0], Window, windownames, formatwin);
@@ -202,7 +183,6 @@ dooperationconfig()
                                         }
                                     }
                                     disppos = fixformlist(formatwin);
-                                    fixdisplaylengths(formatwin);
                                     break;
 
                                 case FORMAT_SEPARATE:
@@ -299,7 +279,7 @@ dooperationconfig()
                                                              &formatgads[4], // HUX: was 3
                                                              1, screen_pens[config->gadgettopcol].pen,
                                                              screen_pens[config->gadgetbotcol].pen);
-                                            AddGadgets(Window, formatgads, formatgadgets, (network) ? 11 : 9,
+                                            AddGadgets(Window, formatgads, formatgadgets, 6,
                                                        screen_pens[config->gadgettopcol].pen,
                                                        screen_pens[config->gadgetbotcol].pen, 1);
                                             fixrmbimage(&formatclearrmb, &formatgads[3], 2, -1, -1); //HUX was 2
@@ -309,16 +289,13 @@ dooperationconfig()
                                             DoCycleGadget(&formatgads[4], Window, separatenames,
                                                           config->separatemethod[formatwin]); //HUX was 3
                                             disppos = fixformlist(formatwin);
-                                            fixdisplaylengths(formatwin);
                                             UScoreText(rp, cfg_string[STR_AVAILABLE_DISPLAY_ITEMS], x_off + 156,
                                                        y_off + 34, -1);
                                             UScoreText(rp, cfg_string[STR_SELECTED_DISPLAY_ITEMS], x_off + 156,
                                                        y_off + 108, -1);
-                                            UScoreText(rp, cfg_string[STR_DISPLAYED_LENGTHS], x_off + 430, y_off + 34,
-                                                       -1);
                                             UScoreText(rp, cfg_string[STR_CHECK_INDICATES_SORT], x_off + 161,
                                                        y_off + 179, -1);
-                                            UScoreText(rp, cfg_string[STR_ENTRY_SEPARATION], x_off + 416, y_off + 152,
+                                            UScoreText(rp, cfg_string[STR_ENTRY_SEPARATION], x_off + 416, y_off + 86,
                                                        -1);
                                             BltTemplate((PLANEPTR)DOpusBase->pdb_check, 0, 2, rp, x_off + 169,
                                                         y_off + 173, 13, 7);
@@ -365,7 +342,7 @@ dooperationconfig()
 }
 
 /*
- * The System page (AmigaDOS commands, clock, directories, hotkey, icons, modules, show pattern, view/play...).
+ * The System page (AmigaDOS commands, clock, directories, hotkey, icons, show pattern, view/play...).
  */
 dosystemconfig()
 {
@@ -379,8 +356,6 @@ dosystemconfig()
     int a, lastsel = -1, tick, x, y;
     struct DOpusListView *view;
     struct dopusfiletype *type;
-    char module_sel_array[NUM_MODULES];
-    struct DOpusRemember *lang_key = NULL;
 
     showconfigscreen(CFG_SYSTEM);
     undo = makeundo(UNDO_MAIN | UNDO_FILETYPE);
@@ -391,8 +366,7 @@ dosystemconfig()
     {
         Wait(1 << Window->UserPort->mp_SigBit);
         while (IMsg = getintuimsg()) {
-            if (!(lastsel == SYS_ICONS && (view = ListViewIDCMP(&iconlistview, IMsg)) != (struct DOpusListView *)-1) &&
-                !(lastsel == SYS_MODULES && (view = ListViewIDCMP(&modulelist, IMsg)) != (struct DOpusListView *)-1)) {
+            if (!(lastsel == SYS_ICONS && (view = ListViewIDCMP(&iconlistview, IMsg)) != (struct DOpusListView *)-1)) {
                 class = IMsg->Class;
                 code = IMsg->Code;
                 qual = IMsg->Qualifier;
@@ -401,9 +375,6 @@ dosystemconfig()
                 if (class == IDCMP_GADGETUP || class == IDCMP_GADGETDOWN) {
                     gad = (struct Gadget *)IMsg->IAddress;
                     gadgetid = gad->GadgetID;
-                    if (sys_merged && gadgetid >= SYS_SHOWPATTERN && maingad && gad >= &maingad[0] &&
-                        gad < &maingad[side_count])
-                        gadgetid++; /* side button IDs -> SYS_* numbers */
                 }
                 ReplyMsg((struct Message *)IMsg);
                 switch (class) {
@@ -431,8 +402,8 @@ dosystemconfig()
                     case IDCMP_MENUPICK:
                         if (code == MENUNULL) break;
                         if (lastsel > -1) {
-                            maingad[SYSSIDE(lastsel)].Flags &= ~SELECTED;
-                            select_gadget(&maingad[SYSSIDE(lastsel)], 0);
+                            maingad[lastsel].Flags &= ~SELECTED;
+                            select_gadget(&maingad[lastsel], 0);
                             if (lastsel == SYS_HOTKEYS) {
                                 config->hotkeycode = hotcode;
                                 config->hotkeyqual = hotqual;
@@ -442,10 +413,6 @@ dosystemconfig()
                                 RemoveGList(Window, icongads, 4);
                                 RemoveListView(&iconlistview, 1);
                                 system_makeiconlist(0);
-                            }
-                            else if (lastsel == SYS_MODULES) {
-                                RemoveListView(&modulelist, 2);
-                                LFreeRemember(&lang_key);
                             }
                             removetickgads();
                             lastsel = -1;
@@ -464,10 +431,10 @@ dosystemconfig()
                             congad = (struct ConfigGadget *)gad->UserData;
                             ptr = ((struct StringInfo *)congad->gad->SpecialInfo)->Buffer;
                             if (system_requester(ptr, congad->buffer, congad->gad, congad->bit))
-                                processtickgad(SYSTAB(lastsel), 0, -1, -1);
+                                processtickgad(systemgadgets[lastsel], 0, -1, -1);
                         }
                         else if (gadgetid >= STRING_BASE) {
-                            processtickgad(SYSTAB(lastsel), 0, -1, -1);
+                            processtickgad(systemgadgets[lastsel], 0, -1, -1);
                             switch (lastsel) {
                                 case SYS_DIRECTORIES:
                                     if ((a = atoi(buf)) < 1)
@@ -491,9 +458,9 @@ dosystemconfig()
                         }
                         else if (gadgetid >= GAD_BASE && flag) {
                             if (gadgetid < 5000)
-                                *flag = processtickgad(SYSTAB(lastsel), (int)*flag, gadgetid - GAD_BASE, 0);
+                                *flag = processtickgad(systemgadgets[lastsel], (int)*flag, gadgetid - GAD_BASE, 0);
                             else
-                                *flag2 = processtickgad(SYSTAB(lastsel), (int)*flag2, gadgetid - 5000, 1);
+                                *flag2 = processtickgad(systemgadgets[lastsel], (int)*flag2, gadgetid - 5000, 1);
                         }
                         else
                             switch (gadgetid) {
@@ -518,10 +485,6 @@ dosystemconfig()
                                             RemoveGList(Window, icongads, 4);
                                             RemoveListView(&iconlistview, 1);
                                             system_makeiconlist(0);
-                                            break;
-                                        case SYS_MODULES:
-                                            RemoveListView(&modulelist, 2);
-                                            LFreeRemember(&lang_key);
                                             break;
                                     }
                                     doundo(undo, 0);
@@ -591,8 +554,8 @@ dosystemconfig()
                                 default:
                                     flag = NULL;
                                     if (lastsel > -1 && lastsel != gadgetid) {
-                                        maingad[SYSSIDE(lastsel)].Flags &= ~SELECTED;
-                                        select_gadget(&maingad[SYSSIDE(lastsel)], 0);
+                                        maingad[lastsel].Flags &= ~SELECTED;
+                                        select_gadget(&maingad[lastsel], 0);
                                         makehelpname((char *)-1);
                                         doscreentitle(cfg_string[STR_SYSTEM_SCREEN]);
                                     }
@@ -607,10 +570,6 @@ dosystemconfig()
                                             RemoveGList(Window, icongads, 4);
                                             RemoveListView(&iconlistview, 1);
                                             system_makeiconlist(0);
-                                            break;
-                                        case SYS_MODULES:
-                                            RemoveListView(&modulelist, 2);
-                                            LFreeRemember(&lang_key);
                                             break;
                                     }
                                     if (lastsel == gadgetid) {
@@ -635,14 +594,11 @@ dosystemconfig()
                                             flag2 = &(config->showfree);
                                             break;
                                         case SYS_SHOWPATTERN: flag = &(config->hiddenbit); break;
-                                        case SYS_MODULES:
-                                            if (sys_merged) flag = &(config->hiddenbit);
-                                            break; /* menu layout: Modules also shows the pattern block */
                                         case SYS_VIEWPLAY: flag = &(config->viewbits); break;
                                         case SYS_ICONS: tick = 0; break;
                                     }
                                     if (tick)
-                                        inittickgads(SYSTAB(gadgetid), (flag) ? (int)*flag : 0,
+                                        inittickgads(systemgadgets[gadgetid], (flag) ? (int)*flag : 0,
                                                      (flag2) ? (int)*flag2 : 0);
                                     switch (gadgetid) {
                                         case SYS_AMIGADOS:
@@ -673,33 +629,6 @@ dosystemconfig()
                                             fixrmbimage(&sampleclearrmb, &hotkeygad, 2, -1, -1);
                                             showkey(hotcode = config->hotkeycode, hotqual = config->hotkeyqual,
                                                     x_off + 138, y_off + 71, 360, 10);
-                                            break;
-                                        case SYS_MODULES:
-                                            busy();
-                                            for (a = 0; a < NUM_MODULES; a++) {
-                                                if (config->loadexternal & external_module_map[a])
-                                                    module_sel_array[a] = LVARRAY_SELECTED;
-                                                else
-                                                    module_sel_array[a] = 0;
-                                                if (!(FindSystemFile(external_module_name[a], buf, 80, SYSFILE_MODULE)))
-                                                    module_sel_array[a] |= 2;
-                                            }
-                                            modulelist.items = external_module_list;
-                                            modulelist.selectarray = module_sel_array;
-                                            setuplist(&modulelist, 200, 18);
-                                            unbusy();
-                                            if (!(AddListView(&modulelist, 2))) {
-                                                lastsel = -1;
-                                                break;
-                                            }
-                                            SetAPen(rp, screen_pens[1].pen);
-                                            UScoreText(rp, cfg_string[STR_MODULE_LIST_CHECK_STRING], x_off + 200,
-                                                       y_off + 83, -1);
-                                            BltTemplate((PLANEPTR)DOpusBase->pdb_check, 0, 2, rp, x_off + 208,
-                                                        y_off + 77, 13, 7);
-                                            if (sys_merged)
-                                                makestring(config->showpat, config->hidepat,
-                                                           NULL); /* the merged Show pattern block below the list */
                                             break;
                                         case SYS_VIEWPLAY:
                                             lsprintf(buf, "%ld", config->showdelay);
@@ -764,12 +693,6 @@ dosystemconfig()
                         ActivateStrGad(&icongads[1], Window);
                         system_showicon(edit_funcbuf, view->itemselected);
                         break;
-                    case 5:
-                        if (config->loadexternal & external_module_map[view->itemselected])
-                            config->loadexternal &= ~external_module_map[view->itemselected];
-                        else
-                            config->loadexternal |= external_module_map[view->itemselected];
-                        break;
                 /*                    case 6:
                         if (strcmp(view->items[view->itemselected],"English (built-in)")==0)
                             config->language[0]=0;
@@ -824,23 +747,6 @@ int win;
     selectedformatnames[a] = NULL;
     RefreshListView(&listformatlists[1], 1);
     return (a);
-}
-
-/* Check the column widths of lister WIN. */
-void fixdisplaylengths(win)
-int win;
-{
-    int a, lim;
-
-    lim = (network) ? 5 : 3;
-    for (a = 0; a < lim; a++) {
-        if (config->displaylength[win][displenmap[a]] < 20)
-            config->displaylength[win][displenmap[a]] = 20;
-        else if (config->displaylength[win][displenmap[a]] > MAX_DISPLAYLENGTH)
-            config->displaylength[win][displenmap[a]] = MAX_DISPLAYLENGTH;
-        lsprintf(formatlen_buf[a], "%ld", config->displaylength[win][displenmap[a]]);
-    }
-    RefreshGList(&formatgads[6], Window, NULL, -1 /*lim*/); //HUX was 5
 }
 
 /* File/directory requester for a field of the System page. */

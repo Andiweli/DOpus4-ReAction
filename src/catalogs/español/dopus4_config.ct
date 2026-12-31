@@ -2457,3 +2457,11 @@ No pedir confirmación al salir
 STR_USE
 Usar
 ; Use
+STR_SYS_DIR_SHOWFREEAS
+Espacio libre en...
+;#DEF Show free space as...
+;
+STR_RA_DEFICONS
+Iconos
+;#DEF Default icons
+;

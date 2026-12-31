@@ -2491,3 +2491,11 @@ STR_OP_GENERAL_MMBSELECTS
 Afegit banc per omisió als ja existents.
 ; Single MMB click selects lister
 ;
+STR_SYS_DIR_SHOWFREEAS
+Espai lliure a...
+;#DEF Show free space as...
+;
+STR_RA_DEFICONS
+Icones
+;#DEF Default icons
+;

@@ -1,8 +1,9 @@
 # The Directory Opus 4 modules
 
 Some functions are not in the `DirectoryOpus` program itself but in separate programs, the **modules**, in the
-`Modules` drawer. DOpus starts them when they are needed. Modules ticked in Configure -> System -> Modules
-("Check indicates a module to be pre-loaded") stay in memory once loaded, so the next start is instant.
+`Modules` drawer. DOpus starts them when they are needed. With `loadexternal` in the text form of the configuration they
+stay in memory once loaded, which helps on a system with floppy disks only: the sum of 1 (`DOpus_Disk`), 2 (`DOpus_Print`),
+4 (`DOpus_Icon`) and 65536 (`ConfigOpus`), 0 = none.
 
 | Module | Started by | What it does |
 |---|---|---|

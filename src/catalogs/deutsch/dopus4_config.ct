@@ -2507,12 +2507,12 @@ Pfeile, Rollb.
 ;#DEF Arrows & sliders
 ;
 STR_OPTIONS_PAGE
-Optionen
-;#DEF Options
+Tastatur
+;#DEF Keyboard
 ;
 STR_OPTIONS_SCREEN
-Einstellungen: Optionen
-;#DEF Directory Opus options
+Einstellungen: Tastatur
+;#DEF Directory Opus keyboard
 ;
 STR_OPT_KEYBOARD
 Tastatur...
@@ -3009,4 +3009,12 @@ Zentriert
 STR_SYS_CLOCK_MODERN
 Modern
 ;#DEF Modern
+;
+STR_SYS_DIR_SHOWFREEAS
+Freien Platz anzeigen als
+;#DEF Show free space as...
+;
+STR_RA_DEFICONS
+Standard-Piktogramme
+;#DEF Default icons
 ;

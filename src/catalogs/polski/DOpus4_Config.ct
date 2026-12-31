@@ -2466,3 +2466,11 @@ MakeLink      - Tworzy odn. soft lub hard
 STR_OP_GENERAL_MMBSELECTS
 Klikniëcie MMB wybiera lister
 ; Single MMB click selects lister
+STR_SYS_DIR_SHOWFREEAS
+Wolne miejsce jako...
+;#DEF Show free space as...
+;
+STR_RA_DEFICONS
+Ikonki
+;#DEF Default icons
+;

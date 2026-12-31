@@ -25,7 +25,7 @@ struct ScrPage {
     Object *page;
     int shown; /* bits of the pages that have been visible */
     /* arrows and sliders */
-    Object *pos[3], *width[3], *height[3], *side[2];
+    Object *pos[3], *width[3], *height[3], *side[2], *noarrows; /* NULL = not shown */
     /* colours */
     Object *clist, *sample;
     struct CraColours fg, bg;
@@ -33,12 +33,14 @@ struct ScrPage {
     char *cline[17], ctext[16][60];
     /* fonts */
     Object *place, *fonts, *sizes, *size, *bold, *demo;
-    int font, fontsfilled;
+    int font, fontsfilled, placeval[FONT_COUNT];
+    char *placename[FONT_COUNT + 1];
     struct TextFont *demofont;
     struct TextAttr demoattr;
     char demoname[64];
     /* general */
     struct CraTable general;
+    struct ConfigGadget gentab[16];
     /* palette */
     struct CraColours pens;
     Object *slider[3], *number[3], *presets;
@@ -49,6 +51,13 @@ struct ScrPage {
 };
 
 static struct ScrPage *sp; /* only while the page is open */
+
+/* The lists have the scroll bars of ReAction. Most settings for the bars of DirectoryOpus do nothing then, and are not
+   shown (see Program/scrollers.c). */
+static int own_bars(struct RaGui *g)
+{
+    return (g->aros || config->generalscreenflags & SCR_GENERAL_OLDBARS);
+}
 
 /* TEXT without the underscore of the shortcut and without dots. */
 static char *plain(char *text)
@@ -78,27 +87,44 @@ static Object *arrows_make(void)
 {
     static const short side[2] = { STR_LEFT_WINDOW, STR_RIGHT_WINDOW };
     struct RaGui *g = sp->g;
-    struct CraTags t;
+    struct CraTags t, r;
     Object *row;
-    int a, w, h;
+    int a, w, h, own = own_bars(g);
 
     t.n = 0;
+    sp->noarrows = NULL;
     cra_tag(&t, LAYOUT_Orientation, LAYOUT_ORIENT_VERT);
     for (a = 0; a < 3; a++) {
         w = a ? config->arrowsize[a] : config->sliderwidth;
         h = (a == 0) ? config->arrowsize[0] : ((a == 1) ? config->sliderheight : config->stringheight);
-        sp->pos[a] = ra_chooser(g, SA_ANY, a ? arrowhidetxt : arrowgadtxt, config->arrowpos[a]);
-        sp->width[a] = ra_number(g, SA_ANY, w, 999);
-        sp->height[a] = ra_number(g, SA_ANY, h, 999);
-        cra_tag(&t, LAYOUT_AddChild, (ULONG)sp->pos[a]);
-        cra_tag(&t, CHILD_Label, (ULONG)ra_label(g, arrowtypetxt[a]));
-        cra_tag(&t, CHILD_WeightedHeight, 0);
-        row = ra_new(g, RA_LAYOUT, HGROUP, ADD(sp->width[a]), CHILD_WeightedWidth, 0, CHILD_Label,
-                     (ULONG)ra_label(g, plain(cfg_string[STR_SCREENMODE_WIDTH])), ADD(sp->height[a]),
-                     CHILD_WeightedWidth, 0, CHILD_Label,
-                     (ULONG)ra_label(g, plain(cfg_string[STR_SCREENMODE_HEIGHT])), ADD(cra_filler(g)), TAG_END);
-        cra_tag(&t, LAYOUT_AddChild, (ULONG)row);
-        cra_tag(&t, CHILD_Label, (ULONG)ra_label(g, " "));
+        sp->pos[a] = sp->width[a] = sp->height[a] = NULL;
+        r.n = 0;
+        cra_tag(&r, LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ);
+        if (own || a == 0) { /* (the arrows of ReAction are as wide as their row is high) */
+            sp->width[a] = ra_number(g, SA_ANY, w, 999);
+            cra_tag(&r, LAYOUT_AddChild, (ULONG)sp->width[a]);
+            cra_tag(&r, CHILD_WeightedWidth, 0);
+            cra_tag(&r, CHILD_Label, (ULONG)ra_label(g, plain(cfg_string[STR_SCREENMODE_WIDTH])));
+        }
+        if (own || a != 0) {
+            sp->height[a] = ra_number(g, SA_ANY, h, 999);
+            cra_tag(&r, LAYOUT_AddChild, (ULONG)sp->height[a]);
+            cra_tag(&r, CHILD_WeightedWidth, 0);
+            cra_tag(&r, CHILD_Label, (ULONG)ra_label(g, plain(cfg_string[STR_SCREENMODE_HEIGHT])));
+        }
+        if (!own && a == 1) { /* their place is fixed */
+            sp->noarrows = ra_check(g, SA_ANY, cfg_string[STR_ARROWS_HIDDEN], config->arrowpos[1] == 3);
+            cra_tag(&r, LAYOUT_AddChild, (ULONG)sp->noarrows);
+        }
+        cra_tag(&r, LAYOUT_AddChild, (ULONG)cra_filler(g));
+        if (own || a == 2) {
+            sp->pos[a] = ra_chooser(g, SA_ANY, a ? arrowhidetxt : arrowgadtxt, config->arrowpos[a]);
+            cra_tag(&t, LAYOUT_AddChild, (ULONG)sp->pos[a]);
+            cra_tag(&t, CHILD_Label, (ULONG)ra_label(g, arrowtypetxt[a]));
+            cra_tag(&t, CHILD_WeightedHeight, 0);
+        }
+        cra_tag(&t, LAYOUT_AddChild, (ULONG)cra_layout(g, &r));
+        cra_tag(&t, CHILD_Label, (ULONG)ra_label(g, sp->pos[a] ? " " : arrowtypetxt[a]));
         cra_tag(&t, CHILD_WeightedHeight, 0);
     }
     for (a = 0; a < 2; a++) sp->side[a] = ra_chooser(g, SA_ANY, left_right_cycle, (config->slider_pos >> a) & 1);
@@ -113,12 +139,19 @@ static void arrows_read(void)
 {
     int a;
 
-    for (a = 0; a < 3; a++) config->arrowpos[a] = ra_get(sp->pos[a], CHOOSER_Selected);
+    for (a = 0; a < 3; a++)
+        if (sp->pos[a]) config->arrowpos[a] = ra_get(sp->pos[a], CHOOSER_Selected);
+    if (sp->noarrows) { /* 3 = no arrows; else keep the place that the other scroll bars would have */
+        if (ra_get(sp->noarrows, GA_Selected))
+            config->arrowpos[1] = 3;
+        else if (config->arrowpos[1] == 3)
+            config->arrowpos[1] = 2;
+    }
     config->sliderwidth = ra_getnumber(sp->width[0], 8, 108) & ~1;
-    config->arrowsize[0] = ra_getnumber(sp->height[0], 8, 20);
-    config->arrowsize[1] = ra_getnumber(sp->width[1], 8, 20);
+    if (sp->height[0]) config->arrowsize[0] = ra_getnumber(sp->height[0], 8, 20);
+    if (sp->width[1]) config->arrowsize[1] = ra_getnumber(sp->width[1], 8, 20);
     config->sliderheight = (ra_getnumber(sp->height[1], 5, 49) - 1) | 1;
-    config->arrowsize[2] = ra_getnumber(sp->width[2], 8, 20);
+    if (sp->width[2]) config->arrowsize[2] = ra_getnumber(sp->width[2], 8, 20);
     config->stringheight = (ra_getnumber(sp->height[2], 5, 49) - 1) | 1;
     config->slider_pos &= ~3;
     for (a = 0; a < 2; a++)
@@ -151,20 +184,24 @@ static void colourptr(int n, UBYTE **fg, UBYTE **bg)
     }
 }
 
+/* The lines of the list: all items but the requesters, those of ReAction have the colours of the system. */
+#define COLOURLINE(item) ((item) - ((item) > COLBIT_REQUESTER))
+
 static void colour_lines(void)
 {
     UBYTE *fg, *bg;
     int a;
 
     for (a = 0; a < 16; a++) {
+        if (a == COLBIT_REQUESTER) continue;
         colourptr(a, &fg, &bg);
         if (fg == bg)
             lsprintf(sp->ctext[a], "%.44s\t%ld", coloursgadgets[a], (long)*fg);
         else
             lsprintf(sp->ctext[a], "%.44s\t%ld / %ld", coloursgadgets[a], (long)*fg, (long)*bg);
-        sp->cline[a] = sp->ctext[a];
+        sp->cline[COLOURLINE(a)] = sp->ctext[a];
     }
-    sp->cline[16] = NULL;
+    sp->cline[15] = NULL;
 }
 
 /* Show the colours of the selected item. */
@@ -189,7 +226,7 @@ static Object *colours_make(void)
 
     if (config->stringfgcol == config->stringbgcol) ++config->stringfgcol;
     colour_lines();
-    sp->clist = ra_listcolumns(g, SC_LIST, sp->cline, sp->colour, 72);
+    sp->clist = ra_listcolumns(g, SC_LIST, sp->cline, COLOURLINE(sp->colour), 72);
     sp->sample = ra_new(g, RA_BUTTON, GA_ReadOnly, TRUE, GA_Underscore, 0, BUTTON_BevelStyle, BVS_FIELD, GA_Text,
                         (ULONG)cfg_string[STR_EXAMPLE], TAG_END);
     rows = ra_new(g, RA_LAYOUT, VGROUP, ADD(cra_colours(g, &sp->fg, SC_FG, -1)), CHILD_Label,
@@ -206,7 +243,7 @@ static void colour_event(int id)
 
     if (id == SC_LIST) {
         sel = (LONG)ra_get(sp->clist, LISTBROWSER_Selected);
-        if (sel >= 0 && sel < 16) sp->colour = sel;
+        if (sel >= 0 && sel < 15) sp->colour = sel + (sel >= COLBIT_REQUESTER);
     }
     else {
         colourptr(sp->colour, &fg, &bg);
@@ -215,7 +252,7 @@ static void colour_event(int id)
         else
             *bg = id - SC_BG; /* the cursor: the same byte */
         colour_lines();
-        ra_listset(sp->g, sp->clist, sp->cline, sp->colour);
+        ra_listset(sp->g, sp->clist, sp->cline, COLOURLINE(sp->colour));
     }
     colour_show();
 }
@@ -226,13 +263,19 @@ static Object *fonts_make(void)
 {
     struct RaGui *g = sp->g;
     static char *none[1];
-    int a;
+    int a, n;
 
     sp->fontsfilled = 0;
-    for (a = 0; fontplacenames[a] && fontplacevals[a] != sp->font; a++);
-    if (!fontplacenames[a]) a = 0;
-    sp->font = fontplacevals[a];
-    sp->place = ra_chooser(g, SF_PLACE, fontplacenames, a);
+    for (a = n = 0; fontplacenames[a]; a++) {
+        if (fontplacevals[a] == FONT_REQUEST) continue; /* the windows of ReAction have the font of the screen */
+        sp->placename[n] = fontplacenames[a];
+        sp->placeval[n++] = fontplacevals[a];
+    }
+    sp->placename[n] = NULL;
+    for (a = 0; a < n && sp->placeval[a] != sp->font; a++);
+    if (a == n) a = 0;
+    sp->font = sp->placeval[a];
+    sp->place = ra_chooser(g, SF_PLACE, sp->placename, a);
     sp->fonts = ra_listbrowser(g, SF_FONT, none, -1);
     sp->sizes = ra_listbrowser(g, SF_SIZE, none, -1);
     sp->size = ra_number(g, SF_NUMBER, config->fontsizes[sp->font], 99);
@@ -359,8 +402,8 @@ static void font_event(int id)
         case SF_PLACE:
             fonts_read();
             sel = ra_get(sp->place, CHOOSER_Selected);
-            if (sel < 0 || sel >= FONT_COUNT) return;
-            sp->font = fontplacevals[sel];
+            if (sel < 0 || sel >= FONT_COUNT - 1) return;
+            sp->font = sp->placeval[sel];
             font_show(1);
             return;
         case SF_FONT:
@@ -649,6 +692,30 @@ static void mode_event(int id)
     mode_show();
 }
 
+/* ---------------------------------------------------------------- general */
+
+static Object *general_make(void)
+{
+    struct ConfigGadget *from = scr_generalgadgets, *to = sp->gentab;
+
+    for (; from->type; from++) {
+        if (from->value == 0 && (from->bit == SCR_GENERAL_REQDRAG || /* all windows of ReAction can be moved */
+                                 (from->bit == SCR_GENERAL_NEWLOOKPROP && !own_bars(sp->g))))
+            continue;
+        *to++ = *from;
+    }
+    *to = *from;
+    return (cra_table(sp->g, &sp->general, sp->gentab, SG_TABLE, (UBYTE)config->generalscreenflags, config->lookflags,
+                      NULL));
+}
+
+/* Was the gadget ID the check box for the kind of the scroll bars? Then other settings are needed. */
+static int general_bars(int id)
+{
+    return (id >= SG_TABLE && id < SG_TABLE + 16 && !sp->g->aros && sp->gentab[id - SG_TABLE].type &&
+            sp->gentab[id - SG_TABLE].value == 0 && sp->gentab[id - SG_TABLE].bit == SCR_GENERAL_OLDBARS);
+}
+
 /* ---------------------------------------------------------------- the page */
 
 /* The page PAGE is on top now. What depends on its data is shown the first time: not every version of layout.gadget
@@ -707,8 +774,7 @@ int ra_screen(void)
         pages[SCREEN_ARROWS] = arrows_make();
         pages[SCREEN_COLOURS] = colours_make();
         pages[SCREEN_FONTS] = fonts_make();
-        pages[SCREEN_GENERAL] = cra_table(g, &sp->general, scr_generalgadgets, SG_TABLE,
-                                          (UBYTE)config->generalscreenflags, config->lookflags, NULL);
+        pages[SCREEN_GENERAL] = general_make();
         pages[SCREEN_PALETTE] = palette_make();
         pages[SCREEN_SCREENMODE] = mode_make();
         body = cra_subpages(g, names, pages, order, NUMPAGES, current, &list, &sp->page);
@@ -754,6 +820,10 @@ int ra_screen(void)
                         }
                         else if (id >= SM_LIST && id <= SM_HALF)
                             mode_event(id);
+                        else if (general_bars(id)) {
+                            read_all();
+                            again = 1;
+                        }
                         break;
                 }
             }

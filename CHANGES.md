@@ -649,3 +649,22 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
   not react. The English texts of the program, DiskCopy, Format, Install and Print got the underlined letters that the
   German ones already had.
 - The icon information shows "Yes" and "No" without the underscore of the button text.
+
+## ReAction edition, step 13 (version 4.30)
+
+ConfigOpus: settings without a use are gone, some names are clearer. The format of the configuration file is unchanged; what
+a setting that is not shown any more contains is kept.
+
+- **Removed**: "Redraw more than a quarter of a page" (nothing in the program used it); the widths in "List format" (the
+  borders of the column headings are dragged with the mouse, the right mouse button on a heading brings back the default);
+  the page "Modules" (it only kept the modules in memory after their first use). A module that is ticked in an older
+  configuration still stays in memory: "Default" on the page "System" switches that off, `loadexternal` in the text form
+  of the configuration sets it.
+- **Not shown in the ReAction windows**, but still in the classic ones: "Draggable requesters", and the font and the colours
+  of the requesters.
+- **Only shown with "Classic scroll bars in the lists"**: "New-look sliders", place and size of the arrows of the scroll
+  bars. With the scroll bars of ReAction the page "Arrows" shows what they use: width of the vertical and height of the
+  horizontal bars, "No arrows", and the row with the path field (Config/rascreen.c, own_bars()).
+- **Renamed**: "Options" is "Keyboard", "Icons" in "System" is "Default icons" (only in the ReAction window, the classic
+  button is too narrow). The German text for the free space of the drives on the page "Directories" no longer says "memory".
+- Classic windows: "Show pattern" is a page of its own in both layouts; no overlapping texts on the page "Directories".
