@@ -82,6 +82,15 @@ struct RaPicture {
 #define RA_MAXKEYS 16
 #endif
 
+/* A button whose text has no underlined letter (or one that another button has already): ra_open() finds one. */
+struct RaAuto {
+    char *text;
+    UWORD id, obj; /* obj = its index in the list of the objects */
+    UBYTE first;   /* chooses its letter before the others */
+    UBYTE page;    /* only while page PAGE - 1 is on top (0 = always) */
+};
+enum { RA_AUTOKEY, RA_FIRSTKEY, RA_NOKEY }; /* RaGui.keymode */
+
 struct RaGui {
     struct Library *base[RA_NUMCLASSES];
     struct Library *pagebase; /* AROS: page.gadget is a class library of its own */
@@ -102,8 +111,15 @@ struct RaGui {
     struct Window *win;
     ULONG sigmask;
     UBYTE key[RA_MAXKEYS]; /* underlined letters of the buttons... */
+    UBYTE keypage[RA_MAXKEYS]; /* ...the page they are on (see RaAuto)... */
+    UWORD keyobj[RA_MAXKEYS]; /* ...their index in obj[]... */
     UWORD keyid[RA_MAXKEYS]; /* ...and their GA_ID */
     int numkeys;
+    ULONG usedkeys; /* bit 0 = "a" is underlined somewhere in this window... */
+    int keymode;    /* RA_..KEY, for the next ra_button() */
+    int page;       /* the page on top (ra_setpage()) */
+    struct RaAuto autokey[RA_MAXKEYS];
+    int numauto;
     Object *listgad[RA_MAXLISTS]; /* the listbrowser of each list */
     struct Screen *publock;       /* public screen locked by ra_dialogon() */
     ULONG idcmp;                  /* set before ra_open(): more IDCMP classes */
@@ -127,6 +143,7 @@ void ra_end(struct RaGui *g);
 APTR ra_alloc(struct RaGui *g, ULONG size);
 Object *ra_newa(struct RaGui *g, int class, struct TagItem *tags);
 Object *ra_new(struct RaGui *g, int class, ...);
+void ra_keypages(struct RaGui *g, Object **pages, int num, int current);
 Object *ra_buttonrow(struct RaGui *g, int first, char **texts, int num);
 Object *ra_button(struct RaGui *g, int id, char *text);
 Object *ra_check(struct RaGui *g, int id, char *text, int on);

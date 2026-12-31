@@ -309,8 +309,8 @@ static struct fileclass *classwindow(int pick, int *changed)
     root = ra_new(g, RA_LAYOUT, ROOT, ADD(list), CHILD_MinHeight, 96, CHILD_MinWidth, 420, ADD(row1),
                   CHILD_WeightedHeight, 0, ADD(row2), CHILD_WeightedHeight, 0, ADD(info), CHILD_WeightedHeight, 0,
                   ADD(ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE,
-                             ADD(ra_button(g, ID_OKAY, cfg_string[STR_OKAY])), pick ? LAYOUT_AddChild : TAG_IGNORE,
-                             pick ? (ULONG)ra_button(g, ID_CANCEL, cfg_string[STR_CANCEL]) : 0, TAG_END)),
+                             ADD(cra_first(g, ID_OKAY, STR_OKAY)), pick ? LAYOUT_AddChild : TAG_IGNORE,
+                             pick ? (ULONG)cra_first(g, ID_CANCEL, STR_CANCEL) : 0, TAG_END)),
                   CHILD_WeightedHeight, 0, TAG_END);
     if (cra_open(g, cra_nodots(cfg_string[pick ? STR_FILECLASS_DEFINE : STR_MENUNAME_CLASSES]), root)) {
         while (!done) {
@@ -497,7 +497,7 @@ int ra_filetypes(void)
         CHILD_WeightedHeight, 0, ADD(info), CHILD_WeightedHeight, 0, TAG_END);
     pages[1] = fcol_page(g);
     g->freeheight = 1;
-    root = cra_root(g, cra_subpages(g, names, pages, 2, current, &pagelist, &page), 0);
+    root = cra_root(g, cra_subpages(g, names, pages, NULL, 2, current, &pagelist, &page), 0);
     if (cra_open(g, cra_nodots(cfg_string[STR_MAINMENU_FILETYPES]), root)) {
         if (current) fcol_shown(page);
         cra_info(g, info, cfg_string[STR_RA_CLICKITEM]);

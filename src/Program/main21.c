@@ -143,6 +143,33 @@ void setupgadgets()
     }
 }
 
+/*
+ * Left edge of column COL of the button bank (7 = the right edge of the bank) and its width: scrdata_gadget_width, or one
+ * pixel more, so that the seven columns fill the whole width.
+ */
+int gadget_x(int col)
+{
+    return (scrdata_gadget_xpos + col * scrdata_gadget_width + col * scrdata_gadget_extra / 7);
+}
+
+int gadget_w(int col)
+{
+    return (gadget_x(col + 1) - gadget_x(col));
+}
+
+/* The borders of a button that is W pixels wide; RMB = with a dog-ear. */
+void gadget_borders(int w, int rmb, struct Border **sel, struct Border **unsel)
+{
+    if (w > scrdata_gadget_width) {
+        *sel = gadget_wide_border[rmb ? 2 : 0];
+        *unsel = gadget_wide_border[rmb ? 3 : 1];
+    }
+    else {
+        *sel = rmb ? gadget_dog_sel_border : gadget_sel_border;
+        *unsel = rmb ? gadget_dog_unsel_border : gadget_unsel_border;
+    }
+}
+
 /* Create the 3D border structures for all buttons (normal and pressed look) in one go. */
 void allocate_borders()
 {
@@ -153,6 +180,14 @@ void allocate_borders()
     CreateGadgetBorders(&border_key, scrdata_gadget_width, scrdata_gadget_height, &gadget_sel_border,
                         &gadget_unsel_border, 0, screen_pens[config->gadgettopcol].pen,
                         screen_pens[config->gadgetbotcol].pen);
+
+    for (a = 0; a < 4; a += 2) {
+        gadget_wide_border[a] = gadget_wide_border[a + 1] = NULL;
+        if (!scrdata_gadget_extra || (a && !(config->generalscreenflags & SCR_GENERAL_INDICATERMB))) continue;
+        CreateGadgetBorders(&border_key, scrdata_gadget_width + 1, scrdata_gadget_height, &gadget_wide_border[a],
+                            &gadget_wide_border[a + 1], a / 2, screen_pens[config->gadgettopcol].pen,
+                            screen_pens[config->gadgetbotcol].pen);
+    }
 
     if (config->generalscreenflags & SCR_GENERAL_INDICATERMB)
         CreateGadgetBorders(&border_key, scrdata_gadget_width, scrdata_gadget_height, &gadget_dog_sel_border,
@@ -236,8 +271,8 @@ int addgads, bankoffset;
 
         for (x = 0; x < 7; x++) {
             for (y = 0; y < scr_gadget_rows; y++) {
-                do3dbox(main_rp, (x * scrdata_gadget_width) + scrdata_gadget_xpos + 2,
-                        (y * scrdata_gadget_height) + yoff, scrdata_gadget_width - 4, scrdata_gadget_height - 2);
+                do3dbox(main_rp, gadget_x(x) + 2, (y * scrdata_gadget_height) + yoff, gadget_w(x) - 4,
+                        scrdata_gadget_height - 2);
             }
         }
     }
@@ -256,24 +291,22 @@ int addgads, bankoffset;
                 main_gadgets[num].Flags = GFLG_GADGHNONE;
                 if (dopus_curgadbank) {
                     SetAPen(main_rp, screen_pens[dopus_curgadbank->gadgets[a].bpen].pen);
-                    rectfill(main_rp, (x1 = ((x * scrdata_gadget_width) + scrdata_gadget_xpos + 2)),
-                             (y1 = ((y * scrdata_gadget_height) + yoff)), scrdata_gadget_width - 4,
-                             scrdata_gadget_height - 2);
+                    rectfill(main_rp, (x1 = gadget_x(x) + 2), (y1 = ((y * scrdata_gadget_height) + yoff)),
+                             gadget_w(x) - 4, scrdata_gadget_height - 2);
                     if (dopus_curgadbank->gadgets[a].name && dopus_curgadbank->gadgets[a].name[0]) {
                         SetAPen(main_rp, screen_pens[dopus_curgadbank->gadgets[a].fpen].pen);
                         SetBPen(main_rp, screen_pens[dopus_curgadbank->gadgets[a].bpen].pen);
                         len = makeusstring(dopus_curgadbank->gadgets[a].name, buf, &uspos);
-                        l = buttontext(main_rp, buf, &len, scrdata_gadget_width - 4);
+                        l = buttontext(main_rp, buf, &len, gadget_w(x) - 4);
                         buf[len] = 0;
-                        UScoreText(main_rp, buf,
-                                   (x * scrdata_gadget_width) + scrdata_gadget_xpos + ((scrdata_gadget_width - l) / 2),
-                                   (y * scrdata_gadget_height) + ty, uspos);
+                        UScoreText(main_rp, buf, gadget_x(x) + ((gadget_w(x) - l) / 2), (y * scrdata_gadget_height) + ty,
+                                   uspos);
                     }
                     main_gadgets[num].Activation &= ~GACT_BOOLEXTEND;
                     main_gadgets[num].SpecialInfo = NULL;
                     if (config->generalscreenflags & SCR_GENERAL_INDICATERMB && !bankoffset &&
                         isvalidrmb(a + (GADCOUNT / 2))) {
-                        drawgadgetcorner(main_rp, x1, y1);
+                        drawgadgetcorner(main_rp, x1, y1, gadget_w(x));
                         fix_gadget_highlight(&dopus_curgadbank->gadgets[a], &main_gadgets[num], 1);
                     }
                     else
@@ -290,9 +323,9 @@ int addgads, bankoffset;
             b = ((data_gadgetrow_offset + y) * 7) + bankoffset;
             for (x = 0; x < 7; x++, b++, num++) {
                 main_gadgets[num].Activation |= GACT_RELVERIFY;
-                main_gadgets[num].LeftEdge = (x * scrdata_gadget_width) + scrdata_gadget_xpos;
+                main_gadgets[num].LeftEdge = gadget_x(x);
                 main_gadgets[num].TopEdge = (y * scrdata_gadget_height) + scrdata_gadget_ypos - 1;
-                main_gadgets[num].Width = scrdata_gadget_width;
+                main_gadgets[num].Width = gadget_w(x);
                 main_gadgets[num].Height = scrdata_gadget_height;
                 main_gadgets[num].GadgetType = GTYP_BOOLGADGET;
                 main_gadgets[num].GadgetID = MAIN_GAD_BASE + b;
@@ -344,14 +377,7 @@ int rmb;
 {
     struct Border *selborder, *unselborder;
 
-    if (rmb) {
-        selborder = gadget_dog_sel_border;
-        unselborder = gadget_dog_unsel_border;
-    }
-    else {
-        selborder = gadget_sel_border;
-        unselborder = gadget_unsel_border;
-    }
+    gadget_borders(gad->Width, rmb, &selborder, &unselborder);
 
     gad->GadgetRender = NULL;
     gad->SelectRender = NULL;
@@ -717,12 +743,12 @@ int *uspos;
     return (len);
 }
 
-/* Draw the folded corner ("dog-ear") at the top right of a button that has a right-mouse-button function. */
-void drawgadgetcorner(r, x1, y1)
+/* Draw the folded corner ("dog-ear") at the top right of a button (W pixels wide) that has a right-mouse-button function. */
+void drawgadgetcorner(r, x1, y1, w)
 struct RastPort *r;
-int x1, y1;
+int x1, y1, w;
 {
-    x1 += scrdata_gadget_width - 2;
+    x1 += w - 2;
     drawcornerimage(r, x1, y1, screen_pens[0].pen, screen_pens[config->gadgetbotcol].pen,
                     screen_pens[config->gadgettopcol].pen);
 }

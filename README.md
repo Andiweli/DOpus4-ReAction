@@ -15,6 +15,8 @@ An unofficial, modified version, based on DOpus4NG 4.22 (GPL). *Deutsche Fassung
 
 ![Drive buttons below the file lists](docs/screenshots/etappe11.png)
 
+![Footer "Modern", its settings and the order of the fonts](docs/screenshots/etappe12.png)
+
 ## English
 
 ### What is new compared with DOpus4NG 4.22?
@@ -32,6 +34,8 @@ An unofficial, modified version, based on DOpus4NG 4.22 (GPL). *Deutsche Fassung
 - The lower scroll bars and the arrows can be hidden, so that the lists and path fields get more room.
 - Every font can be used in bold, and the column headings have a font of their own.
 - The drive buttons can be placed below the file lists instead of beside the other buttons: side by side below each list, over its whole width.
+- The footer shows memory, CPU load, date and time centered or, as "Modern", at the left and right end.
+- Every button of the ReAction windows has an underlined letter as its keyboard shortcut, in English and German.
 - German catalogs and German help are included.
 
 The version number 4.30 sets this edition apart from DOpus4NG, whose versions are called 4.2x. The first test release was still called 4.22. Existing configurations can still be used.
@@ -96,6 +100,8 @@ Inoffizielle, geänderte Fassung, basiert auf DOpus4NG 4.22 (GPL). Aktuelle Vers
 - Die unteren Rollbalken und die Pfeile lassen sich ausblenden, damit Listen und Pfadfelder mehr Platz haben.
 - Jede Schrift lässt sich fett benutzen, und die Spaltenüberschriften haben eine eigene Schrift.
 - Die Laufwerksknöpfe können unter den Dateilisten stehen statt neben den anderen Knöpfen: nebeneinander unter jeder Liste, über deren ganze Breite.
+- Die Fußzeile zeigt Speicher, CPU-Last, Datum und Uhrzeit in der Mitte oder als "Modern" links und rechts am Rand.
+- Jeder Knopf in den ReAction-Fenstern hat einen unterstrichenen Buchstaben als Tastenkürzel, auf Englisch und Deutsch.
 - Deutsche Kataloge und deutsche Hilfe liegen bei.
 
 Die Versionsnummer 4.30 grenzt diese Fassung von DOpus4NG ab, dessen Versionen 4.2x heißen. Die erste Testversion hieß noch 4.22. Vorhandene Einstellungen lassen sich weiter benutzen.

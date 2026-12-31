@@ -625,7 +625,7 @@ Select class to delete...
 ;*** Screen/Fonts (2/3)
 ;
 STR_FONTPLACE_CLOCK (//)
-Clock/Memory
+Footer (clock/memory)
 ;
 STR_FONTPLACE_GADGETS (//)
 Custom buttons
@@ -770,7 +770,7 @@ STR_SYSTEM_AMIGADOS (//)
 AmigaDOS
 ;
 STR_SYSTEM_CLOCKS (//)
-Clocks
+Footer
 ;
 STR_SYSTEM_DIRECTORIES (//)
 Directories
@@ -1270,7 +1270,7 @@ Priority
 ;*** System/Clocks (1/2)
 ;
 STR_SYS_CLOCK_TITLE (//)
-Clock/memory bar...
+Footer (clock/memory)...
 ;
 STR_SYS_CLOCK_MEMORY (//)
 Memory monitor
@@ -2659,4 +2659,13 @@ Every second row darker
 ;
 STR_RA_DRIVESBELOW (//)
 Drive buttons below the file lists
+;
+STR_SYS_CLOCK_PLACEMENT (//)
+Placement
+;
+STR_SYS_CLOCK_CENTERED (//)
+Centered
+;
+STR_SYS_CLOCK_MODERN (//)
+Modern
 ;

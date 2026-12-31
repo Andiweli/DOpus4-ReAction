@@ -2,8 +2,8 @@
  * drivebar.c - the drive buttons as a row below the path field of each lister. GPL.
  *
  * With "Drive buttons below the file lists" (ConfigOpus, Drives; LOOK_DRIVESBELOW) there is no column of drives at the
- * left of the button bank. Instead all drives that have a name are shown side by side below each of the two listers,
- * over its whole width, and a click opens the drive in the lister above. If the names are too long for the buttons, all
+ * left of the button bank. Instead all drives that have a name and are no headings are shown side by side below each of
+ * the two listers, over its whole width, and a click opens the drive in the lister above. If the names are too long for the buttons, all
  * buttons of that side show the name of the device ("DH0:"). If even these do not fit side by side, there are more
  * rows; what is left then comes with the right mouse button or the wheel, as in the column.
  *
@@ -84,8 +84,8 @@ void drivebar_plan(int width, int height)
     bar_width = 0;
     for (a = 0; a < USEDRIVECOUNT; a++) {
         d = &config->drive[a];
-        if (!d->name[0]) continue;
-        devicename((d->which & FLAG_HEADING) ? NULL : d->function, bar->label[bar_num]);
+        if (!d->name[0] || (d->which & FLAG_HEADING)) continue;
+        devicename(d->function, bar->label[bar_num]);
         if ((l = TextLength(&rp, d->name, strlen(d->name))) > bar_width) bar_width = l;
         if ((l = TextLength(&rp, bar->label[bar_num], strlen(bar->label[bar_num]))) > w) w = l;
         bar->drive[bar_num++] = a;

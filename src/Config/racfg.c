@@ -142,6 +142,17 @@ Object *cra_group(struct RaGui *g, char *title, Object *body)
     return (ra_new(g, RA_LAYOUT, VGROUP, FRAME, title ? LAYOUT_Label : TAG_IGNORE, (ULONG)title, ADD(body), TAG_END));
 }
 
+/* A button that every window has: its first letter shall be its shortcut everywhere. */
+Object *cra_first(struct RaGui *g, int id, int text)
+{
+    Object *gad;
+
+    g->keymode = RA_FIRSTKEY;
+    gad = ra_button(g, id, cfg_string[text]);
+    g->keymode = RA_AUTOKEY;
+    return (gad);
+}
+
 /* The whole window: BODY and the buttons below it. */
 Object *cra_root(struct RaGui *g, Object *body, int flags)
 {
@@ -153,9 +164,9 @@ Object *cra_root(struct RaGui *g, Object *body, int flags)
     }
     else
         def = open = NULL;
-    row = ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(ra_button(g, ID_OKAY, cfg_string[STR_OKAY])),
+    row = ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(cra_first(g, ID_OKAY, STR_OKAY)),
                  def ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)def, open ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)open,
-                 ADD(ra_button(g, ID_CANCEL, cfg_string[STR_CANCEL])), TAG_END);
+                 ADD(cra_first(g, ID_CANCEL, STR_CANCEL)), TAG_END);
     return (ra_new(g, RA_LAYOUT, ROOT, ADD(body), (flags & CRAF_FIX) ? CHILD_WeightedHeight : TAG_IGNORE, 0, ADD(row),
                    CHILD_WeightedHeight, 0, TAG_END));
 }
@@ -296,7 +307,7 @@ Object *cra_table(struct RaGui *g, struct CraTable *t, struct ConfigGadget *tab,
     struct CraTags row;
     Object *gad;
     int a, b, n, start, end, radios, others, two, avail, w, flags, str = 0; /* w = widest text */
-    char *title;
+    char *title, *label;
 
     for (n = 0; tab[n].type; n++);
     t->tab = tab;
@@ -333,15 +344,19 @@ Object *cra_table(struct RaGui *g, struct CraTable *t, struct ConfigGadget *tab,
 
         two = (w * 2 + 80 < avail); /* two check boxes in a line */
         memset(&group, 0, sizeof(group));
-        for (a = start, radios = 0; a < end; a++) {
+        for (a = start, radios = 0, label = NULL; a < end; a++) {
             flags = tab[a].value ? flag2 : flag;
             row.n = 0;
             switch (tab[a].type) {
+                case CTYPE_SKIP: /* VALUE 2: the label of the choice that follows (not in the classic windows) */
+                    if (tab[a].value == 2) label = cfg_string[tab[a].nameentry];
+                    break;
                 case CTYPE_RAD:
                 case CTYPE_MRAD:
                     if (radios & (1 << tab[a].value)) break;
                     radios |= 1 << tab[a].value;
-                    sec_add(g, &group, NULL, t->gad[a] = tab_chooser(g, tab, a, end, idbase + a, flags));
+                    sec_add(g, &group, label, t->gad[a] = tab_chooser(g, tab, a, end, idbase + a, flags));
+                    label = NULL;
                     break;
                 case CTYPE_GAD:
                     cra_tag(&row, LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ);
@@ -455,12 +470,26 @@ int cra_tablereq(struct RaGui *g, struct CraTable *t, int id, Object *page)
     return (1);
 }
 
-/* A list of NAMES on the left, their PAGES on the right. */
-Object *cra_subpages(struct RaGui *g, char **names, Object **pages, int num, int current, Object **list, Object **page)
+/*
+ * A list of NAMES on the left, their PAGES on the right. ORDER = the page of each line of the list (NULL = as they are);
+ * NAMES is sorted like this, too, so that CURRENT, the line of the list, is also its index in NAMES afterwards.
+ */
+Object *cra_subpages(struct RaGui *g, char **names, Object **pages, const char *order, int num, int current,
+                     Object **list, Object **page)
 {
     struct CraTags t;
+    char *oldnames[16];
+    Object *oldpages[16];
     int a, w = 0, b;
 
+    if (order) {
+        CopyMem(names, oldnames, num * sizeof(char *));
+        CopyMem(pages, oldpages, num * sizeof(Object *));
+        for (a = 0; a < num; a++) {
+            names[a] = oldnames[(int)order[a]];
+            pages[a] = oldpages[(int)order[a]];
+        }
+    }
     t.n = 0;
     for (a = 0; a < num; a++) {
         cra_tag(&t, PAGE_Add, (ULONG)pages[a]);
@@ -468,6 +497,7 @@ Object *cra_subpages(struct RaGui *g, char **names, Object **pages, int num, int
     }
     cra_tag(&t, PAGE_Current, current);
     t.t[t.n].ti_Tag = TAG_END;
+    ra_keypages(g, pages, num, current);
     *page = ra_newa(g, RA_PAGE, t.t);
     *list = ra_listbrowser(g, ID_LISTGAD, names, current);
     return (ra_new(g, RA_LAYOUT, HGROUP, ADD(*list), CHILD_MinWidth, w + (g->compact ? 28 : 36), CHILD_WeightedWidth, 0, ADD(*page), TAG_END));
@@ -611,9 +641,9 @@ int cra_list(char *title, char **items, char *marks, int *item, int lines)
     list = (!marks && num && strchr(items[0], '\t')) ? ra_listcolumns(g, ID_LISTGAD, show, -1, 35)
                                                        : ra_listbrowser(g, ID_LISTGAD, show, -1);
     all = marks ? ra_button(g, ID_USER, cfg_string[STR_ALL]) : NULL;
-    row = ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(ra_button(g, ID_OKAY, cfg_string[STR_OKAY])),
+    row = ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(cra_first(g, ID_OKAY, STR_OKAY)),
                  all ? LAYOUT_AddChild : TAG_IGNORE, (ULONG)all, (marks || item) ? LAYOUT_AddChild : TAG_IGNORE,
-                 (ULONG)((marks || item) ? ra_button(g, ID_CANCEL, cfg_string[STR_CANCEL]) : NULL), TAG_END);
+                 (ULONG)((marks || item) ? cra_first(g, ID_CANCEL, STR_CANCEL) : NULL), TAG_END);
     g->freeheight = 1;
     if (cra_open(g, title, ra_new(g, RA_LAYOUT, ROOT, ADD(list), CHILD_MinWidth, w, CHILD_MinHeight, h, ADD(row),
                                   CHILD_WeightedHeight, 0, TAG_END))) {
@@ -676,7 +706,7 @@ static int cra_mainmenu(void)
 {
     struct RaGui *g;
     struct CraTags t;
-    char *pages[3], *files[5], *end[1];
+    char *pages[3], *files[5];
     Object *body, *filerow, *endrow;
     int a, b, id, code, r = RA_FAILED, was;
 
@@ -705,9 +735,8 @@ static int cra_mainmenu(void)
     filerow = ra_new(g, RA_LAYOUT, VGROUP, FRAME, LAYOUT_Label, (ULONG)cfg_string[STR_RA_FILES],
                      ADD(ra_buttonrow(g, MID_DEFAULT, files, 3)),
                      ADD(ra_buttonrow(g, MID_OPENTEXT, files + 3, 2)), TAG_END);
-    end[0] = cfg_string[STR_MENU_SAVE];
-    endrow = ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(ra_button(g, MID_SAVE, end[0])),
-                    ADD(ra_button(g, ID_OKAY, cfg_string[STR_USE])), ADD(ra_button(g, ID_CANCEL, cfg_string[STR_CANCEL])),
+    endrow = ra_new(g, RA_LAYOUT, HGROUP, LAYOUT_EvenSize, TRUE, ADD(cra_first(g, MID_SAVE, STR_MENU_SAVE)),
+                    ADD(cra_first(g, ID_OKAY, STR_USE)), ADD(cra_first(g, ID_CANCEL, STR_CANCEL)),
                     TAG_END);
     if (cra_open(g, cfg_string[STR_CONFIGURATION_MAIN_SCREEN],
                  ra_new(g, RA_LAYOUT, ROOT, ADD(body), ADD(filerow), ADD(endrow), CHILD_WeightedHeight, 0, TAG_END))) {

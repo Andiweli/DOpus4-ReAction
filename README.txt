@@ -9,7 +9,7 @@ Jacek Rzeuski (4.13 - 4.17), cross-compiled with m68k-amigaos-gcc, fixed and ext
 Base: the 4.17 sources (SourceForge diropus4, dopus4-os3/trunk) plus the items of the official 4.17 final.
 
   BUILD-NOTES.md   how to build (Linux, m68k-amigaos-gcc + vasm; ./build-all.sh -> out/) and the porting fixes
-  CHANGES.md       all functional changes since 4.17 (newest last: ReAction edition, steps 1 to 11 = version 4.30)
+  CHANGES.md       all functional changes since 4.17 (newest last: ReAction edition, steps 1 to 12 = version 4.30)
   ARCHITECTURE.md  source map          docs/AMIGA-PRIMER.md  AmigaOS background for newcomers
   docs/AREXX.md    ARexx scripting     docs/MODULES.md       the external modules
   RECIPES.md       button / filetype examples      KEYS.txt  keyboard reference

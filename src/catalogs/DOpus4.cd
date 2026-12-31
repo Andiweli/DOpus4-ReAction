@@ -445,10 +445,10 @@ STR_SELECT_A_DIRECTORY (//)
 Select a directory
 ;
 STR_LEFT_WINDOW (//)
-Left window
+_Left window
 ;
 STR_RIGHT_WINDOW (//)
-Right window
+_Right window
 ;
 STR_DEVICE_LIST_TITLE (//)
 <Device list>
@@ -460,7 +460,7 @@ STR_BUFFER_LIST_TITLE (//)
 <Buffer list>
 ;
 STR_UNPROTECT (//)
-Unprotect
+_Unprotect
 ;
 ;
 ; Action gadgets in requesters
@@ -474,7 +474,7 @@ STR_TRY_AGAIN (//)
 _Try Again
 ;
 STR_RETRY (//)
-Retry
+_Retry
 ;
 STR_ABORT (//)
 A_bort
@@ -489,7 +489,7 @@ STR_ALL (//)
 _All
 ;
 STR_REMOVE (//)
-Remove
+_Remove
 ;
 STR_QUIT (//)
 _Quit
@@ -498,28 +498,28 @@ STR_SAVE_QUIT (//)
 _Save & quit
 ;
 STR_LOAD (//)
-Load
+_Load
 ;
 STR_SAVE (//)
-Save
+_Save
 ;
 STR_DEFAULTS (//)
-Defaults
+_Defaults
 ;
 STR_CLOSE (//)
-Close
+_Close
 ;
 STR_DELETE (//)
 _Delete
 ;
 STR_LEAVE (//)
-Leave
+_Leave
 ;
 STR_YES (//)
-Yes
+_Yes
 ;
 STR_NO (//)
-No
+_No
 ;
 STR_ICONIFY (//)
 _Iconify
@@ -581,7 +581,7 @@ STR_FORMFEED (//)
 _Form feed
 ;
 STR_PRINT (//)
-Print
+_Print
 ;
 STR_ABORT_PRINT (//)
 Abort print
@@ -670,7 +670,7 @@ STR_COMPLETED (//)
 Completed
 ;
 STR_UNICONIFY (//)
-Uniconify
+_Uniconify
 ;
 STR_CUSTPORT_NOT_FOUND (//)
 User-specified custom handler port\n\"%s\"\ncould not be found!
@@ -685,7 +685,7 @@ STR_BUILDING_TREE (//)
 Generating tree structure...
 ;
 STR_UNPROTECT_ALL (//)
-Unprotect all
+Unprotect a_ll
 ;
 STR_READING_CHANGED_DIRECTORY (//)
 Buffered directory changed - re-reading
@@ -746,13 +746,13 @@ Print _Title
 ; Searching a string in a file
 ;
 STR_SEARCH_NO_CASE (//)
-Treat upper and lower case as the same
+_Treat upper and lower case as the same
 ;
 STR_SEARCH_WILD (//)
-Recognise ? as a wildcard character
+_Recognise ? as a wildcard character
 ;
 STR_SEARCH_ONLYWORD (//)
-Only match on whole, unbroken words
+Only match on _whole, unbroken words
 ;
 ;
 STR_ENTER_FILTER (//)
@@ -945,7 +945,7 @@ STR_NETWORK_NO_GROUP (//)
 No group
 ;
 STR_ERROR_ERROR_HELP (//)
-Error help
+Error _help
 ;
 STR_SKIP_ALL (//)
 S_kip all

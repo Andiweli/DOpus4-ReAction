@@ -681,6 +681,8 @@ static void read_all(void)
 
 int ra_screen(void)
 {
+    static const char order[NUMPAGES] = { SCREEN_SCREENMODE, SCREEN_PALETTE, SCREEN_GENERAL,
+                                          SCREEN_FONTS,      SCREEN_COLOURS, SCREEN_ARROWS };
     static int current;
     struct RaGui *g;
     struct ConfigUndo *undo;
@@ -693,8 +695,6 @@ int ra_screen(void)
     theme_page(0);
     get_palette(Screen, palette_backup, NUMCOLS);
     sp->font = fontplacevals[0];
-    for (a = 0; a < NUMPAGES; a++) names[a] = screengadgets[a];
-    names[NUMPAGES] = NULL;
     do {
         again = reopen = 0;
         r = RA_FAILED;
@@ -702,6 +702,8 @@ int ra_screen(void)
         sp->g = g;
         sp->shown = 0;
         strcpy(font, config->fontbufs[0]);
+        for (a = 0; a < NUMPAGES; a++) names[a] = screengadgets[a];
+        names[NUMPAGES] = NULL;
         pages[SCREEN_ARROWS] = arrows_make();
         pages[SCREEN_COLOURS] = colours_make();
         pages[SCREEN_FONTS] = fonts_make();
@@ -709,11 +711,11 @@ int ra_screen(void)
                                           (UBYTE)config->generalscreenflags, config->lookflags, NULL);
         pages[SCREEN_PALETTE] = palette_make();
         pages[SCREEN_SCREENMODE] = mode_make();
-        body = cra_subpages(g, names, pages, NUMPAGES, current, &list, &sp->page);
+        body = cra_subpages(g, names, pages, order, NUMPAGES, current, &list, &sp->page);
         root = cra_root(g, body, CRAF_LOAD);
         cra_help(cfg_string[STR_MAINMENU_SCREEN], names[current]);
         if (cra_open(g, cfg_string[STR_SCREEN_SCREEN], root)) {
-            page_show(current);
+            page_show(order[current]);
             for (r = -1; r < 0 && !again;) {
                 id = 0;
                 switch (cra_event(g, &id, &code)) {
@@ -729,7 +731,7 @@ int ra_screen(void)
                             if (a < 0 || a >= NUMPAGES || a == current) break;
                             ra_setpage(g, root, sp->page, current = a);
                             cra_help(cfg_string[STR_MAINMENU_SCREEN], names[a]);
-                            page_show(a);
+                            page_show(order[a]);
                         }
                         else if (id == ID_DEFAULT || id == ID_LOAD) {
                             if (doload(CFG_SCREEN, id == ID_LOAD)) again = reopen = 1;

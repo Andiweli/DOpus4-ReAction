@@ -174,6 +174,7 @@ USHORT scrdata_gadget_offset; /* X-Offset of entire gadget display */
 USHORT scrdata_gadget_xpos;   /* X-Position of the custom gadgets */
 USHORT scrdata_gadget_ypos;   /* Y-Position of the custom gadgets */
 USHORT scrdata_gadget_width;  /* Width of the custom gadgets */
+USHORT scrdata_gadget_extra;  /* Pixels left over by the seven columns, see gadget_x() */
 USHORT scrdata_gadget_height; /* Height of the custom gadgets */
 
 USHORT scrdata_clock_width;       /* Width of the clock bar */
@@ -484,6 +485,7 @@ struct Border *gadget_unsel_border;
 
 struct Border *gadget_dog_sel_border; /* Main gadgets with dog-ears*/
 struct Border *gadget_dog_unsel_border;
+struct Border *gadget_wide_border[4]; /* the same four for columns that are one pixel wider */
 
 struct Border *drive_sel_border; /* Borders for drive gadgets */
 struct Border *drive_unsel_border;

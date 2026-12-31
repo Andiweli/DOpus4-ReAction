@@ -225,7 +225,9 @@ static int editdrive(struct dopusfunction *d)
     keytext[0] = 0;
     if (!nokey) RawkeyToStr(code, qual, keytext, NULL, 79);
     if (!keytext[0]) strcpy(keytext, cfg_string[STR_RA_NOHOTKEY]);
+    g->keymode = RA_NOKEY;
     key = ra_button(g, DE_KEY, keytext);
+    g->keymode = RA_AUTOKEY;
     body = ra_new(g, RA_LAYOUT, VGROUP, ADD(name), CHILD_Label, (ULONG)ra_label(g, cfg_string[STR_EDIT_NAME]),
                   ADD(ra_new(g, RA_LAYOUT, HGROUP, ADD(path), ADD(ra_button(g, DE_REQ, "...")), CHILD_WeightedWidth, 0,
                              TAG_END)),

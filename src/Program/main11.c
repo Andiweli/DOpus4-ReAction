@@ -367,6 +367,7 @@ int louise, buttons, banknum;
             FixSliderPot(Window, &iconbutpropgad, a * bankstep, (bankcount * 6) / buttonrows, 1, 1);
             w = Window->Width - Window->BorderLeft - Window->BorderRight;
             scrdata_gadget_width = w / 7;
+            scrdata_gadget_extra = 0;
             scrdata_gadget_xpos = ((w - (scrdata_gadget_width * 7)) / 2) + Window->BorderLeft;
             if (scrdata_gadget_xpos < Window->BorderLeft) scrdata_gadget_xpos = Window->BorderLeft;
             scrdata_gadget_offset = 0;
@@ -712,10 +713,10 @@ int louise, buttons, banknum;
                                 for (d = 0; d < 7; d++, a++) {
                                     if (isvalidrmb(a)) {
                                         y1 = (c * scrdata_gadget_height) + scrdata_gadget_ypos - 1;
-                                        x1 = scrdata_gadget_xpos + (d * scrdata_gadget_width);
+                                        x1 = gadget_x(d);
                                         if (x >= x1 && x < x1 + scrdata_gadget_width && y >= y1 &&
                                             y < y1 + scrdata_gadget_height) {
-                                            if (!(dormbgadget(x1, y1, &dopus_curgadbank->gadgets[a - 42],
+                                            if (!(dormbgadget(x1, y1, gadget_w(d), &dopus_curgadbank->gadgets[a - 42],
                                                               &dopus_curgadbank->gadgets[a]))) {
                                                 dofunctionstring(
                                                     dopus_curgadbank->gadgets[a].function,

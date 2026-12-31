@@ -7,16 +7,16 @@ STR_SELECT_FILE (//)
 Select file
 ;
 STR_ABORT (//)
-Abort
+_Abort
 ;
 STR_CONTINUE (//)
-Continue
+C_ontinue
 ;
 STR_OKAY (//)
-Okay
+_Okay
 ;
 STR_CANCEL (//)
-Cancel
+_Cancel
 ;
 STR_FILE (//)
 File

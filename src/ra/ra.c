@@ -312,25 +312,128 @@ Object *ra_buttonrow(struct RaGui *g, int first, char **texts, int num)
     return (ra_newa(g, RA_LAYOUT, tags));
 }
 
+/* The bit of letter C in g->usedkeys, 0 = no letter that is on the keyboard (a to z and the German umlauts). */
+static ULONG ra_keybit(UBYTE c)
+{
+    static const UBYTE umlaut[3] = { 0xe4, 0xf6, 0xfc };
+    int a;
+
+    c |= 0x20;
+    if (c >= 'a' && c <= 'z') return (1L << (c - 'a'));
+    for (a = 0; a < 3; a++)
+        if (c == umlaut[a]) return (1L << (26 + a));
+    return (0);
+}
+
+/* The letter that is underlined in TEXT (0 = none) is taken: returns 1 if it was already. */
+static int ra_usekey(struct RaGui *g, char *text, UBYTE *key)
+{
+    ULONG bit;
+
+    *key = 0;
+    for (; text && *text; text++) {
+        if (*text != '_' || !text[1]) continue;
+        *key = text[1] | 0x20;
+        bit = ra_keybit(text[1]);
+        if (g->usedkeys & bit) return (1);
+        g->usedkeys |= bit;
+        break;
+    }
+    return (0);
+}
+
+/* KEY belongs to the button with number OBJ in g->obj[]. */
+static void ra_addkey(struct RaGui *g, UBYTE key, int id, int obj, int page)
+{
+    if (g->numkeys == RA_MAXKEYS) return;
+    g->key[g->numkeys] = key;
+    g->keyid[g->numkeys] = id;
+    g->keyobj[g->numkeys] = obj;
+    g->keypage[g->numkeys++] = page;
+}
+
 Object *ra_button(struct RaGui *g, int id, char *text)
 {
-    char *p;
+    Object *obj;
+    struct RaAuto *a;
+    UBYTE key;
+    int used;
+
+    obj = ra_new(g, RA_BUTTON, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, GA_Text, (ULONG)text, TAG_END);
+    if (!obj || !text) return (obj);
 
     /* Remember the underlined letter for ra_poll(). */
-    for (p = text; p && *p; p++) {
-        if (*p == '_' && p[1]) {
-            if (g->numkeys < RA_MAXKEYS) {
-                g->key[g->numkeys] = p[1] | 0x20;
-                g->keyid[g->numkeys++] = id;
+    used = ra_usekey(g, text, &key);
+    if (key && !used)
+        ra_addkey(g, key, id, g->num - 1, 0);
+    else if (g->keymode != RA_NOKEY && text[0] && text[1] && g->numauto < RA_MAXKEYS) {
+        a = &g->autokey[g->numauto++];
+        a->text = text;
+        a->id = id;
+        a->obj = g->num - 1;
+        a->first = (g->keymode == RA_FIRSTKEY);
+        a->page = 0;
+    }
+    return (obj);
+}
+
+/* Find out which of the PAGES each button is on. They have been made one after the other, each after its gadgets. */
+void ra_keypages(struct RaGui *g, Object **pages, int num, int current)
+{
+    int a, b, n;
+
+    for (a = 0; a < g->numauto; a++) {
+        for (b = g->autokey[a].obj; b < g->num && !g->autokey[a].page; b++)
+            for (n = 0; n < num; n++)
+                if (g->obj[b] == pages[n]) g->autokey[a].page = n + 1;
+    }
+    g->page = current;
+}
+
+/*
+ * Underline a letter in every button of g->autokey[]: the first one if it is free, else the first one of another word,
+ * else any. The buttons get copies of their texts.
+ */
+static void ra_autokeys(struct RaGui *g)
+{
+    struct RaAuto *a;
+    char *buf, *p, *q;
+    ULONG bit;
+    int i, pass, turn, len = 0;
+
+    for (i = 0; i < g->numauto; i++) len += strlen(g->autokey[i].text) + 2;
+    if (!len || !(buf = ra_alloc(g, len))) return;
+    /* the turns: buttons like "Okay", all others that are always visible, buttons on pages */
+    for (pass = 0; pass < 9; pass++) {
+        for (i = 0, a = g->autokey; i < g->numauto; i++, a++) {
+            turn = a->first ? 0 : a->page ? 2 : 1;
+            if (!a->text || turn != pass / 3) continue;
+            for (p = a->text, q = buf + 1; *p; p++)
+                if (*p != '_') *q++ = *p;
+            *q = 0;
+            for (p = buf + 1; *p; p++) {
+                if (pass % 3 < 2 && p > buf + 1 && (pass % 3 == 0 || p[-1] != ' ')) continue;
+                if ((bit = ra_keybit(*p)) && !(g->usedkeys & bit)) break;
             }
-            break;
+            if (!*p) continue;
+            g->usedkeys |= bit;
+            ra_addkey(g, *p | 0x20, a->id, a->obj, a->page);
+            len = p - (buf + 1);
+            memmove(buf, buf + 1, len);
+            buf[len] = '_';
+            ra_set(g, g->obj[a->obj], GA_Text, (ULONG)buf, TAG_END);
+            a->text = NULL;
+            buf = q + 1;
         }
     }
-    return (ra_new(g, RA_BUTTON, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, GA_Text, (ULONG)text, TAG_END));
+    g->numauto = 0;
 }
 
 Object *ra_check(struct RaGui *g, int id, char *text, int on)
 {
+    UBYTE key;
+
+    ra_usekey(g, text, &key);
     return (ra_new(g, RA_CHECKBOX, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, GA_Text, (ULONG)text,
                    GA_Selected, on ? TRUE : FALSE, TAG_END));
 }
@@ -426,9 +529,10 @@ Object *ra_chooser(struct RaGui *g, int id, char **labels, int selected)
     struct TagItem tags[2];
     struct List *list;
     struct Node *node;
+    int num;
 
     if (!(list = ra_newlist(g, RA_CHOOSER))) return (NULL);
-    for (; *labels; labels++) {
+    for (num = 0; *labels; labels++, num++) {
         tags[0].ti_Tag = CNA_Text;
         tags[0].ti_Data = (ULONG)*labels;
         tags[1].ti_Tag = TAG_END;
@@ -439,7 +543,8 @@ Object *ra_chooser(struct RaGui *g, int id, char **labels, int selected)
         AddTail(list, node);
     }
     return (ra_new(g, RA_CHOOSER, GA_ID, id, GA_RelVerify, TRUE, GA_TabCycle, TRUE, CHOOSER_PopUp, TRUE,
-                   CHOOSER_Labels, (ULONG)list, CHOOSER_Selected, selected, TAG_END));
+                   CHOOSER_Labels, (ULONG)list, CHOOSER_MaxLabels, (num > 12 && num < 17) ? num : 12, /* 12 = default */
+                   CHOOSER_Selected, selected, TAG_END));
 }
 
 /* Make a list node for each of the NULL-terminated ITEMS. */
@@ -641,6 +746,7 @@ void ra_setpage(struct RaGui *g, Object *root, Object *page, int current)
     tags[1].ti_Tag = TAG_END;
     SetGadgetAttrsA((struct Gadget *)page, g->win, NULL, tags);
     if (g->win) RethinkLayout((struct Gadget *)root, g->win, NULL, TRUE);
+    g->page = current;
 }
 
 /* ra_set() for a gadget that is on a page: it may be hidden. */
@@ -658,6 +764,9 @@ void ra_setinpage(struct RaGui *g, Object *page, Object *gad, ...)
 /* Label for a gadget (CHILD_Label). */
 Object *ra_label(struct RaGui *g, char *text)
 {
+    UBYTE key;
+
+    ra_usekey(g, text, &key);
     return (ra_new(g, RA_LABEL, LABEL_DrawInfo, (ULONG)g->dri, LABEL_Text, (ULONG)text, TAG_END));
 }
 
@@ -699,6 +808,7 @@ struct Window *ra_open(struct RaGui *g, char *title, struct Window *ref, Object 
 
     ra_log("open", g->failed, (long)root);
     if (g->failed || !root) return (NULL);
+    if (!g->rawkeys) ra_autokeys(g);
     if (ref && (ref->WScreen != scr || ref->Width < 20)) ref = NULL; /* (ConfigOpus has a window that is only a point) */
 
     /*
@@ -799,7 +909,8 @@ ULONG ra_poll(struct RaGui *g, int *code)
     result = ra_method(g->winobj, &msg);
     if ((result & WMHI_CLASSMASK) == WMHI_VANILLAKEY && (result & WMHI_KEYMASK) > ' ') {
         for (i = 0; i < g->numkeys; i++) {
-            if (g->key[i] == ((result & WMHI_KEYMASK) | 0x20)) {
+            if (g->key[i] == ((result & WMHI_KEYMASK) | 0x20) && (!g->keypage[i] || g->keypage[i] == g->page + 1) &&
+                !(((struct Gadget *)g->obj[g->keyobj[i]])->Flags & GFLG_DISABLED)) {
                 result = WMHI_GADGETUP | g->keyid[i];
                 c = 0;
                 break;

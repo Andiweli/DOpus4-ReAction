@@ -1136,9 +1136,9 @@ void doidcmp()
                             if ((c = gadgetfrompos(x, y)) > -1) {
                                 a = c + (GADCOUNT / 2) + (data_gadgetrow_offset * 7);
                                 if (isvalidrmb(a)) {
-                                    x1 = scrdata_gadget_xpos + ((c % 7) * scrdata_gadget_width);
+                                    x1 = gadget_x(c % 7);
                                     y1 = scrdata_gadget_ypos + ((c / 7) * scrdata_gadget_height) - 1;
-                                    if (!(dormbgadget(x1, y1,
+                                    if (!(dormbgadget(x1, y1, gadget_w(c % 7),
                                                       &dopus_curgadbank->gadgets[c + (data_gadgetrow_offset * 7)],
                                                       &dopus_curgadbank->gadgets[a]))) {
                                         dofunctionstring(dopus_curgadbank->gadgets[a].function,

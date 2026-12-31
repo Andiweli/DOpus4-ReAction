@@ -401,10 +401,10 @@ char *fontplacenames[FONT_COUNT+1];
 int fontplaceflags[]={
     FFLAG_8ONLY,0,FFLAG_NOPROP,0,0,0,0,0,FFLAG_NOPROP,0,0,0,0};
 
-int fontplacevals[]={
-    FONT_CLOCK,FONT_GADGETS,FONT_MENUS,FONT_NAMES,FONT_DIRS,FONT_HEADING,
-    FONT_GENERAL,FONT_ICONIFY,FONT_STRING,FONT_REQUEST,
-    FONT_SCREEN,FONT_STATUS,FONT_TEXT};
+int fontplacevals[]={ /* from the top to the bottom of the screen; the names (setup_strings()) have the same order */
+    FONT_MENUS,FONT_STATUS,FONT_NAMES,FONT_HEADING,FONT_DIRS,FONT_STRING,
+    FONT_GADGETS,FONT_ICONIFY,FONT_REQUEST,FONT_TEXT,
+    FONT_SCREEN,FONT_GENERAL,FONT_CLOCK};
 
 struct DOpusListView
     palettelist={

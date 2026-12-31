@@ -87,6 +87,7 @@ int view_ra_open(struct ViewData *vdata, struct NewWindow *nw)
     g = &v->g;
     if (!ra_begin(g, nw->Screen, RAF(RA_SPACE) | RAF(RA_SCROLLER))) goto fail;
 
+    g->keymode = RA_NOKEY; /* the keys belong to the viewer */
     /* seven names, one line each, in the order of the numbers VIEW_PAGEUP... */
     if (!(names = ra_alloc(g, strlen(globstring[STR_RV_BUTTONS]) + 1))) goto fail;
     strcpy(names, globstring[STR_RV_BUTTONS]);

@@ -15,7 +15,7 @@
 #define RA_MAXOBJ   420
 #define RA_MAXMEM   400
 #define RA_MAXLISTS 40
-#define RA_MAXKEYS  32
+#define RA_MAXKEYS  48
 #include "../ra/radlg.h"
 
 /* IDs of the buttons that many windows have; the page's own ones start at ID_USER. */
@@ -56,6 +56,7 @@ Object *cra_layout(struct RaGui *g, struct CraTags *t);
 Object *cra_filler(struct RaGui *g);
 Object *cra_group(struct RaGui *g, char *title, Object *body);
 Object *cra_labelled(struct RaGui *g, char *label, Object *gad);
+Object *cra_first(struct RaGui *g, int id, int text);
 Object *cra_root(struct RaGui *g, Object *body, int flags);
 #define CRAF_LOAD 1 /* with "Default" and "Open..." */
 #define CRAF_FIX  2 /* the body does not grow with the window */
@@ -67,7 +68,8 @@ void cra_tableread(struct CraTable *t, char *flag, char *flag2);
 int cra_readflags(struct CraTable *t, int value, int old);
 int cra_tablereq(struct RaGui *g, struct CraTable *t, int id, Object *page);
 int cra_browse(struct RaGui *g, Object *page, Object *gad, char *defdir, int dir, int size);
-Object *cra_subpages(struct RaGui *g, char **names, Object **pages, int num, int current, Object **list, Object **page);
+Object *cra_subpages(struct RaGui *g, char **names, Object **pages, const char *order, int num, int current,
+                     Object **list, Object **page);
 Object *cra_colours(struct RaGui *g, struct CraColours *c, int id, int sel);
 void cra_setcolour(struct RaGui *g, struct CraColours *c, int sel, Object *page);
 int cra_colourevent(struct RaGui *g, struct CraColours *c, int id, Object *page);

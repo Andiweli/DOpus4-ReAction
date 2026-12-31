@@ -8,19 +8,19 @@ Datei auswählen
 ;
 STR_ABORT
 _Abbrechen
-;#DEF Abort
+;#DEF _Abort
 ;
 STR_CONTINUE
 _Weiter
-;#DEF Continue
+;#DEF C_ontinue
 ;
 STR_OKAY
 _Okay
-;#DEF Okay
+;#DEF _Okay
 ;
 STR_CANCEL
 _Abbrechen
-;#DEF Cancel
+;#DEF _Cancel
 ;
 STR_FILE
 Datei

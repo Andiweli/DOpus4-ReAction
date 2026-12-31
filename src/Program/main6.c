@@ -146,35 +146,34 @@ void endnotifies()
 }
 
 /*
- * Right mouse button on a button that has a second function (GAD2, the "right-button" function): highlight it
+ * Right mouse button on a button (W pixels wide) that has a second function (GAD2, the "right-button" function): highlight it
  * while the button is held and return whether it was released inside it.
  */
-int dormbgadget(x1, y1, gad1, gad2)
-int x1, y1;
+int dormbgadget(x1, y1, w, gad1, gad2)
+int x1, y1, w;
 struct newdopusfunction *gad1, *gad2;
 {
     struct RMBGadget rmbgad;
     int a;
 
     if (config->generalscreenflags & SCR_GENERAL_INDICATERMB)
-        do3dbox(main_rp, x1 + 2, y1 + 1, scrdata_gadget_width - 4, scrdata_gadget_height - 2);
+        do3dbox(main_rp, x1 + 2, y1 + 1, w - 4, scrdata_gadget_height - 2);
     rmbgad.flags = RGF_ALTTEXT;
     rmbgad.id = 0;
 
     if (gadget_unsel_border) {
         rmbgad.flags |= RGF_ALTBORD;
-        rmbgad.high_bord[0] = gadget_unsel_border;
-        rmbgad.high_bord[1] = gadget_sel_border;
+        gadget_borders(w, 0, &rmbgad.high_bord[1], &rmbgad.high_bord[0]);
     }
     for (a = 0; a < 2; a++) {
         rmbgad.txt[a].x = 2;
         rmbgad.txt[a].y = 1;
-        rmbgad.txt[a].w = scrdata_gadget_width - 4;
+        rmbgad.txt[a].w = w - 4;
         rmbgad.txt[a].h = scrdata_gadget_height - 2;
     }
     rmbgad.x = x1;
     rmbgad.y = y1;
-    rmbgad.w = scrdata_gadget_width;
+    rmbgad.w = w;
     rmbgad.h = scrdata_gadget_height;
     rmbgad.txt[0].fg = screen_pens[gad1->fpen].pen;
     rmbgad.txt[0].bg = screen_pens[gad1->bpen].pen;
@@ -185,7 +184,7 @@ struct newdopusfunction *gad1, *gad2;
     if (status_iconified < 1) SetFont(main_rp, scr_font[FONT_GADGETS]);
     a = DoRMBGadget(&rmbgad, Window);
     if (status_iconified < 1) SetFont(main_rp, scr_font[FONT_GENERAL]);
-    if (config->generalscreenflags & SCR_GENERAL_INDICATERMB) drawgadgetcorner(main_rp, x1 + 2, y1 + 1);
+    if (config->generalscreenflags & SCR_GENERAL_INDICATERMB) drawgadgetcorner(main_rp, x1 + 2, y1 + 1, w);
     return (a);
 }
 
@@ -195,17 +194,11 @@ int x, y;
 {
     int xg, yg, gad;
 
-    if (y < scrdata_gadget_ypos - 1 || x < scrdata_gadget_xpos) return (-1);
-    x -= scrdata_gadget_xpos;
-    y -= (scrdata_gadget_ypos - 1);
-    xg = x / scrdata_gadget_width;
-    yg = y / scrdata_gadget_height;
+    if (y < scrdata_gadget_ypos - 1 || x < gadget_x(0) || x >= gadget_x(7)) return (-1);
+    for (xg = 0; x >= gadget_x(xg + 1); xg++);
+    yg = (y - (scrdata_gadget_ypos - 1)) / scrdata_gadget_height;
     gad = (yg * 7) + xg;
-    if (gad < 0 || gad >= (scr_gadget_rows * 7)) return (-1);
-    xg = (gad % 7) * scrdata_gadget_width;
-    yg = (gad / 7) * scrdata_gadget_height;
-    if (x >= xg && x < xg + scrdata_gadget_width && y >= yg && y < yg + scrdata_gadget_height) return (gad);
-    return (-1);
+    return ((gad >= scr_gadget_rows * 7) ? -1 : gad);
 }
 
 /* Does button GAD have both a name and a function? */

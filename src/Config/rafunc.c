@@ -407,7 +407,9 @@ int ra_editfunction(struct dopusfunction *func, int type, APTR data)
     else {
         f->name = ra_string(g, FE_NAME, edit_namebuf, hotkey ? 40 : 65, 20);
         fe_keytext(f);
+        g->keymode = RA_NOKEY;
         f->key = ra_button(g, FE_KEY, f->keytext);
+        g->keymode = RA_AUTOKEY;
         ra_set(g, f->key, GA_Underscore, 0, TAG_END);
         if (!hotkey)
             f->preview = ra_new(g, RA_BUTTON, GA_ID, FE_SAMPLE, GA_ReadOnly, TRUE, GA_Underscore, 0, GA_Text,
@@ -754,11 +756,13 @@ static void ra_fileviewer(void)
     cra_tag(&t, LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ);
     cra_tag(&t, LAYOUT_EvenSize, TRUE);
     cra_tag(&t, LAYOUT_InnerSpacing, 0);
+    g->keymode = RA_NOKEY;
     for (a = 0; a < 16; a++) {
         strcpy(hex[a], "--");
         byte[a] = ra_button(g, FV_BYTE + a, hex[a]);
         cra_tag(&t, LAYOUT_AddChild, (ULONG)byte[a]);
     }
+    g->keymode = RA_AUTOKEY;
     postext = ra_infobox(g);
     offtext = ra_infobox(g);
     font = ra_new(g, RA_LAYOUT, HGROUP, ADD(postext), CHILD_Label, (ULONG)ra_label(g, cfg_string[STR_POSITION]),
@@ -766,7 +770,7 @@ static void ra_fileviewer(void)
                   ADD(ra_button(g, FV_MARK, cfg_string[STR_RA_COUNTFROM])), CHILD_WeightedWidth, 0, TAG_END);
     root = ra_new(g, RA_LAYOUT, ROOT, ADD(row), CHILD_WeightedHeight, 0, ADD(list), CHILD_MinWidth, 62 * 8 + 30,
                   CHILD_MinHeight, 90, ADD(cra_layout(g, &t)), CHILD_WeightedHeight, 0, ADD(font),
-                  CHILD_WeightedHeight, 0, ADD(ra_button(g, ID_OKAY, cfg_string[STR_OKAY])), CHILD_WeightedHeight, 0,
+                  CHILD_WeightedHeight, 0, ADD(cra_first(g, ID_OKAY, STR_OKAY)), CHILD_WeightedHeight, 0,
                   TAG_END);
     g->freeheight = 1;
     if (cra_open(g, cfg_string[STR_FILE_CLASS_EDIT_SCREEN], root)) {

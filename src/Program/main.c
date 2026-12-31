@@ -1071,7 +1071,13 @@ tryfonts:
             gadget_propgad.Width = a - 8;
     }
 
-    scrdata_gadget_offset = (scrdata_width - ((scrdata_gadget_width * 7) + scrdata_drive_width)) / 2;
+    /* Neither the column of drives nor a slider takes the pixels that are left over: some buttons are a pixel wider. */
+    scrdata_gadget_extra = 0;
+    if (!scrdata_drive_width && !(config->generalscreenflags & SCR_GENERAL_GADSLIDERS && scr_gadget_bank_count > 1))
+        scrdata_gadget_extra = scrdata_width - scrdata_gadget_width * 7;
+
+    scrdata_gadget_offset =
+        (scrdata_width - ((scrdata_gadget_width * 7) + scrdata_gadget_extra + scrdata_drive_width)) / 2;
     if (config->generalscreenflags & SCR_GENERAL_GADSLIDERS && scr_gadget_rows) {
         if (scr_gadget_bank_count > 1)
             scrdata_gadget_offset -= gadget_propgad.Width + 8;

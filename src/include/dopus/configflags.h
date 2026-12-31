@@ -152,6 +152,7 @@ the existing commercial status of Directory Opus 5.
 #define SCRCLOCK_CPU     2
 #define SCRCLOCK_DATE    4
 #define SCRCLOCK_TIME    8
+#define SCRCLOCK_MODERN  16 /* memory and CPU flush left, date and time flush right */
 #define SCRCLOCK_BYTES   64
 #define SCRCLOCK_C_AND_F 128
 

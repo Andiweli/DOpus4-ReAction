@@ -1,10 +1,20 @@
-Directory Opus 4.30 mit ReAction, Etappe 11
+Directory Opus 4.30 mit ReAction, Etappe 12
 ===========================================
 
 Das ist eine inoffizielle, geänderte Fassung. Sie basiert auf DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
 Quelltext: https://github.com/Andiweli/DOpus4-ReAction
 
-Neu in Etappe 11:
+Neu in Etappe 12:
+  - Laufwerke unter den Dateilisten: Laufwerke, die als Überschrift eingetragen sind, stehen dort nicht mehr. Die Knöpfe
+    darunter sind jetzt genau so breit wie die Listen, vorher fehlten links und rechts einige Punkte.
+  - Fußzeile: Einstellungen, "System", Eintrag "Fußzeile" (früher "Uhren"), Auswahl "Platzierung".
+    "Zentriert" zeigt alles in der Mitte: Speicher - CPU - Datum - Uhrzeit.
+    "Modern" zeigt Speicher und CPU links und Datum und Uhrzeit rechts.
+  - Neue Reihenfolge der Einträge bei "Funktionen", "System" und "Bildschirm". Bei "Schriften" stehen die Elemente von
+    oben nach unten wie auf dem Bildschirm, zuletzt die Fußzeile.
+  - Tastenkürzel: In allen Fenstern von ReAction hat jeder Knopf mit Text einen unterstrichenen Buchstaben, auf
+    Deutsch und auf Englisch. Die Taste wirkt wie ein Klick, solange kein Eingabefeld aktiv ist.
+Seit Etappe 11:
   - Laufwerke unter den Dateilisten: Einstellungen, "Laufwerke", Kästchen "Laufwerkbuttons unterhalb Dateilisten".
     Alle Laufwerke mit einem Namen stehen dann nebeneinander unter dem Pfadfeld jeder Liste, über deren ganze Breite.
     Ein Klick öffnet das Laufwerk in der Liste darüber. Die Knöpfe daneben werden dafür breiter.

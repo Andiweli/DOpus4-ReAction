@@ -28,11 +28,11 @@ STR_FORMAT_VERIFY
 ;
 STR_FORMAT_FORMAT
 F_ormatieren
-;#DEF Format
+;#DEF _Format
 ;
 STR_FORMAT_QUICKFORMAT
 _Schnell
-;#DEF Quick Format
+;#DEF _Quick Format
 ;
 STR_FORMAT_EXIT
 _Ende
@@ -96,7 +96,7 @@ Konnte Laufwerk nicht finden
 ;
 STR_RETRY
 _Nochmal
-;#DEF Retry
+;#DEF _Retry
 ;
 STR_NODISKPRESENT
 Keine Disk in Laufwerk %s
@@ -120,7 +120,7 @@ Disk in Laufwerk %s ist nicht leer!\n\nDatenträger "%s" enthält %s.\n\nAlle Date
 ;
 STR_PROCEED
 _Weiter
-;#DEF Proceed
+;#DEF _Proceed
 ;
 STR_CHECKING_DESTINATION
 Überprüfe Zieldisk...
@@ -176,11 +176,11 @@ Zieldisk in Laufwerk %s einlegen
 ;
 STR_INSTALL_INSTALL
 _Installieren
-;#DEF Install
+;#DEF _Install
 ;
 STR_INSTALL_NOBOOT
 _Nicht bootfähig
-;#DEF No Boot
+;#DEF _No Boot
 ;
 STR_INSTALL_NOINFO
 Keine Bootblock-Infos verfügbar
@@ -212,7 +212,7 @@ Schreibe Bootblock...
 ;
 STR_CANCEL
 _Abbrechen
-;#DEF Cancel
+;#DEF _Cancel
 ;
 STR_BUMP_NAMES
 _Neuer Name

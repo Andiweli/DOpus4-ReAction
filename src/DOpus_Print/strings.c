@@ -42,10 +42,10 @@ the existing commercial status of Directory Opus 5.
 char **string_table;
 
 struct DefaultString default_strings[] = { { STR_SELECT_FILE, "Select file" },
-                                           { STR_ABORT, "Abort" },
-                                           { STR_CONTINUE, "Continue" },
-                                           { STR_OKAY, "Okay" },
-                                           { STR_CANCEL, "Cancel" },
+                                           { STR_ABORT, "_Abort" },
+                                           { STR_CONTINUE, "C_ontinue" },
+                                           { STR_OKAY, "_Okay" },
+                                           { STR_CANCEL, "_Cancel" },
                                            { STR_FILE, "File" },
                                            { STR_TOP_MARGIN, "Top Margin" },
                                            { STR_BOTTOM_MARGIN, "Bottom Margin" },

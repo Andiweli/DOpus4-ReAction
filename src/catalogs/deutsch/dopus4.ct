@@ -568,11 +568,11 @@ Bitte Verzeichnis auswählen
 ;
 STR_LEFT_WINDOW
 _Linkes Fenster
-;#DEF Left window
+;#DEF _Left window
 ;
 STR_RIGHT_WINDOW
 _Rechtes Fenster
-;#DEF Right window
+;#DEF _Right window
 ;
 STR_DEVICE_LIST_TITLE
 <Laufwerke>
@@ -588,7 +588,7 @@ STR_BUFFER_LIST_TITLE
 ;
 STR_UNPROTECT
 _Entsichern
-;#DEF Unprotect
+;#DEF _Unprotect
 ;
 STR_RUN
 _Starten
@@ -600,7 +600,7 @@ _Nochmal
 ;
 STR_RETRY
 _Nochmal
-;#DEF Retry
+;#DEF _Retry
 ;
 STR_ABORT
 _Abbrechen
@@ -620,7 +620,7 @@ A_lle
 ;
 STR_REMOVE
 _Entfernen
-;#DEF Remove
+;#DEF _Remove
 ;
 STR_QUIT
 _Beenden
@@ -632,19 +632,19 @@ _Speichern & beenden
 ;
 STR_LOAD
 _Laden
-;#DEF Load
+;#DEF _Load
 ;
 STR_SAVE
 _Speichern
-;#DEF Save
+;#DEF _Save
 ;
 STR_DEFAULTS
 _Standardwerte
-;#DEF Defaults
+;#DEF _Defaults
 ;
 STR_CLOSE
 _Schließen
-;#DEF Close
+;#DEF _Close
 ;
 STR_DELETE
 L_öschen
@@ -652,15 +652,15 @@ L_öschen
 ;
 STR_LEAVE
 Ü_berspr.
-;#DEF Leave
+;#DEF _Leave
 ;
 STR_YES
 _Ja
-;#DEF Yes
+;#DEF _Yes
 ;
 STR_NO
 _Nein
-;#DEF No
+;#DEF _No
 ;
 STR_ICONIFY
 _Verbergen
@@ -740,7 +740,7 @@ A_uswerfen
 ;
 STR_PRINT
 _Drucken
-;#DEF Print
+;#DEF _Print
 ;
 STR_ABORT_PRINT
 Druck abbrechen
@@ -856,7 +856,7 @@ Abgeschlossen!
 ;
 STR_UNICONIFY
 _Vollbild
-;#DEF Uniconify
+;#DEF _Uniconify
 ;
 STR_CUSTPORT_NOT_FOUND
 Der angegebene Handler-Port\n"%s"\nkonnte nicht gefunden werden!
@@ -876,7 +876,7 @@ Erzeuge Verzeichnisbaum...
 ;
 STR_UNPROTECT_ALL
 A_lle entsich.
-;#DEF Unprotect all
+;#DEF Unprotect a_ll
 ;
 STR_READING_CHANGED_DIRECTORY
 Verzeichnis verändert - lese Puffer neu ein
@@ -932,15 +932,15 @@ _Titel drucken
 ;
 STR_SEARCH_NO_CASE
 _Groß/klein nicht unterscheiden
-;#DEF Treat upper and lower case as the same
+;#DEF _Treat upper and lower case as the same
 ;
 STR_SEARCH_WILD
 _Fragezeichen als Joker zulassen
-;#DEF Recognise ? as a wildcard character
+;#DEF _Recognise ? as a wildcard character
 ;
 STR_SEARCH_ONLYWORD
 Nur ganze _Wörter finden
-;#DEF Only match on whole, unbroken words
+;#DEF Only match on _whole, unbroken words
 ;
 STR_ENTER_FILTER
 Muster für Filter:
@@ -1160,7 +1160,7 @@ Keine Gruppe
 ;
 STR_ERROR_ERROR_HELP
 _Fehlerhilfe
-;#DEF Error help
+;#DEF Error _help
 ;
 STR_SKIP_ALL
 Alle übe_rspr.

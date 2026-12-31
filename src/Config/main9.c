@@ -328,6 +328,12 @@ static void init_pages_menu()
 /* Point every gadget/menu text at the translated string (cfg_string[]). */
 void init_strings()
 {
+    static const short fontplacestrings[FONT_COUNT] = { /* the same order as fontplacevals[] */
+        STR_FONTPLACE_MENUS,      STR_FONTPLACE_STATUS,  STR_FONTPLACE_DISKNAMES, STR_FONTPLACE_HEADING,
+        STR_FONTPLACE_WINDOW,     STR_FONTPLACE_PATHS,   STR_FONTPLACE_GADGETS,   STR_FONTPLACE_ICONIFY,
+        STR_FONTPLACE_REQUESTERS, STR_FONTPLACE_TEXTVIEWER, STR_FONTPLACE_SCREEN, STR_FONTPLACE_GENERAL,
+        STR_FONTPLACE_CLOCK
+    };
     int a;
 
     insertbankrmb.txt[0].text = cfg_string[STR_NEW_BANK];
@@ -378,12 +384,7 @@ void init_strings()
     for (a = 0; a < 3; a++) fileclasstype[a] = cfg_string[STR_FILECLASS_DEFINE + a];
     fileclasstype[3] = cfg_string[STR_FILECLASS_DUPLICATE];
 
-    for (a = 0; a < 5; a++) fontplacenames[a] = cfg_string[STR_FONTPLACE_CLOCK + a];
-    fontplacenames[a++] = cfg_string[STR_FONTPLACE_HEADING]; /* the same order as fontplacevals[] */
-    for (; a < 10; a++) fontplacenames[a] = cfg_string[STR_FONTPLACE_CLOCK + a - 1];
-    fontplacenames[a++] = cfg_string[STR_FONTPLACE_SCREEN];
-    fontplacenames[a++] = cfg_string[STR_FONTPLACE_STATUS];
-    fontplacenames[a++] = cfg_string[STR_FONTPLACE_TEXTVIEWER];
+    for (a = 0; a < FONT_COUNT; a++) fontplacenames[a] = cfg_string[fontplacestrings[a]];
     fontplacenames[a] = NULL;
 
     palettelist.title = cfg_string[STR_PALETTE_PRESETS];

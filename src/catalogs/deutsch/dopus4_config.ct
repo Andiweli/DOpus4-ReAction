@@ -708,7 +708,7 @@ Welche Klasse löschen...
 ;
 STR_FONTPLACE_CLOCK
 Fußzeile (Uhr/RAM)
-;#DEF Clock/Memory
+;#DEF Footer (clock/memory)
 ;
 STR_FONTPLACE_GADGETS
 Knöpfe
@@ -863,8 +863,8 @@ AmigaDOS
 ;#DEF AmigaDOS
 ;
 STR_SYSTEM_CLOCKS
-Uhren
-;#DEF Clocks
+Fußzeile
+;#DEF Footer
 ;
 STR_SYSTEM_DIRECTORIES
 Verzeichnisse
@@ -1432,7 +1432,7 @@ Priorität
 ;
 STR_SYS_CLOCK_TITLE
 Fußzeile (Uhr/Speicher)...
-;#DEF Clock/memory bar...
+;#DEF Footer (clock/memory)...
 ;
 STR_SYS_CLOCK_MEMORY
 Speicher-Monitor
@@ -2997,4 +2997,16 @@ Jede zweite Zeile dunkler
 STR_RA_DRIVESBELOW
 Laufwerkbuttons unterhalb Dateilisten
 ;#DEF Drive buttons below the file lists
+;
+STR_SYS_CLOCK_PLACEMENT
+Platzierung
+;#DEF Placement
+;
+STR_SYS_CLOCK_CENTERED
+Zentriert
+;#DEF Centered
+;
+STR_SYS_CLOCK_MODERN
+Modern
+;#DEF Modern
 ;

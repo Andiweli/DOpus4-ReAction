@@ -1814,8 +1814,8 @@ int x, y, w, h, iff;
         shortname[43] = 0;
         strcpy(prinfo(&info, STR_ICON, 27), shortname);
         strcpy(prinfo(&info, STR_ICON_TYPE, 43), icon_type_names[show_global_icon->do_Type - 1]);
-        strcpy(prinfo(&info, STR_ICON_ALTERNATE, 59),
-               (show_global_icon->do_Gadget.Flags & GFLG_GADGHIMAGE) ? globstring[STR_YES] : globstring[STR_NO]);
+        ptr = globstring[(show_global_icon->do_Gadget.Flags & GFLG_GADGHIMAGE) ? STR_YES : STR_NO];
+        strcpy(prinfo(&info, STR_ICON_ALTERNATE, 59), ptr + (*ptr == '_')); /* (the text of a button) */
         if (show_global_icon->do_DefaultTool) {
             LStrnCpy(ptr = prinfo(&info, STR_ICON_DEFAULTTOOL, 75), show_global_icon->do_DefaultTool, 79);
             ptr[79] = 0;

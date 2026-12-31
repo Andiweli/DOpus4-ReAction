@@ -237,8 +237,8 @@ static char *op_flags(int page, int second)
 
 int ra_operation(void)
 {
-    static const char order[OP_NUM] = { OP_COPY, OP_DATEFORMAT, OP_DELETE, OP_ERRORCHECK, OP_GENERAL, OP_ICONS, OP_FORMAT,
-                                        OP_GRID, OP_UPDATE }; /* of the lines in the list */
+    static const char order[OP_NUM] = { OP_GENERAL, OP_ICONS,  OP_DATEFORMAT, OP_FORMAT,     OP_GRID,
+                                        OP_UPDATE,  OP_COPY,   OP_DELETE,     OP_ERRORCHECK }; /* of the lines in the list */
     static int current;
     struct RaGui *g;
     struct CraTable tab[OP_NUM];
@@ -247,27 +247,26 @@ int ra_operation(void)
     struct ConfigUndo *undo = makeundo(UNDO_MAIN);
     Object *pages[OP_NUM], *list, *page, *body, *root, *prot = NULL, *arc = NULL;
     char *names[OP_NUM + 1], *f1, *f2;
-    int a, b, id, code, r, again, arcoff = 0;
+    int a, id, code, r, again, arcoff = 0;
 
     do {
         r = RA_FAILED;
         again = 0;
         if (!(g = cra_begin(CLASSES))) break;
-        for (b = 0; b < OP_NUM; b++) {
-            a = order[b];
+        for (a = 0; a < OP_NUM; a++) {
             if (a == OP_GRID) {
-                names[b] = cfg_string[STR_OPERATION_LISTGRID];
-                pages[b] = lg_make(g, &grid);
+                names[a] = cfg_string[STR_OPERATION_LISTGRID];
+                pages[a] = lg_make(g, &grid);
                 continue;
             }
-            names[b] = operationgads[a];
+            names[a] = operationgads[a];
             if (a == OP_FORMAT) {
-                pages[b] = lf_make(g, &format);
+                pages[a] = lf_make(g, &format);
                 continue;
             }
             f1 = op_flags(a, 0);
             f2 = op_flags(a, 1);
-            pages[b] = cra_table(g, &tab[a], operationgadgets[a], OP_BASE + 40 * a, (UBYTE)*f1, f2 ? (UBYTE)*f2 : 0, NULL);
+            pages[a] = cra_table(g, &tab[a], operationgadgets[a], OP_BASE + 40 * a, (UBYTE)*f1, f2 ? (UBYTE)*f2 : 0, NULL);
         }
         names[OP_NUM] = NULL;
         if (!g->failed) { /* "archive bit" belongs to "protection bits" */
@@ -279,7 +278,7 @@ int ra_operation(void)
             arcoff = !(config->copyflags & COPY_PROT);
             if (arc && arcoff) ra_set(g, arc, GA_Disabled, TRUE, TAG_END);
         }
-        body = cra_subpages(g, names, pages, OP_NUM, current, &list, &page);
+        body = cra_subpages(g, names, pages, order, OP_NUM, current, &list, &page);
         root = cra_root(g, body, CRAF_LOAD);
         cra_help(cfg_string[STR_MAINMENU_OPERATION], names[current]);
         if (cra_open(g, cfg_string[STR_OPERATION_SCREEN], root)) {
@@ -431,6 +430,8 @@ static char *sysp_name(int page)
 
 int ra_system(void)
 {
+    static const char order[SYSP_NUM] = { SYS_STARTUP, SYS_DIRECTORIES, SYS_ICONS,   SYS_VIEWPLAY, SYS_AMIGADOS,
+                                          SYS_OPTS,    SYS_SHOWPATTERN, SYS_MODULES, SYS_HOTKEYS,  SYS_CLOCK };
     static int current;
     struct RaGui *g;
     struct CraTable tab[SYSP_NUM];
@@ -507,9 +508,9 @@ int ra_system(void)
                                     LAYOUT_AddImage, (ULONG)ra_text(g, text, 0), CHILD_WeightedHeight, 0,
                                     ADD(cra_filler(g)), TAG_END);
 
-        body = cra_subpages(g, names, pages, SYSP_NUM, current, &list, &page);
+        body = cra_subpages(g, names, pages, order, SYSP_NUM, current, &list, &page);
         root = cra_root(g, body, CRAF_LOAD);
-        cra_help(cfg_string[STR_MAINMENU_SYSTEM], sysp_name(current));
+        cra_help(cfg_string[STR_MAINMENU_SYSTEM], names[current]);
         if (cra_open(g, cfg_string[STR_SYSTEM_SCREEN], root)) {
             for (r = -1; r < 0 && !again;) {
                 switch (cra_event(g, &id, &code)) {
@@ -555,7 +556,7 @@ int ra_system(void)
                                 a = (LONG)ra_get(list, LISTBROWSER_Selected);
                                 if (a < 0 || a >= SYSP_NUM || a == current) break;
                                 ra_setpage(g, root, page, current = a);
-                                cra_help(cfg_string[STR_MAINMENU_SYSTEM], sysp_name(a));
+                                cra_help(cfg_string[STR_MAINMENU_SYSTEM], names[a]);
                                 break;
                             case ID_DEFAULT:
                             case ID_LOAD: again = doload(CFG_SYSTEM, id == ID_LOAD); break;

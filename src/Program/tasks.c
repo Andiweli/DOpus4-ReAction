@@ -798,8 +798,9 @@ struct InputEvent *__saveds keyhandler(register struct InputEvent *oldevent __as
 #endif
 
 /*
- * The format of the memory display: STYLE 0 = with words, 1 = with words but short, 2 = "CHIP:1234K" (or "C:1234K"),
- * for windows that are too narrow for the other two. The numbers are free chip, free fast and both.
+ * The format of the memory display: STYLE 0 = with words, 1 = with words but short, 2, 3 = "CHIP:1234K" (or "C:1234K"),
+ * 4, 5 = the same without the total, for windows that are too narrow for more. The numbers are free chip, free fast and
+ * both.
  */
 static void memoryformat(char *buf, int style)
 {
@@ -826,7 +827,7 @@ static void memoryformat(char *buf, int style)
         strcpy(to, "  ");
         return;
     }
-    for (a = 0, b = (fast > 1) ? 3 : 1; a < b; a++, num++) {
+    for (a = 0, b = (fast < 2) ? 1 : (style < 4) ? 3 : 2; a < b; a++, num++) {
         if (config->scrclktype & SCRCLOCK_C_AND_F)
             lsprintf(to, "%lc:", globstring[names[a]][0]);
         else
@@ -834,6 +835,17 @@ static void memoryformat(char *buf, int style)
         lsprintf(to + strlen(to), bytes ? "%%-%ldld  " : "%%-%ldldK  ", *num + (bytes ? 3 : 0));
         to += strlen(to);
     }
+}
+
+/* Add PART (without blanks around it) to the text TO, behind the separator SEP if there is something before it. */
+static void clock_part(char *to, char *part, char *sep)
+{
+    int len;
+
+    while (*part == ' ') part++;
+    if (*to) strcat(to, sep);
+    strcat(to, part);
+    for (len = strlen(to); len && to[len - 1] == ' '; to[--len] = 0);
 }
 
 /*
@@ -844,10 +856,11 @@ static void memoryformat(char *buf, int style)
  */
 void __saveds clocktask()
 {
-    ULONG chipc, fast, wmes, h, m, s, /*secs,micro,*/ cx, sig, cy, len, ct, active = 1, usage;
+    ULONG chipc, fast, wmes, h, m, s, /*secs,micro,*/ sig, cy, ct, active = 1, usage;
+    int cx, x, len, len2, left, end, wide, room, blank, any;
     USHORT clock_width, clock_height, scr_height;
-    char buf[200], date[20], time[20], formstring[260], memstring[200], ampm;
-    int style, first = 1, len2;
+    char buf[200], date[20], time[20], formstring[260], right[64], memstring[200], ampm, *sep, *to;
+    int style, first = 1;
     struct MsgPort *clock_time_port;
     struct timerequest ctimereq;
     struct DOpusDateTime datetime = { 0 };
@@ -864,6 +877,7 @@ void __saveds clocktask()
     clock_height = scrdata_clock_height;
     ct = scr_height - (clock_height - 1);
     cy = scrdata_clock_ypos + scr_font[FONT_CLOCK]->tf_Baseline - 1 + scrdata_textpad * 2;
+    blank = TextLength(&clock_rp, " ", 1);
     Permit();
 
     clockmsg_port = LCreatePort(NULL, 0);
@@ -884,7 +898,8 @@ void __saveds clocktask()
     style = (config->scrclktype & SCRCLOCK_C_AND_F) ? 1 : 0;
     memoryformat(memstring, style);
 
-    if (!(config->scrclktype & (SCRCLOCK_MEMORY | SCRCLOCK_CPU | SCRCLOCK_DATE | SCRCLOCK_TIME)))
+    any = config->scrclktype & (SCRCLOCK_MEMORY | SCRCLOCK_CPU | SCRCLOCK_DATE | SCRCLOCK_TIME);
+    if (!any)
         lsprintf(formstring, "Directory Opus  Version %s  Compiled %s  %s", str_version_string, comp_time, comp_date);
 
     sig = 1 << clock_time_port->mp_SigBit | 1 << clockmsg_port->mp_SigBit;
@@ -923,7 +938,9 @@ void __saveds clocktask()
                         first = 0;
                     }
                 again:
-                    if (config->scrclktype & (SCRCLOCK_MEMORY | SCRCLOCK_CPU | SCRCLOCK_DATE | SCRCLOCK_TIME)) {
+                    sep = (style == 3 || style == 5) ? "  " : " - ";
+                    right[0] = 0;
+                    if (any) {
                         formstring[0] = 0;
                         if (config->scrclktype & SCRCLOCK_MEMORY) {
                             chipc = AvailMem(MEMF_CHIP);
@@ -933,7 +950,7 @@ void __saveds clocktask()
                                 fast /= 1024;
                             }
                             /*if (fastnum>1)*/ lsprintf(buf, memstring, chipc, fast, chipc + fast);
-                            strcat(formstring, buf);
+                            clock_part(formstring, buf, sep);
                         }
                         if (config->scrclktype & SCRCLOCK_CPU) {
                             if (sysinfo) {
@@ -943,17 +960,16 @@ void __saveds clocktask()
                             else
                                 usage = getusage() /*/10*/;
 
-                            lsprintf(buf, "CPU:%3ld%%  ", usage);
-                            strcat(formstring, buf);
+                            lsprintf(buf, "CPU:%3ld%%", usage);
+                            clock_part(formstring, buf, sep);
                         }
                         if (config->scrclktype & (SCRCLOCK_DATE | SCRCLOCK_TIME)) {
                             DateStamp(&(datetime.dat_Stamp));
                             initdatetime(&datetime, date, time, 0);
+                            to = (config->scrclktype & SCRCLOCK_MODERN) ? right : formstring;
 
-                            if (config->scrclktype & SCRCLOCK_DATE) {
-                                lsprintf(buf, "%-9s  ", date);
-                                strcat(formstring, buf);
-                            }
+                            if (to == right) sep = " - ";
+                            if (config->scrclktype & SCRCLOCK_DATE) clock_part(to, date, sep);
                             if (config->scrclktype & SCRCLOCK_TIME) {
                                 if (config->dateformat & DATE_12HOUR) {
                                     h = datetime.dat_Stamp.ds_Minute / 60;
@@ -968,29 +984,50 @@ void __saveds clocktask()
                                     if (h == 0) h = 12;
                                     lsprintf(time, "%2ld:%02ld:%02ld%lc", h, m, s, ampm);
                                 }
-                                strcat(formstring, time);
+                                clock_part(to, time, sep);
                             }
                         }
                     }
+                    /*
+                     * Centered: everything is in FORMSTRING. "Modern": it is flush left, and RIGHT is flush right. If it
+                     * is too long for this window, take shorter texts, at last cut off the left part.
+                     */
                     len = strlen(formstring);
-                    if (len > 1 && formstring[len - 2] == ' ') len -= 2;
-                    len2 = len;
-                    cx = (clock_width - dotextlength(&clock_rp, formstring, (int *)&len, clock_width - 4)) / 2;
-                    if (len < len2 && config->scrclktype & SCRCLOCK_MEMORY && style < 2) {
-                        memoryformat(memstring, ++style); /* too long for this window */
-                        goto again;
+                    len2 = strlen(right);
+                    wide = len2 ? TextLength(&clock_rp, right, len2) + 2 * blank : 0;
+                    room = clock_width - 4 - wide;
+                    if (any && (config->scrclktype & SCRCLOCK_MODERN)) room -= 2 * blank;
+                    if (len && TextLength(&clock_rp, formstring, len) > room) {
+                        if (any && style < 5) {
+                            memoryformat(memstring, ++style);
+                            goto again;
+                        }
+                        while (len && TextLength(&clock_rp, formstring, len) > room) len--;
                     }
-                    cx += scrdata_clock_xpos;
-                    if (cx < scrdata_clock_xpos) cx = scrdata_clock_xpos;
+                    left = scrdata_clock_xpos;
+                    end = left + clock_width - 4; /* the last pixel inside the border */
+                    if (any && (config->scrclktype & SCRCLOCK_MODERN))
+                        cx = left + blank;
+                    else
+                        cx = left + (clock_width - TextLength(&clock_rp, formstring, len)) / 2;
 
                     SetAPen(&clock_rp, screen_pens[config->clockfg].pen);
                     Move(&clock_rp, cx, cy);
                     Text(&clock_rp, formstring, len);
+                    x = clock_rp.cp_x;
+                    if (len2) {
+                        wide = end + 1 - blank - TextLength(&clock_rp, right, len2);
+                        Move(&clock_rp, wide, cy);
+                        Text(&clock_rp, right, len2);
+                    }
                     SetAPen(&clock_rp, screen_pens[config->clockbg].pen);
 
-                    if (cx > scrdata_clock_xpos) RectFill(&clock_rp, scrdata_clock_xpos, ct, cx - 1, scr_height - 2);
-                    if (clock_rp.cp_x < clock_width - 1)
-                        RectFill(&clock_rp, clock_rp.cp_x, ct, clock_width - 2, scr_height - 2);
+                    if (cx > left) RectFill(&clock_rp, left, ct, cx - 1, scr_height - 2);
+                    if (len2) {
+                        if (x < wide) RectFill(&clock_rp, x, ct, wide - 1, scr_height - 2);
+                        x = clock_rp.cp_x;
+                    }
+                    if (x <= end) RectFill(&clock_rp, x, ct, end, scr_height - 2);
                 }
             }
             ctimereq.tr_time.tv_secs = 1;

@@ -629,3 +629,23 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
   lister above. If the names are too long, all buttons of that side show the device of their path ("DH0:"); for the name of
   a volume the device is looked up. If even these do not fit, there are up to three rows (two below 320 lines), and the
   right mouse button or the wheel shows the rest. The page has no such check box in the classic look (without ReAction).
+
+## ReAction edition, step 12 (version 4.30)
+
+- **Drive buttons below the file lists**: drives that are marked as a heading are left out there. The normal buttons were a
+  few pixels narrower than the lists when the column of drives was switched off (the rest of the width divided by seven);
+  now some columns are one pixel wider, and the bank is exactly as wide as the rows above it (scrdata_gadget_extra,
+  gadget_x(), gadget_w() in Program/main21.c).
+- **Footer: placement** (ConfigOpus, System, "Footer"; SCRCLOCK_MODERN = 16 in config->scrclktype). "Centered" shows
+  everything as one text, now with date and time behind the memory, all parts separated by " - ". "Modern" shows memory and
+  CPU at the left end and date and time at the right end. If the text does not fit, shorter forms are used, the last one
+  without the total (Program/tasks.c).
+- **ConfigOpus: new order of the pages** in "Operation", "System" and "Screen", and of the elements in "Fonts": from the top
+  to the bottom of the screen, the footer at the end. The page "Clocks" is called "Footer". The list of the fonts shows all
+  13 elements without scrolling.
+- **Keyboard shortcuts for all buttons** of the ReAction windows, in every language. If the text of a button has no
+  underlined letter, or another button has the same one, the window finds a free letter itself: the first one if possible,
+  "Okay", "Cancel", "Use" and "Save" before the others (ra_autokeys() in ra/ra.c). Buttons on a page that is not visible do
+  not react. The English texts of the program, DiskCopy, Format, Install and Print got the underlined letters that the
+  German ones already had.
+- The icon information shows "Yes" and "No" without the underscore of the button text.

@@ -395,7 +395,7 @@ doscreenconfig()
                                     break;
 
                                 case SCREEN_PALETTE: realpen = screen_pens[1].pen;
-                                case SCREEN_FONTS: fontnum = FONT_CLOCK;
+                                case SCREEN_FONTS: fontnum = fontplacevals[0];
                                 case SCREEN_ARROWS: arrowact = 0;
                                 case SCREEN_COLOURS:
                                 case SCREEN_GENERAL:
@@ -884,7 +884,7 @@ int mode;
             fontboldgad.GadgetID = FONT_BOLDGAD;
             AddGadgets(Window, &fontboldgad, &cfg_string[STR_FONT_BOLD], 1, screen_pens[config->gadgettopcol].pen,
                        screen_pens[config->gadgetbotcol].pen, 1);
-            initfontlist(FONT_CLOCK, 1, 0);
+            initfontlist(fontplacevals[0], 1, fontplaceflags[fontplacevals[0]]);
             strcpy(old_general_font, config->fontbufs[0]);
             break;
 

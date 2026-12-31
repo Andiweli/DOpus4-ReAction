@@ -27,10 +27,10 @@ STR_FORMAT_VERIFY (//)
 _Verify
 ;
 STR_FORMAT_FORMAT (//)
-Format
+_Format
 ;
 STR_FORMAT_QUICKFORMAT (//)
-Quick Format
+_Quick Format
 ;
 ;
 ; Common "Exit" button
@@ -82,7 +82,7 @@ STR_NODEVICE_ERROR (//)
 Couldn't open device
 ;
 STR_RETRY (//)
-Retry
+_Retry
 ;
 STR_NODISKPRESENT (//)
 No disk present in %s
@@ -104,7 +104,7 @@ Disk in drive %s is not blank!\n\nVolume \"%s\" contains %s.\n\n\
 All data will be erased.\nChoose Proceed to continue the %s.
 ;
 STR_PROCEED (//)
-Proceed
+_Proceed
 ;
 STR_CHECKING_DESTINATION (//)
 Checking destination disk...
@@ -150,10 +150,10 @@ STR_DISKCOPY_INSERTDEST (//)
 Insert destination disk in %s
 ;
 STR_INSTALL_INSTALL (//)
-Install
+_Install
 ;
 STR_INSTALL_NOBOOT (//)
-No Boot
+_No Boot
 ;
 STR_INSTALL_NOINFO (//)
 Bootblock info unavailable
@@ -177,7 +177,7 @@ STR_INSTALL_INSTALLINGDISK (//)
 Installing disk...
 ;
 STR_CANCEL (//)
-Cancel
+_Cancel
 ;
 ;
 ; If "Bump name" is used, the destination disk will be relabelled as

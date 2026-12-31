@@ -225,7 +225,7 @@ struct DefaultString default_strings[] = {
     { STR_FILECLASS_DEFINE, "Define an action for class..." },
     { STR_FILECLASS_EDIT, "Select class to edit..." },
     { STR_FILECLASS_DELETE, "Select class to delete..." },
-    { STR_FONTPLACE_CLOCK, "Clock/Memory" },
+    { STR_FONTPLACE_CLOCK, "Footer (clock/memory)" },
     { STR_FONTPLACE_GADGETS, "Custom buttons" },
     { STR_FONTPLACE_MENUS, "Custom menus" },
     { STR_FONTPLACE_DISKNAMES, "Disk names" },
@@ -264,7 +264,7 @@ struct DefaultString default_strings[] = {
     { STR_OPERATION_LISTFORMAT, "List format" },
     { STR_OPERATION_UPDATE, "Update" },
     { STR_SYSTEM_AMIGADOS, "AmigaDOS" },
-    { STR_SYSTEM_CLOCKS, "Clocks" },
+    { STR_SYSTEM_CLOCKS, "Footer" },
     { STR_SYSTEM_DIRECTORIES, "Directories" },
     { STR_SYSTEM_ICONS, "Icons" },
     { STR_SYSTEM_MODULES, "Modules" },
@@ -406,7 +406,7 @@ struct DefaultString default_strings[] = {
     { STR_SYS_AMIGADOS_CONSOLE, "Console" },
     { STR_SYS_AMIGADOS_STARTUP, "Startup script" },
     { STR_SYS_AMIGADOS_PRIORITY, "Priority" },
-    { STR_SYS_CLOCK_TITLE, "Clock/memory bar..." },
+    { STR_SYS_CLOCK_TITLE, "Footer (clock/memory)..." },
     { STR_SYS_CLOCK_MEMORY, "Memory monitor" },
     { STR_SYS_CLOCK_CPUMONITOR, "CPU monitor" },
     { STR_SYS_CLOCK_DATE, "Date" },
@@ -799,6 +799,9 @@ struct DefaultString default_strings[] = {
     { STR_FONT_BOLD, "Bold" },
     { STR_RA_GRIDSTRIPES, "Every second row darker" },
     { STR_RA_DRIVESBELOW, "Drive buttons below the file lists" },
+    { STR_SYS_CLOCK_PLACEMENT, "Placement" },
+    { STR_SYS_CLOCK_CENTERED, "Centered" },
+    { STR_SYS_CLOCK_MODERN, "Modern" },
 
     { STR_STRING_COUNT, NULL }
 };

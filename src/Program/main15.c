@@ -779,9 +779,8 @@ int gad, state;
     }
     else {
         SetDrMd(main_rp, COMPLEMENT);
-        rectfill(main_rp, scrdata_gadget_xpos + ((gad % 7) * scrdata_gadget_width),
-                 scrdata_gadget_ypos + ((gad / 7) * scrdata_gadget_height) - 1, scrdata_gadget_width,
-                 scrdata_gadget_height);
+        rectfill(main_rp, gadget_x(gad % 7), scrdata_gadget_ypos + ((gad / 7) * scrdata_gadget_height) - 1,
+                 gadget_w(gad % 7), scrdata_gadget_height);
         SetDrMd(main_rp, JAM2);
     }
 }
