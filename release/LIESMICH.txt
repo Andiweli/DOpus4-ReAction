@@ -11,7 +11,7 @@ Neu in Etappe 13:
     Schrift und Farbe "Dialogfenster".
   - "Rollbalken im neuen Stil" und Lage und Größe der Pfeile an den Rollbalken erscheinen nur noch, wenn "Klassische
     Rollbalken in den Listen" eingeschaltet ist.
-  - Neue Namen bei "System": "Tastatur" (früher "Optionen") und "Standard-Piktogramme" (früher "Piktogramme"). Bei
+  - Neue Namen bei "System": "Tastatur" (früher "Optionen") und "Standard-Icons" (früher "Piktogramme"). Bei
     "Verzeichnisse" heißt es jetzt "Freien Platz anzeigen als" statt "Speicher anzeigen als".
   - Vorhandene Einstellungen lassen sich weiter benutzen.
 Seit Etappe 12:

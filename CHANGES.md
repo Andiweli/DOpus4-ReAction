@@ -657,9 +657,9 @@ a setting that is not shown any more contains is kept.
 
 - **Removed**: "Redraw more than a quarter of a page" (nothing in the program used it); the widths in "List format" (the
   borders of the column headings are dragged with the mouse, the right mouse button on a heading brings back the default);
-  the page "Modules" (it only kept the modules in memory after their first use). A module that is ticked in an older
-  configuration still stays in memory: "Default" on the page "System" switches that off, `loadexternal` in the text form
-  of the configuration sets it.
+  the page "Modules" (it loaded the modules at the start and kept them in memory, which only helps with floppy disks). A
+  module that is ticked in an older configuration is still loaded: "Default" on the page "System" switches that off,
+  `loadexternal` in the text form of the configuration sets it.
 - **Not shown in the ReAction windows**, but still in the classic ones: "Draggable requesters", and the font and the colours
   of the requesters.
 - **Only shown with "Classic scroll bars in the lists"**: "New-look sliders", place and size of the arrows of the scroll
