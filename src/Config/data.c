@@ -34,7 +34,7 @@ the existing commercial status of Directory Opus 5.
  */
 
 #include "config.h"
-#define VERSION "4.22"
+#define VERSION "4.30" /* of this edition; it is based on DOpus4NG 4.22 */
 
 char *version="$VER: ConfigOpus " VERSION " (" __DATE__ ") by Jacek Rzeuski";
 

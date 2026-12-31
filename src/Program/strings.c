@@ -464,7 +464,7 @@ static const struct DefaultString default_strings[] = {
     { STR_RV_LINES, "Lines %ld - %ld of %ld" },
     { STR_CLOCK_LONG, "Available memory - ChipRAM: %s, FastRAM: %s - Total memory: %s" },
     { STR_CLOCK_SHORT, "Available memory - C: %s, F: %s - Total: %s" },
-    { STR_ABOUT_EDITION, "%s\nmodified by %s" },
+    { STR_ABOUT_EDITION, "%s\nmodified by %s\nbased on DOpus4NG 4.22" },
     { STR_ABOUT_TITLE, "About DOpus" },
     { STR_ABOUT_LICENCE, "License" },
     { STR_ABOUT_PROGRAM, "About the program" },

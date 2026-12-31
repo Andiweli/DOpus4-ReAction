@@ -798,6 +798,7 @@ struct DefaultString default_strings[] = {
     { STR_FONTPLACE_HEADING, "Column headings" },
     { STR_FONT_BOLD, "Bold" },
     { STR_RA_GRIDSTRIPES, "Every second row darker" },
+    { STR_RA_DRIVESBELOW, "Drive buttons below the file lists" },
 
     { STR_STRING_COUNT, NULL }
 };

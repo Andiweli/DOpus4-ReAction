@@ -944,6 +944,7 @@ tryfonts:
 
     kb_init(); /* key bindings + options file (keys.c); lister.header is needed here */
     colhead_height = kb_opt_lister_header ? scr_font[FONT_HEADING]->tf_YSize + 4 : 0; /* columns.c */
+    drivebar_plan(scrdata_width, scrdata_height);
 
     /*
      * FOREVER is a macro from intuition/intuition.h: "for(;;)", an endless loop left with break. The loop
@@ -952,7 +953,8 @@ tryfonts:
     FOREVER
     {
         other_offset = (scrdata_diskname_ypos - scrdata_yoffset) + scrdata_diskname_height + scrdata_path_height +
-                       scrdata_sliderheight + (scr_gadget_rows * scrdata_gadget_height) + scrdata_clock_height + 9 +
+                       scrdata_sliderheight + ((scr_gadget_rows + drivebar_rows) * scrdata_gadget_height) +
+                       scrdata_clock_height + 9 +
                        colhead_height;
 
         colhead_ypos = scrdata_diskname_ypos + scrdata_diskname_height - 1;
@@ -962,7 +964,9 @@ tryfonts:
 
         if (((config->arrowsize[0] * 2) + 8 + scrdata_font_ysize) > scrdata_dispwin_height ||
             (other_offset > scrdata_scr_height - (scrdata_sliderheight + 32))) {
-            if (scrdata_diskname_pad) { /* a very low screen: first a lower disk name bar... */
+            if (drivebar_rows > 1)
+                drivebar_setrows(drivebar_rows - 1);
+            else if (scrdata_diskname_pad) { /* a very low screen: first a lower disk name bar... */
                 scrdata_diskname_height -= scrdata_diskname_pad * 2;
                 scrdata_diskname_pad = 0;
             }
@@ -972,6 +976,8 @@ tryfonts:
                 scr_gadget_rows = 3;
             else if (scr_gadget_rows > 0)
                 --scr_gadget_rows;
+            else if (drivebar_rows)
+                drivebar_setrows(0);
             else {
                 ++count;
                 goto tryfonts;
@@ -988,9 +994,11 @@ tryfonts:
     scrdata_dispwin_lines = scrdata_dispwin_height / scrdata_font_ysize;
     scrdata_dirwin_height = scrdata_dispwin_lines * scrdata_font_ysize;
     scrdata_dirwin_bottom = scrdata_yoffset + (scrdata_scr_height - scrdata_path_height - scrdata_sliderheight -
-                                               (scr_gadget_rows * scrdata_gadget_height) - scrdata_clock_height - 32);
+                                               ((scr_gadget_rows + drivebar_rows) * scrdata_gadget_height) -
+                                               scrdata_clock_height - 32);
 
-    scrdata_gadget_ypos = scrdata_dirwin_bottom + 33 + scrdata_path_height + scrdata_sliderheight;
+    drivebar_ypos = scrdata_dirwin_bottom + 33 + scrdata_path_height + scrdata_sliderheight;
+    scrdata_gadget_ypos = drivebar_ypos + drivebar_rows * scrdata_gadget_height;
 
     scrdata_prop_height = scrdata_vert_height - ((config->arrowsize[0] + 2) * 2);
 
@@ -1002,7 +1010,7 @@ tryfonts:
      */
     InitRastPort(&testrastport);
     SetFont(&testrastport, scr_font[FONT_GADGETS]);
-    for (a = 0; a < USEDRIVECOUNT; a++) {
+    for (a = 0; a < USEDRIVECOUNT && !drivebar_rows; a++) { /* (if not below the listers) */
         if ((b = TextLength(&testrastport, config->drive[a].name, strlen(config->drive[a].name))) > scrdata_drive_width)
             scrdata_drive_width = b;
     }
@@ -1391,6 +1399,7 @@ int all;
         }
     }
     drawgadgets((all) ? 1 : -1, 0);
+    drivebar_show();
     fix_rmb_gadgets();
     if (config->generalscreenflags & SCR_GENERAL_TINYGADS)
         dolittlegads(&screen_gadgets[SCRGAD_TINYFILTER], &globstring[STR_TINY_BUTTONS][6], 1);

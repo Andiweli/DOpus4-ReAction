@@ -92,6 +92,16 @@ void scrollers_prefs(int);
 int arrow_hidden(int);
 struct TextFont *bold_open(struct TextFont *); /* ../ra/boldfont.c */
 void bold_purge(void);
+/* drivebar.c */
+extern int drivebar_rows, drivebar_ypos;
+void drivebar_plan(int, int);
+void drivebar_setrows(int);
+void drivebar_show(void);
+int drivebar_turn(int);
+int drivebar_pages(void);
+int drivebar_wheel(int, int, int);
+int drivebar_press(int);
+void drivebar_free(void);
 /* columns.c */
 extern int kb_opt_lister_header, colhead_height, colhead_ypos;
 void col_setup(void);

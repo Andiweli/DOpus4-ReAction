@@ -265,6 +265,8 @@ int type, def;
                         sizeof(struct dopusfunction) * DRIVECOUNT);
                 for (a = 0; a < DRIVECOUNT; a++)
                     config->drive[a].function = getcopy(newcstuff->config->drive[a].function, -1, NULL);
+                config->lookflags =
+                    (config->lookflags & ~LOOK_DRIVESBELOW) | (newcstuff->config->lookflags & LOOK_DRIVESBELOW);
                 freecon = 3;
                 break;
             case CFG_FILETYPE:
@@ -354,7 +356,8 @@ int type, def;
                 CopyMem(newcstuff->config->fontsizes, config->fontsizes, NUMFONTS);
                 CopyMem(newcstuff->config->fontbufs, config->fontbufs, NUMFONTS * 40);
                 for (a = 0; a < 2; a++) config->fontbold[a] = newcstuff->config->fontbold[a];
-                config->lookflags = newcstuff->config->lookflags;
+                config->lookflags =
+                    (newcstuff->config->lookflags & ~LOOK_DRIVESBELOW) | (config->lookflags & LOOK_DRIVESBELOW);
                 for (a = 0; a < 3; a++) {
                     config->arrowpos[a] = newcstuff->config->arrowpos[a];
                     config->arrowsize[a] = newcstuff->config->arrowsize[a];

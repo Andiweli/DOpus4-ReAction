@@ -526,6 +526,12 @@ void fix_rmb_gadgets()
     mainrmbgads[0].y = scrdata_gadget_ypos - 1;
     mainrmbgads[0].w = scrdata_drive_width;
     mainrmbgads[0].h = scr_gadget_rows * scrdata_gadget_height;
+    if (drivebar_rows) { /* they are below the listers */
+        mainrmbgads[0].x = scrdata_xoffset;
+        mainrmbgads[0].y = drivebar_ypos - 1;
+        mainrmbgads[0].w = drivebar_pages() ? scrdata_width : 0;
+        mainrmbgads[0].h = drivebar_rows * scrdata_gadget_height;
+    }
 
     if (drive_bank_unsel_border) {
         mainrmbgads[0].flags |= RGF_ALTBORD;

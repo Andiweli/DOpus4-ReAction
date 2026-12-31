@@ -119,6 +119,7 @@ void quit()
     freehelp();
     LFreeRemember(&general_key);
     LFreeRemember(&border_key);
+    drivebar_free();
     LFreeRemember(&menu_key);
     FreeStringFile(&stringdata);
 

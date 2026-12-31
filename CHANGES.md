@@ -617,3 +617,15 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
   the screen, because the rows are moved when a list scrolls (Program/columns.c stripe_row()). The colour is a tenth darker
   than the background of files or directories, or lighter if that is nearly black (main9.c get_stripe_pens()). If the screen
   has no free pen for it, which is usual with 8 or 16 colours, there are dots between the texts of the row instead.
+
+## ReAction edition, step 11 (version 4.30)
+
+- **The version number is 4.30** (Program/about.c, Config/data.c, catalogs), so that this edition cannot be mixed up with
+  DOpus4NG, whose versions are called 4.2x. It is still based on DOpus4NG 4.22; About says so, too. The version of
+  dopus.library (22.x) and the format of the configuration have not changed.
+- **Drive buttons below the file lists** (ConfigOpus, Drives, "Drive buttons below the file lists"; LOOK_DRIVESBELOW = 4 in
+  config->lookflags; Program/drivebar.c). There is no column of drives next to the button bank then. All drives that have a
+  name are shown side by side below the path field of each lister, over its whole width, and a click opens the drive in the
+  lister above. If the names are too long, all buttons of that side show the device of their path ("DH0:"); for the name of
+  a volume the device is looked up. If even these do not fit, there are up to three rows (two below 320 lines), and the
+  right mouse button or the wheel shows the rest. The page has no such check box in the classic look (without ReAction).

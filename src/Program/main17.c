@@ -688,7 +688,9 @@ char *command;
             rexx_return(msg, (entry) ? 1 : 0);
             return (1);
 
-        case FUNC_NEXTDRIVES: nextdrives(); break;
+        case FUNC_NEXTDRIVES:
+            if (!drivebar_turn(1)) nextdrives();
+            break;
 
         case FUNC_PATTERNMATCH:
             if (rexx_argcount < 2) break;

@@ -1,7 +1,7 @@
 # DOpus4-ReAction
 
-**Directory Opus 4 for AmigaOS 3.x with ReAction dialogs and ReAction settings.**
-An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter unten: [Deutsch](#deutsch).*
+**Directory Opus 4 for AmigaOS 3.x with ReAction dialogs and ReAction settings. Current version: 4.30.**
+An unofficial, modified version, based on DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter unten: [Deutsch](#deutsch).*
 
 ![Main window](docs/screenshots/hauptfenster.png)
 
@@ -12,6 +12,8 @@ An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter
 ![Main window with grid and ReAction scroll bars, list grid, settings, options, heading, Icon Info](docs/screenshots/etappe6.png)
 
 ![Main window with the new memory display, settings and About](docs/screenshots/etappe7.png)
+
+![Drive buttons below the file lists](docs/screenshots/etappe11.png)
 
 ## English
 
@@ -29,7 +31,10 @@ An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter
 - Additional date formats: "30. Dez 26", "30.12.26" and "30.12.2026".
 - The lower scroll bars and the arrows can be hidden, so that the lists and path fields get more room.
 - Every font can be used in bold, and the column headings have a font of their own.
+- The drive buttons can be placed below the file lists instead of beside the other buttons: side by side below each list, over its whole width.
 - German catalogs and German help are included.
+
+The version number 4.30 sets this edition apart from DOpus4NG, whose versions are called 4.2x. The first test release was still called 4.22. Existing configurations can still be used.
 
 Still drawn by the program itself: the file lists and buttons of the main window (ReAction lists would be much slower) and the picture and font displays, which have no controls.
 The file requester is the one of the system (asl.library).
@@ -74,7 +79,7 @@ see also [BUILD-NOTES.md](BUILD-NOTES.md) and [ARCHITECTURE.md](ARCHITECTURE.md)
 ## Deutsch
 
 **Directory Opus 4 für AmigaOS 3.x mit ReAction-Dialogen und ReAction-Einstellungen.**
-Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL).
+Inoffizielle, geänderte Fassung, basiert auf DOpus4NG 4.22 (GPL). Aktuelle Version: 4.30.
 
 ### Was ist neu gegenüber DOpus4NG 4.22?
 
@@ -90,7 +95,10 @@ Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL).
 - Zusätzliche Datumsformate: "30. Dez 26", "30.12.26" und "30.12.2026".
 - Die unteren Rollbalken und die Pfeile lassen sich ausblenden, damit Listen und Pfadfelder mehr Platz haben.
 - Jede Schrift lässt sich fett benutzen, und die Spaltenüberschriften haben eine eigene Schrift.
+- Die Laufwerksknöpfe können unter den Dateilisten stehen statt neben den anderen Knöpfen: nebeneinander unter jeder Liste, über deren ganze Breite.
 - Deutsche Kataloge und deutsche Hilfe liegen bei.
+
+Die Versionsnummer 4.30 grenzt diese Fassung von DOpus4NG ab, dessen Versionen 4.2x heißen. Die erste Testversion hieß noch 4.22. Vorhandene Einstellungen lassen sich weiter benutzen.
 
 Weiterhin selbst gezeichnet sind die Dateilisten und Knöpfe im Hauptfenster (Listen von ReAction wären deutlich langsamer) sowie Bild- und Schriftanzeige, die keine Bedienelemente haben.
 Die Dateiauswahl kommt vom System (asl.library).

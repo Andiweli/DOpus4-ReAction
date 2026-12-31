@@ -1,4 +1,4 @@
-## version $VER: dopus4_config.catalog 4.22 (30.12.2026)
+## version $VER: dopus4_config.catalog 4.30 (31.12.2026)
 ## codeset 0
 ## language deutsch
 ;
@@ -2993,4 +2993,8 @@ Fett
 STR_RA_GRIDSTRIPES
 Jede zweite Zeile dunkler
 ;#DEF Every second row darker
+;
+STR_RA_DRIVESBELOW
+Laufwerkbuttons unterhalb Dateilisten
+;#DEF Drive buttons below the file lists
 ;

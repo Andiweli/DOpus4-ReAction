@@ -593,6 +593,10 @@ void doidcmp()
                                          (struct dopusfuncpar *)&dopus_curgadbank->gadgets[a].which);
                         break;
                     }
+                    if (gadgetid >= DRIVEBAR_BASE && gadgetid < DRIVEBAR_BASE + 2 * USEDRIVECOUNT) {
+                        function = drivebar_press(gadgetid); /* a drive button below a lister */
+                        break;
+                    }
                     switch (gadgetid) {
                         case SCRGAD_LEFTSTRING:
                         case SCRGAD_RIGHTSTRING:
@@ -719,6 +723,7 @@ void doidcmp()
                              * standard reports the scroll wheel as these raw key codes (devices/newmouse.h).
                              */
                             case NM_WHEEL_UP:
+                                if (drivebar_wheel(x, y, -1)) break;
                                 if ((y >= scrdata_gadget_ypos) &&
                                     (y <= scrdata_gadget_ypos +
                                               (scr_gadget_rows * scrdata_gadget_height))) // gadget bank area
@@ -774,6 +779,7 @@ void doidcmp()
                                 verticalscroll(win, -1);
                                 break;
                             case NM_WHEEL_DOWN:
+                                if (drivebar_wheel(x, y, 1)) break;
                                 if ((y >= scrdata_gadget_ypos) &&
                                     (y <= scrdata_gadget_ypos +
                                               (scr_gadget_rows * scrdata_gadget_height))) // gadget bank area

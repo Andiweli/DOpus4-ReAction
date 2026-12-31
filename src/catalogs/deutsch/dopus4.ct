@@ -1,4 +1,4 @@
-## version $VER: dopus4.catalog 4.22 (30.12.2026)
+## version $VER: dopus4.catalog 4.30 (31.12.2026)
 ## codeset 0
 ## language deutsch
 ;
@@ -1515,8 +1515,8 @@ Verfügbarer Speicher - C: %s, F: %s - Gesamt: %s
 ;#DEF Available memory - C: %s, F: %s - Total: %s
 ;
 STR_ABOUT_EDITION
-%s\nGeändert von %s
-;#DEF %s\nmodified by %s
+%s\nGeändert von %s\nBasiert auf DOpus4NG 4.22
+;#DEF %s\nmodified by %s\nbased on DOpus4NG 4.22
 ;
 STR_ABOUT_TITLE
 Über DOpus

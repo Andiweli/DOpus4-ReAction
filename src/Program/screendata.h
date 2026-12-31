@@ -256,5 +256,6 @@ extern struct Border *drive_bank_sel_border; /* Borders for the drive bank */
 extern struct Border *drive_bank_unsel_border;
 
 #define MAIN_GAD_BASE 1000 /* GadgetID base of custom gadgets */
+#define DRIVEBAR_BASE 1400 /* ... of the drive buttons below the listers (drivebar.c); as a function: + number of the drive */
 
 #endif

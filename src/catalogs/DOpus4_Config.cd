@@ -2657,3 +2657,6 @@ Bold
 STR_RA_GRIDSTRIPES (//)
 Every second row darker
 ;
+STR_RA_DRIVESBELOW (//)
+Drive buttons below the file lists
+;

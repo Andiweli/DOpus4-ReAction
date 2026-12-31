@@ -1,10 +1,18 @@
-Directory Opus 4.22 mit ReAction, Etappe 10
+Directory Opus 4.30 mit ReAction, Etappe 11
 ===========================================
 
-Das ist eine inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
+Das ist eine inoffizielle, geänderte Fassung. Sie basiert auf DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
 Quelltext: https://github.com/Andiweli/DOpus4-ReAction
 
-Neu in Etappe 10:
+Neu in Etappe 11:
+  - Laufwerke unter den Dateilisten: Einstellungen, "Laufwerke", Kästchen "Laufwerkbuttons unterhalb Dateilisten".
+    Alle Laufwerke mit einem Namen stehen dann nebeneinander unter dem Pfadfeld jeder Liste, über deren ganze Breite.
+    Ein Klick öffnet das Laufwerk in der Liste darüber. Die Knöpfe daneben werden dafür breiter.
+    Sind die Namen zu lang, steht auf den Knöpfen dieser Seite das Gerät (DH0:, DH1:, DF0:). Bei sehr vielen
+    Laufwerken gibt es bis zu drei Reihen, den Rest zeigt die rechte Maustaste oder das Mausrad auf den Knöpfen.
+  - Die Version heißt jetzt 4.30, damit man sie nicht mit DOpus4NG (4.2x) verwechselt.
+    Vorhandene Einstellungen lassen sich weiter benutzen.
+Seit Etappe 10:
   - Jede zweite Zeile dunkler: Einstellungen, "Funktionen", Eintrag "Listenraster", Kästchen "Jede zweite Zeile
     dunkler". Das geht mit und ohne Linien. Der Ton ergibt sich aus der Hintergrundfarbe der Listen. Hat der
     Bildschirm dafür keine Farbe mehr frei (meist bei 8 oder 16 Farben), werden die Zeilen gepunktet.

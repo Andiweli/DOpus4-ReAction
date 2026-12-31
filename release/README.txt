@@ -1,7 +1,7 @@
-Directory Opus 4.22  -  the classic DOpus 4 for AmigaOS 3.x, continued                (build .@BUILD@, @DATE@)
+Directory Opus 4.30  -  the classic DOpus 4 for AmigaOS 3.x with ReAction                (build .@BUILD@, @DATE@)
 For AmigaOS 3.0+, 68020+.  Free software, GNU GPL (see GPL-README.txt).
 
-THIS IS THE UNOFFICIAL REACTION EDITION, a modified version of DOpus4NG 4.22: dialogs and settings are ReAction windows
+THIS IS THE UNOFFICIAL REACTION EDITION, a modified version based on DOpus4NG 4.22: dialogs and settings are ReAction windows
 (AmigaOS 3.5+, also 3.2; classic windows on 3.0 and 3.1), the listers have column headings. Changes: CHANGES.md, at the end.
 Source: https://github.com/Andiweli/DOpus4-ReAction   (German notes: LIESMICH.txt)
 
@@ -18,9 +18,16 @@ INSTALL  (try it in a separate drawer first; existing configurations keep workin
     C/DOpusRT, C/Split, C/Combine, C/Checksum  ->  C: (or anywhere in the path)
     (Combine puts Split's pieces together again; it is NOT the AmigaOS C:Join, which stays untouched)
 Start it from a Shell as usual (it detaches), or from its icon.
-Updating from 4.20 or 4.21: replace DirectoryOpus, Libs/dopus.library, Modules/* and the C tools; your configuration stays.
+Updating from 4.20, 4.21 or 4.22: replace DirectoryOpus, Libs/dopus.library, Modules/* and the C tools; your configuration stays.
 
-NEW IN 4.22  (details in CHANGES.md, section 4.22)
+NEW IN 4.30  (details in CHANGES.md, "ReAction edition", steps 1 to 11)
+  - dialogs, messages and all settings are ReAction windows; ReAction scroll bars in the main window
+  - column headings and a grid in the listers, headings between the buttons, bold fonts, additional date formats
+  - ConfigOpus, Drives, "Drive buttons below the file lists": the drives side by side below each lister, a click opens the
+    drive in the lister above. Too long names are replaced by the device (DH0:). Right mouse button or wheel: more drives
+  - the number 4.30 sets this edition apart from DOpus4NG (4.2x). Your configuration stays.
+
+NEW IN 4.22, DOpus4NG  (details in CHANGES.md, section 4.22)
   IMPORTANT FIX - DATA LOSS: when a directory was MOVED onto an existing one, "Skip" and "Skip all" deleted the skipped files
   from the source although they had not been copied. 4.20 and 4.21 do this, and 4.17 before them: please update, and until
   then do not use Skip in such a Move.

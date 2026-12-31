@@ -355,8 +355,8 @@ char *source, *dest;
      * Help mode (after pressing the Help button): the next command is not run, its help text is shown instead.
      */
     if (status_flags & STATUS_HELP && function != FUNC_HELP) {
-        if (function >= DRIVE1 && function <= DRIVE6) {
-            a = data_drive_offset + (function - DRIVE1);
+        if ((function >= DRIVE1 && function <= DRIVE6) || function >= DRIVEBAR_BASE) {
+            a = (function >= DRIVEBAR_BASE) ? function - DRIVEBAR_BASE : data_drive_offset + (function - DRIVE1);
             if (config->drive[a].name[0])
                 dohelp(NULL, "*drivegadgets", config->drive[a].key, config->drive[a].qual, NULL);
         }
@@ -367,8 +367,8 @@ char *source, *dest;
         }
     }
     else {
-        if (function >= DRIVE1 && function <= DRIVE6) {
-            a = (function - DRIVE1) + data_drive_offset;
+        if ((function >= DRIVE1 && function <= DRIVE6) || function >= DRIVEBAR_BASE) {
+            a = (function >= DRIVEBAR_BASE) ? function - DRIVEBAR_BASE : (function - DRIVE1) + data_drive_offset;
             if (isvaliddrive(a)) {
                 strcpy(str_pathbuffer[data_active_window], config->drive[a].function);
                 startgetdir(data_active_window, SGDFLAGS_CANMOVEEMPTY | SGDFLAGS_CANCHECKBUFS);

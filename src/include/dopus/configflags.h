@@ -227,6 +227,7 @@ the existing commercial status of Directory Opus 5.
 
 #define LOOK_NOHBARS  1 /* no horizontal scroll bars below the lists */
 #define LOOK_HEADFONT 2 /* the column headings have a font of their own, not the one of the lists */
+#define LOOK_DRIVESBELOW 4 /* the drive buttons are below the path fields, not at the left of the button bank */
 
 /* FontBold: is font N (FONT_...) of configuration C to be bold? */
 

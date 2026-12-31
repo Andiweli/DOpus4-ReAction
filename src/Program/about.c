@@ -39,7 +39,7 @@ the existing commercial status of Directory Opus 5.
 #include "radialogs.h"
 
 #define DOPUS_VERSION "4"
-#define DOPUS_REV     "22"
+#define DOPUS_REV     "30" /* of this edition; it is based on DOpus4NG 4.22 */
 /* Build id: ".b" + short git commit hash of the sources (+ "+" if uncommitted changes), given by the build scripts as
    -DDOPUS_BUILDID="9fa4c". Shown e.g. as "v4.20.b9fa4c" in the Version requester. */
 #ifdef DOPUS_BUILDID

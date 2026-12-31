@@ -11,8 +11,8 @@
 #define NAMELEN 40
 
 enum {
-    BP_PREV = ID_USER, BP_NEXT, BP_NEW, BP_INSERT, BP_RIGHT, BP_ROWS, BP_MODE, BP_COPYBANK, BP_SWAPBANK, BP_DELBANK,
-    BP_SORT, BP_GETDRIVES, BP_TITLE, BP_MENU = 40, BP_FG = 60, BP_BG = 80, BP_GRID = 100
+    BP_PREV = ID_USER, BP_NEXT, BP_NEW, BP_INSERT, BP_RIGHT, BP_BELOW, BP_ROWS, BP_MODE, BP_COPYBANK, BP_SWAPBANK,
+    BP_DELBANK, BP_SORT, BP_GETDRIVES, BP_TITLE, BP_MENU = 40, BP_FG = 60, BP_BG = 80, BP_GRID = 100
 };
 enum { MODE_EDIT, MODE_COPY, MODE_SWAP, MODE_DELETE, MODE_PAINT, MODE_INSERT };
 
@@ -601,10 +601,11 @@ static int btnpage(int type)
     struct BtnPage *p;
     struct ConfigUndo *undo;
     struct CraTags t;
-    Object *top, *right = NULL, *rows = NULL, *row, *colours, *body;
+    Object *top, *right = NULL, *below = NULL, *rows = NULL, *row, *colours, *body;
     char *labels[7], *text[5], *rowtext[6];
     struct TextFont *font;
     int a, b, id, code, r = RA_FAILED, narrow;
+    UBYTE look = config->lookflags;
 
     if (!(g = cra_begin(RAF(RA_CHOOSER) | RAF(RA_CHECKBOX)))) return (RA_FAILED);
     if (!(p = ra_alloc(g, sizeof(struct BtnPage)))) {
@@ -653,7 +654,7 @@ static int btnpage(int type)
         top = cra_layout(g, &t);
     }
     else
-        top = NULL;
+        top = below = ra_check(g, BP_BELOW, cfg_string[STR_RA_DRIVESBELOW], look & LOOK_DRIVESBELOW);
 
     for (a = 0; a < 6 && modes[kind][a]; a++) labels[a] = cfg_string[modes[kind][a]];
     labels[a] = NULL;
@@ -784,6 +785,8 @@ static int btnpage(int type)
                             if (!(b = doload(type, a))) break;
                             if (type == CFG_GADGET) p->bank = numbanks() - 1; /* they are appended */
                             showall(p);
+                            if (below)
+                                ra_set(g, below, GA_Selected, (config->lookflags & LOOK_DRIVESBELOW) != 0, TAG_END);
                             if (type == CFG_GADGET)
                                 b = a ? STR_NEW_GADGET_BANKS_APPENDED : STR_DEFAULT_GADGET_BANKS_APPENDED;
                             else if (type == CFG_DRIVE)
@@ -797,6 +800,13 @@ static int btnpage(int type)
             }
         }
         if (r && rows) config->gadgetrows = rowtrans[ra_get(rows, CHOOSER_Selected) % 5];
+        if (below) {
+            if (r && ra_get(below, GA_Selected))
+                look |= LOOK_DRIVESBELOW;
+            else if (r)
+                look &= ~LOOK_DRIVESBELOW;
+            config->lookflags = look; /* (loading a file has changed it, too) */
+        }
     }
     font = p->font; /* P is gone after cra_end() */
     cra_end(g);

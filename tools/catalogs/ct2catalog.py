@@ -61,6 +61,6 @@ for m in MODS:
     for k in sorted(e,key=lambda k:i[k]):
         if k not in g or fm(g[k])!=fm(e[k]): sys.exit('%s: %s missing or wrong format'%(m,k))
         t=g[k].encode('latin1')+b'\0'; st+=struct.pack('>II',i[k],len(t))+t+b'\0'*(-len(t)%4)
-    v=('$VER: %s.catalog 4.22 (30.12.2026)'%m).encode()+b'\0'
+    v=('$VER: %s.catalog 4.30 (31.12.2026)'%m).encode()+b'\0'
     b=b'CTLG'+ch(b'FVER',v)+ch(b'LANG',b'deutsch\0')+ch(b'CSET',b'\0'*32)+ch(b'STRS',st)
     open(os.path.join(sys.argv[1],m+'.catalog'),'wb').write(ch(b'FORM',b))
