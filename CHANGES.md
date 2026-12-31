@@ -609,3 +609,11 @@ screen with 32 or more colours they use the free pens from 21 on. "Add groups" u
   there. The port and the public screen are still called DOPUS.1, scripts work as before.
 - About: heading "About the program" and the icon of the program (src/ra/iconpic.h, shared with DOpus_Icon).
 - The size of struct Config has not changed; old configurations can be loaded, and these settings are off then.
+
+## ReAction edition, step 10
+
+- **Every second row of the listers can have a darker background** (ConfigOpus, Operation, "List grid", "Every second row
+  darker"; LISTGRID_STRIPES = 16 in config->listgrid), with or without lines. It belongs to the entry, not to the place on
+  the screen, because the rows are moved when a list scrolls (Program/columns.c stripe_row()). The colour is a tenth darker
+  than the background of files or directories, or lighter if that is nearly black (main9.c get_stripe_pens()). If the screen
+  has no free pen for it, which is usual with 8 or 16 colours, there are dots between the texts of the row instead.

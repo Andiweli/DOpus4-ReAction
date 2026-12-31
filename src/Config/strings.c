@@ -797,6 +797,7 @@ struct DefaultString default_strings[] = {
     { STR_SCREEN_GENERAL_NOHBARS, "Hide the lower scroll bars" },
     { STR_FONTPLACE_HEADING, "Column headings" },
     { STR_FONT_BOLD, "Bold" },
+    { STR_RA_GRIDSTRIPES, "Every second row darker" },
 
     { STR_STRING_COUNT, NULL }
 };

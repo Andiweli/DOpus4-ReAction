@@ -20,7 +20,7 @@ static int page_done(struct ConfigUndo *undo, int types, int r)
 /* The list format page: which columns the lists have, and how each list is sorted. */
 enum {
     LF_AVAIL = 800, LF_SHOWN, LF_REMOVE, LF_UP, LF_DOWN, LF_RESET, LF_CLEAR,
-    LF_LENGTH, LF_WINDOW = LF_LENGTH + 5, LG_STYLE, LG_COLS, LG_ROWS
+    LF_LENGTH, LF_WINDOW = LF_LENGTH + 5, LG_STYLE, LG_COLS, LG_ROWS, LG_STRIPES
 };
 
 struct ListFormat {
@@ -179,9 +179,9 @@ static void lf_read(struct ListFormat *f)
     }
 }
 
-/* The grid of the file lists: how the lines look, and where they are. */
+/* The grid of the file lists: how the lines look, where they are, and stripes with or without them. */
 struct ListGrid {
-    Object *style, *cols, *rows;
+    Object *style, *cols, *rows, *stripes;
 };
 
 static Object *lg_make(struct RaGui *g, struct ListGrid *l)
@@ -194,6 +194,7 @@ static Object *lg_make(struct RaGui *g, struct ListGrid *l)
     l->style = ra_chooser(g, LG_STYLE, labels, config->listgrid & LISTGRID_STYLE);
     l->cols = ra_check(g, LG_COLS, cfg_string[STR_RA_GRIDCOLS], !(config->listgrid & LISTGRID_NOCOLS));
     l->rows = ra_check(g, LG_ROWS, cfg_string[STR_RA_GRIDROWS], !(config->listgrid & LISTGRID_NOROWS));
+    l->stripes = ra_check(g, LG_STRIPES, cfg_string[STR_RA_GRIDSTRIPES], !!(config->listgrid & LISTGRID_STRIPES));
     if (g->failed) return (NULL);
     if (!(config->listgrid & LISTGRID_STYLE)) {
         ra_set(g, l->cols, GA_Disabled, TRUE, TAG_END);
@@ -203,7 +204,7 @@ static Object *lg_make(struct RaGui *g, struct ListGrid *l)
                    ADD(ra_new(g, RA_LAYOUT, VGROUP, FRAME, LAYOUT_Label, (ULONG)cfg_string[STR_RA_GRIDTITLE],
                               ADD(ra_new(g, RA_LAYOUT, VGROUP, ADD(l->style), CHILD_Label,
                                          (ULONG)ra_label(g, cfg_string[STR_RA_GRIDSTYLE]), TAG_END)),
-                              ADD(l->cols), ADD(l->rows), TAG_END)),
+                              ADD(l->cols), ADD(l->rows), ADD(l->stripes), TAG_END)),
                    CHILD_WeightedHeight, 0, ADD(cra_filler(g)), TAG_END));
 }
 
@@ -212,6 +213,7 @@ static void lg_read(struct ListGrid *l)
     config->listgrid = ra_get(l->style, CHOOSER_Selected) & LISTGRID_STYLE;
     if (!ra_get(l->cols, GA_Selected)) config->listgrid |= LISTGRID_NOCOLS;
     if (!ra_get(l->rows, GA_Selected)) config->listgrid |= LISTGRID_NOROWS;
+    if (ra_get(l->stripes, GA_Selected)) config->listgrid |= LISTGRID_STRIPES;
 }
 
 /* The flag words of an operation page. */

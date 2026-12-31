@@ -2990,3 +2990,7 @@ STR_FONT_BOLD
 Fett
 ;#DEF Bold
 ;
+STR_RA_GRIDSTRIPES
+Jede zweite Zeile dunkler
+;#DEF Every second row darker
+;

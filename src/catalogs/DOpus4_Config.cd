@@ -2654,3 +2654,6 @@ Column headings
 STR_FONT_BOLD (//)
 Bold
 ;
+STR_RA_GRIDSTRIPES (//)
+Every second row darker
+;

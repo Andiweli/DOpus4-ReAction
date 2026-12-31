@@ -1,10 +1,14 @@
-Directory Opus 4.22 mit ReAction, Etappe 9
-==========================================
+Directory Opus 4.22 mit ReAction, Etappe 10
+===========================================
 
 Das ist eine inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
 Quelltext: https://github.com/Andiweli/DOpus4-ReAction
 
-Neu in Etappe 9:
+Neu in Etappe 10:
+  - Jede zweite Zeile dunkler: Einstellungen, "Funktionen", Eintrag "Listenraster", Kästchen "Jede zweite Zeile
+    dunkler". Das geht mit und ohne Linien. Der Ton ergibt sich aus der Hintergrundfarbe der Listen. Hat der
+    Bildschirm dafür keine Farbe mehr frei (meist bei 8 oder 16 Farben), werden die Zeilen gepunktet.
+Seit Etappe 9:
   - Pfeile ausblenden: Einstellungen, "Bildschirm", Eintrag "Pfeile", bei "Links/rechts" und "Puffer vor/zurück"
     jeweils "Pfeile ausblenden". Der Rollbalken und das Pfadfeld werden dafür breiter.
   - Untere Rollbalken ausblenden: Einstellungen, "Bildschirm", Eintrag "Aussehen", "Untere Scrollbalken ausblenden".

@@ -412,7 +412,28 @@ void grid_setup(int height)
     int rows = ((config->listgrid & LISTGRID_STYLE) && !(config->listgrid & LISTGRID_NOROWS));
 
     grid_bottom = rows;
-    grid_top = (rows && height >= 320); /* few lines: rather one more file */
+    grid_top = ((rows || (config->listgrid & LISTGRID_STRIPES)) && height >= 320); /* few lines: rather one more file */
+}
+
+struct StripePen stripe_pens[2]; /* the darker background of every second row: of files, of directories; see get_stripe_pens() */
+
+/* Has row number IDX of a list (0 = the first entry, not the first one visible) the darker background? ENTRY can be NULL. */
+int stripe_row(struct Directory *entry, int idx)
+{
+    if (!(config->listgrid & LISTGRID_STRIPES) || !(idx & 1)) return (0);
+    if (!entry || !entry->selected) return (1);
+    return ((ENTRYTYPE(entry->type) == ENTRY_FILE) ? config->filesselbg == config->filesbg : config->dirsselbg == config->dirsbg);
+}
+
+/* Fill an area with background BG and dots of PEN. The pattern is aligned to the window, so areas side by side fit. */
+void stripe_dots(struct RastPort *rp, int x0, int y0, int x1, int y1, int pen, int bg)
+{
+    static UWORD __chip dots[4] = { 0x8888, 0, 0x2222, 0 };
+
+    SetABPenDrMd(rp, pen, bg, JAM2);
+    SetAfPt(rp, dots, 2);
+    RectFill(rp, x0, y0, x1, y1);
+    SetAfPt(rp, NULL, 0);
 }
 
 /* The lines of one row of lister WIN: below it and at the right of each column. LEFT, TOP = where the row begins. */

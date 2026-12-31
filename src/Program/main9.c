@@ -196,6 +196,69 @@ struct ColorMap *cm;
     grid_alloc = 1;
 }
 
+static void free_stripe_pens(cm)
+struct ColorMap *cm;
+{
+    int a;
+
+    for (a = 0; a < 2; a++) {
+        if (stripe_pens[a].alloc) ReleasePen(cm, stripe_pens[a].pen);
+        stripe_pens[a].alloc = 0;
+    }
+}
+
+/*
+ * The darker background of every second row (LISTGRID_STRIPES), for files and for directories: a tenth darker than the
+ * normal one, or lighter if that is nearly black. If the screen has no such colour, dots in the dark colour of the buttons
+ * (or in the colour of the text) stand for it.
+ */
+static void get_stripe_pens(cm)
+struct ColorMap *cm;
+{
+    int a, b, i, pen, bg, v, d;
+    ULONG c[3], t[3];
+
+    free_stripe_pens(cm);
+    if (!(config->listgrid & LISTGRID_STRIPES)) return;
+    for (i = 0; i < 2; i++) {
+        bg = screen_pens[i ? config->dirsbg : config->filesbg].pen;
+        if (i && config->dirsbg == config->filesbg) {
+            stripe_pens[1] = stripe_pens[0];
+            stripe_pens[1].alloc = 0;
+            break;
+        }
+        b = real_brightness(cm, bg);
+        GetRGB32(cm, bg, 1, c);
+        for (a = 0; a < 3; a++) {
+            v = c[a] >> 24;
+            v += (b < 48) ? 32 : (v < 160) ? -16 : -v / 10;
+            if (v < 0) v = 0;
+            c[a] = v * 0x01010101;
+        }
+        pen = ObtainBestPen(cm, c[0], c[1], c[2], OBP_Precision, PRECISION_EXACT, TAG_END);
+        if (pen != -1) {
+            GetRGB32(cm, pen, 1, t);
+            for (a = v = 0; a < 3; a++) {
+                d = abs((int)(t[a] >> 24) - (int)(c[a] >> 24));
+                if (d > v) v = d;
+            }
+            d = real_brightness(cm, pen) - b;
+            if (b >= 48) d = -d;
+            if (v <= 24 && d >= 6) {
+                stripe_pens[i].pen = pen;
+                stripe_pens[i].dots = 0;
+                stripe_pens[i].alloc = 1;
+                continue;
+            }
+            ReleasePen(cm, pen);
+        }
+        pen = screen_pens[config->gadgetbotcol].pen;
+        if (real_brightness(cm, pen) > b - 32) pen = screen_pens[i ? config->dirsfg : config->filesfg].pen;
+        stripe_pens[i].pen = pen;
+        stripe_pens[i].dots = 1;
+    }
+}
+
 /* The [colours] rules were read again: get their pens anew. */
 void refresh_rule_pens()
 {
@@ -245,6 +308,7 @@ void get_colour_table()
     }
     get_rule_pens(cm);
     get_grid_pen(cm);
+    get_stripe_pens(cm);
 }
 
 /* Give back the pens obtained by get_colour_table() (ReleasePen()). */
@@ -264,6 +328,7 @@ void free_colour_table()
         }
         if (grid_alloc) ReleasePen(cm, grid_pen);
         grid_alloc = 0;
+        free_stripe_pens(cm);
     }
 }
 

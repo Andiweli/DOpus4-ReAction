@@ -23,7 +23,7 @@ An unofficial, modified version of DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter
 - The text viewer has a ReAction scroller, status line and buttons.
 - The file lists have column headings: sort, move, resize, hide and show.
 - A button next to the headings reads the directory of that side again.
-- The file lists have ReAction scroll bars and, if you like, a dotted, dashed or thin grid.
+- The file lists have ReAction scroll bars and, if you like, a dotted, dashed or thin grid. Every second row can have a darker background.
 - Buttons and drives can be headings: they show their name and do nothing.
 - Changes made with the ReAction preferences editor are seen at once, without a restart.
 - Additional date formats: "30. Dez 26", "30.12.26" and "30.12.2026".
@@ -84,7 +84,7 @@ Inoffizielle, geänderte Fassung von DOpus4NG 4.22 (GPL).
 - Die Textanzeige hat Rollbalken, Statuszeile und Knöpfe von ReAction.
 - Dateilisten haben Spaltenüberschriften: sortieren, verschieben, Breite ändern, ein- und ausblenden.
 - Neben den Überschriften liest ein Knopf das Verzeichnis der jeweiligen Seite neu ein.
-- Die Dateilisten haben Rollbalken von ReAction und auf Wunsch ein Raster: gepunktet, gestrichelt oder dünne Linien.
+- Die Dateilisten haben Rollbalken von ReAction und auf Wunsch ein Raster: gepunktet, gestrichelt oder dünne Linien. Jede zweite Zeile kann dunkler hinterlegt sein.
 - Knöpfe und Laufwerke können Überschriften sein: Sie zeigen nur ihren Namen und lösen nichts aus.
 - Änderungen aus dem Editor der ReAction-Voreinstellungen sind sofort zu sehen, ohne Neustart.
 - Zusätzliche Datumsformate: "30. Dez 26", "30.12.26" und "30.12.2026".

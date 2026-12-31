@@ -776,7 +776,7 @@ int win;
 void displaydir(win)
 int win;
 {
-    int d, a, l, tl, bl, b, ds, my, c, /*f,*/ pw, px, lpst8, sc, to, y;
+    int d, a, l, tl, bl, b, ds, my, c, /*f,*/ pw, px, lpst8, sc, to, y, idx;
     char sbuf[MAXDISPLAYLENGTH];
     struct Directory *entry;
     struct Region *oldreg, *newreg;
@@ -844,6 +844,7 @@ int win;
     lpst8 = scrdata_dirwin_height - scrdata_font_ysize;
 
     ++tl;
+    idx = dopus_curwin[win]->offset + ((sc < 0) ? b - 1 - tl : tl); /* the number of the entry, also behind the last one */
     for (a = 0; a < tl; a++) {
         if (!entry) break;
         if (sc < 0)
@@ -881,7 +882,8 @@ int win;
             DT("L+", entry ? entry->name : NULL, to, pw, px);
             builddisplaystring(entry, sbuf, win);
             DT("D+", entry ? entry->name : NULL, to, pw, px);
-            entry_text(win, entry, &sbuf[to], pw, px, y);
+            entry_text(win, entry, &sbuf[to], pw, px, y, stripe_row(entry, idx));
+            idx += (sc < 0) ? -1 : 1;
             DT("D-", entry ? entry->name : NULL, 0, 0, 0);
             if (entry) {
                 if (sc < 0)
@@ -918,7 +920,9 @@ int win, x, y;
         OrRectRegion(newreg, &rect);
         oldreg = InstallClipRegion(Window->WLayer, newreg);
     }
-    entry_text(win, entry, dispbuf, scrdata_dispwin_nchars[win], x, y);
+    entry_text(win, entry, dispbuf, scrdata_dispwin_nchars[win], x, y,
+               stripe_row(entry, dopus_curwin[win]->offset +
+                                     (y - scrdata_font_baseline - scrdata_dirwin_ypos[win]) / scrdata_font_ysize));
     if (newreg) {
         InstallClipRegion(Window->WLayer, oldreg);
         DisposeRegion(newreg);
@@ -956,6 +960,21 @@ static void inline PUTCODE(char **c, UWORD x, WORD y)
 }
 
 /*
+ * The background BG of a part of a row, or the dots that stand for a darker one (only where no text is, it would be hard
+ * to read). The pen is FG again afterwards.
+ */
+static void row_fill(struct RastPort *rp, int x0, int y0, int x1, int y1, int fg, int bg, struct StripePen *dots)
+{
+    if (dots)
+        stripe_dots(rp, x0, y0, x1, y1, dots->pen, bg);
+    else {
+        SetAPen(rp, bg);
+        RectFill(rp, x0, y0, x1, y1);
+    }
+    SetAPen(rp, fg);
+}
+
+/*
  * Text() for a row of a lister. With a grid (columns.c) a row is higher than its font: fill what Text() leaves empty
  * above and below the characters.
  */
@@ -976,10 +995,11 @@ static void row_text(struct RastPort *rp, char *text, int len, int y0, int y1, i
 /*
  * Draw a display string: plain characters are collected and drawn with Text() in one go; control codes change
  * pens, move the drawing position (columns) or fill the rest of the row. Drawing a whole run of characters with
- * one Text() call is much faster than character by character.
+ * one Text() call is much faster than character by character. STRIPE = 1: the row has the darker background.
  */
-void drawentry(char *text, int win)
+static void drawentry(char *text, int win, int stripe)
 {
+    struct StripePen *s, *dots = NULL;
     struct RastPort *rp = &dir_rp[win];
     int len = 0, /*x0=rp->cp_x,*/ x, y0, y1, fg = 1, bg = 0;
     char *t = NULL;
@@ -1002,26 +1022,30 @@ void drawentry(char *text, int win)
                     case TEXT_PENS:
                         SetABPenDrMd(rp, fg = screen_pens[c->mode.tc_pens.fg].pen,
                                      bg = screen_pens[c->mode.tc_pens.bg].pen, JAM2);
+                        dots = NULL;
+                        if (stripe && (c->mode.tc_pens.bg == config->filesbg || c->mode.tc_pens.bg == config->dirsbg)) {
+                            s = &stripe_pens[c->mode.tc_pens.bg != config->filesbg];
+                            if (s->dots)
+                                dots = s;
+                            else
+                                SetBPen(rp, bg = s->pen);
+                        }
                         break;
                     case TEXT_STYL: SetSoftStyle(rp, c->mode.tc_style.style, c->mode.tc_style.stylemask); break;
                     case TEXT_END:
                         x = scrdata_dirwin_xpos[win] + scrdata_dispwin_width[win] - 1;
-                        SetAPen(rp, bg);
-                        if (rp->cp_x < x) RectFill(rp, rp->cp_x, y0, x, y1);
-                        SetAPen(rp, fg);
+                        if (rp->cp_x < x) row_fill(rp, rp->cp_x, y0, x, y1, fg, bg, dots);
                         Move(rp, x, rp->cp_y);
                         quit = TRUE;
                         break;
                     case TEXT_MOVE:
-                        SetAPen(rp, bg);
                         skip = c->mode.skip;
                         x = rp->cp_x + skip;
                         if (skip < 0) {
-                            RectFill(rp, x, y0, x + scrdata_font_xsize, y1);
+                            row_fill(rp, x, y0, x + scrdata_font_xsize, y1, fg, bg, dots);
                             x += scrdata_font_xsize;
                         }
-                        if (rp->cp_x < x) RectFill(rp, rp->cp_x, y0, x, y1);
-                        SetAPen(rp, fg);
+                        if (rp->cp_x < x) row_fill(rp, rp->cp_x, y0, x, y1, fg, bg, dots);
                         Move(rp, x, rp->cp_y);
                         break;
                 }
@@ -1038,13 +1062,13 @@ void drawentry(char *text, int win)
 
 /*
  * Draw entry text BUF at X,Y in lister WIN: directory tree entries get their tree lines drawn as real lines
- * instead of the "+-|" characters; normal entries are passed to drawentry().
+ * instead of the "+-|" characters; normal entries are passed to drawentry(). STRIPE: see stripe_row().
  */
-void entry_text(win, entry, buf, len, x, y)
+void entry_text(win, entry, buf, len, x, y, stripe)
 int win;
 struct Directory *entry;
 char *buf;
-int len, x, y;
+int len, x, y, stripe;
 {
     struct RastPort *rp = &dir_rp[win];
     int a, final = 0, top = y - scrdata_font_baseline, left = x;
@@ -1062,7 +1086,7 @@ int len, x, y;
         *c++ = 0;
         *c++ = TEXT_END;
 
-        drawentry(pbuf, win);
+        drawentry(pbuf, win, stripe);
 
         y -= scrdata_font_baseline;
         for (a = sizeof(struct TextCode); buf[a]; a++) {
@@ -1084,7 +1108,7 @@ int len, x, y;
         }
     }
     else
-        drawentry(buf, win);
+        drawentry(buf, win, stripe);
     if (config->listgrid & LISTGRID_STYLE) grid_draw(win, entry, left, top);
     if (entry && entry == kb_cursor[win] && win == data_active_window && cursor_shown()) cursor_frame(win, top);
 }

@@ -104,6 +104,12 @@ void colhead_select(int, int);
 void colhead_menu(int, int, int);
 extern int grid_pen, grid_alloc, grid_top, grid_bottom;
 void grid_setup(int);
+struct StripePen {
+    int pen, dots, alloc; /* DOTS = 1: a pattern of dots in this pen, because the screen has no fitting colour */
+};
+extern struct StripePen stripe_pens[2];
+int stripe_row(struct Directory *, int);
+void stripe_dots(struct RastPort *, int, int, int, int, int, int);
 void grid_draw(int, struct Directory *, int, int);
 int hilite_guess(const char *, const char *, int);
 long hilite_run(const char *, long, int, char **);
@@ -233,7 +239,7 @@ void findfirstchar(int, char);
 void doinfodisplay(struct Directory *, int);
 void nodayseedate(struct DateStamp *, char *);
 void display_entry(struct Directory *, int, int, int);
-void entry_text(int, struct Directory *, char *, int, int, int);
+void entry_text(int, struct Directory *, char *, int, int, int, int);
 void builddisplaystring(struct Directory *, char *, int);
 void setdispcol(struct Directory *, int);
 void displaydirgiven(int, struct Directory *, char);

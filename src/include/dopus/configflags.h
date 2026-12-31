@@ -221,6 +221,7 @@ the existing commercial status of Directory Opus 5.
 #define LISTGRID_LINES  3
 #define LISTGRID_NOCOLS 4 /* no lines between the columns */
 #define LISTGRID_NOROWS 8 /* no lines between the files */
+#define LISTGRID_STRIPES 16 /* every second row has a darker background (with or without lines) */
 
 /* LookFlags */
 
