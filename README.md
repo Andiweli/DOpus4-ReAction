@@ -3,20 +3,6 @@
 **Directory Opus 4 for AmigaOS 3.x with ReAction dialogs and ReAction settings. Current version: 4.30.**
 An unofficial, modified version, based on DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter unten: [Deutsch](#deutsch).*
 
-![Main window](docs/screenshots/hauptfenster.png)
-
-![Version window, settings and a question](docs/screenshots/fenster.png)
-
-![Text viewer, disk information, print picture and a warning](docs/screenshots/etappe5.png)
-
-![Main window with grid and ReAction scroll bars, list grid, settings, options, heading, Icon Info](docs/screenshots/etappe6.png)
-
-![Main window with the new memory display, settings and About](docs/screenshots/etappe7.png)
-
-![Drive buttons below the file lists](docs/screenshots/etappe11.png)
-
-![Footer "Modern", its settings and the order of the fonts](docs/screenshots/etappe12.png)
-
 ## English
 
 ### What is new compared with DOpus4NG 4.22?
