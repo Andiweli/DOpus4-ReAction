@@ -3,6 +3,14 @@
 **Directory Opus 4 for AmigaOS 3.x with ReAction dialogs and ReAction settings. Current version: 4.30.**
 An unofficial, modified version, based on DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter unten: [Deutsch](#deutsch).*
 
+![Main window on the Workbench](docs/screenshots/dopus430-0.png)
+
+![Settings](docs/screenshots/dopus430-1.png)
+
+![Settings: drives, with the drive buttons below the file lists](docs/screenshots/dopus430-2.png)
+
+![Settings: buttons](docs/screenshots/dopus430-3.png)
+
 ## English
 
 ### What is new compared with DOpus4NG 4.22?
