@@ -247,3 +247,7 @@ STR_DISK_NOT_BLANK_DISKCOPY
 copia del disco
 ; Diskcopy
 ;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

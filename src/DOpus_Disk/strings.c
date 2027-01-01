@@ -109,5 +109,6 @@ struct DefaultString default_strings[] = { { STR_FORMAT_NAME, "_Name" },
                                            { STR_FORMAT_SFS_NOREC, "No 'Recycled'" },
                                            { STR_FORMAT_PFS_DELDIR, "DelDir blocks" },
                                            { STR_FORMAT_PFS_FNSIZE, "Filename size" },
+                                           { STR_NUMBER_CHARS, ",." },
 
                                            { STR_STRING_COUNT, NULL } };

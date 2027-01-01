@@ -607,7 +607,7 @@ char *name;
     struct DosEnvec *dosenvec;
     int tracks, tracksize;
     long long size;
-    char infobuf[60], sizebuf[20];
+    char infobuf[80], sizebuf[20];
 
     border_text(reqbase, border, NULL);
 
@@ -620,7 +620,7 @@ char *name;
     size = ((long long)tracks) * tracksize;
 
     getsizestring(sizebuf, size);
-    lsprintf(infobuf, string_table[STR_FORMAT_INFODISPLAY], tracks, tracksize, sizebuf);
+    num_printf(infobuf, string_table[STR_FORMAT_INFODISPLAY], tracks, tracksize, sizebuf);
 
     border_text(reqbase, border, infobuf);
 }

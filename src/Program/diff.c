@@ -494,7 +494,7 @@ void diff_files(int rexx, int save)
         return;
     }
     if (d->f[0].binary || d->f[1].binary) {
-        lsprintf(text, globstring[STR_DIFF_BINARY], i, i);
+        num_printf(text, globstring[STR_DIFF_BINARY], i, i);
         free_diff(d);
         dostatustext(text);
         rexx_return_value = 1;

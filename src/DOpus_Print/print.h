@@ -46,6 +46,7 @@ the existing commercial status of Directory Opus 5.
 #include <proto/dopus.h>
 #include <dopus/dopusmessage.h>
 #include "printstrings.h"
+#include "../ra/numbers.h"
 
 extern struct DOpusBase *DOpusBase;
 extern struct IntuitionBase *IntuitionBase;

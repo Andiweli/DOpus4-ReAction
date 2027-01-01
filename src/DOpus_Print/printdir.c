@@ -444,15 +444,15 @@ int wind;
                         *d = 0;
                         if (flags & PD_SIZE) {
                             if (pddata.entry->type <= ENTRY_FILE) {
-                                sprintf(pbuf, "%9lld ", (long long)pddata.entry->size);
+                                num_printf(pbuf, "%9lld ", (long long)pddata.entry->size);
                                 strcat(buf, pbuf);
                             }
                             else if (pddata.entry->size != -1) {
-                                sprintf(pbuf, "[%8lld]", (long long)pddata.entry->size);
+                                num_printf(pbuf, "[%8lld]", (long long)pddata.entry->size);
                                 strcat(buf, pbuf);
                             }
                             else
-                                strcat(buf, "[     Dir]");
+                                strcat(buf, "[       Dir]");
                         }
                         if (flags & PD_PROT) {
                             strcat(buf, pddata.entry->protbuf);

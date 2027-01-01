@@ -142,3 +142,7 @@ STR_ICON
 Icône
 ; Icon
 ;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

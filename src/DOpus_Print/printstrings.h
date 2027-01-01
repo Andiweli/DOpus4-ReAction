@@ -99,6 +99,7 @@ enum {
     STR_COMPLETE = 55,
     STR_TOFILE = 56,
     STR_PRINTWIN = 57,
+    STR_NUMBER_CHARS = 58,
 
     STR_STRING_COUNT
 };

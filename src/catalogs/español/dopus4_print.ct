@@ -233,3 +233,8 @@ Fichero
 STR_PRINTWIN
 Imprimir
 ; Print
+;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

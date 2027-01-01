@@ -266,3 +266,7 @@ STR_FORMAT_PFS_FNSIZE
 Dateinamenlänge
 ;#DEF Filename size
 ;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

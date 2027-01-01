@@ -1091,3 +1091,7 @@ NEBO adresáø a v¹echen obsah?
 ; %s directory \"%s\" only\n\n\
 ; OR directory and all contents?
 ;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

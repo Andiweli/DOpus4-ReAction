@@ -289,7 +289,7 @@ int louise, buttons, banknum;
                     else
                         strcat(buf, globstring[STR_CLOCK_CHIP]);
                 }
-                for (a = 0; a < chipnum; a++) buf1[a] = '8';
+                for (a = 0; a < chipnum + (chipnum - 1) / 3; a++) buf1[a] = '8';
                 buf1[a] = 0;
                 strcat(buf, buf1);
                 if (fastnum > 1) {
@@ -298,7 +298,7 @@ int louise, buttons, banknum;
                     else
                         lsprintf(buf2, " %s", globstring[STR_CLOCK_FAST]);
                     strcat(buf, buf2);
-                    for (a = 0; a < fastnum; a++) buf1[a] = '8';
+                    for (a = 0; a < fastnum + (fastnum - 1) / 3; a++) buf1[a] = '8';
                     buf1[a] = 0;
                     strcat(buf, buf1);
                 }
@@ -437,7 +437,7 @@ int louise, buttons, banknum;
                         lsprintf(buf1, "%s%%%ldld %s%%%ldld ", globstring[STR_CLOCK_CHIP], chipnum,
                                  globstring[STR_CLOCK_FAST], fastnum);
                     }
-                    lsprintf(buf, buf1, chipc, fast);
+                    num_printf(buf, buf1, chipc, fast);
                 }
                 else {
                     if (icon_type & ICON_C_AND_F) {
@@ -446,7 +446,7 @@ int louise, buttons, banknum;
                     else {
                         lsprintf(buf1, "%s%%%ldld ", globstring[STR_CLOCK_MEM], chipnum);
                     }
-                    lsprintf(buf, buf1, chipc);
+                    num_printf(buf, buf1, chipc);
                 }
                 strcat(formstring, buf);
             }

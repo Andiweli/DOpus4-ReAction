@@ -1416,3 +1416,7 @@ STR_PROTECT_CANCEL
 Llegint fitxer...
 ; _Cancel
 ;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

@@ -1113,47 +1113,45 @@ int len, x, y, stripe;
     if (entry && entry == kb_cursor[win] && win == data_active_window && cursor_shown()) cursor_frame(win, top);
 }
 
-#define DISPLAYSIZEFORMAT "%llu"
-
 /*
  * Format a file size: as plain bytes, or with KMG set as a short "12.3K / 45M / 1.2G" text that fits the size
  * column.
  */
 void buildkmgstring(char *buf, unsigned long long size, int kmgmode)
 {
-    if (kmgmode) {
-        if (size > 1024) {
-            char tmp[16], c;
-            float div;
+    char tmp[32], unit;
+    int shift;
+    ULONG tenths;
 
-            if (size > 1024 * 1024) {
-                if (size > 1024 * 1024 * 1024) {
-                    div = 1024 * 1024 * 1024;
-                    c = 'G';
-                }
-                else {
-                    div = 1024 * 1024;
-                    c = 'M';
-                }
-            }
-            else {
-                div = 1024;
-                c = 'K';
-            }
-            sprintf(tmp, "%.1f", size / div);
-            if (tmp[3] == '.')
-                tmp[3] = 0;
-            else if (tmp[4] == '.')
-                tmp[4] = 0;
-            lsprintf(buf, "%4s%lc", tmp, c);
-        }
-        else
-            sprintf(buf, "%4llu", size);
+    if (!kmgmode) {
+        num_printf(buf, "%llu", size);
+        return;
     }
-    else
-        sprintf(buf, DISPLAYSIZEFORMAT, size);
+    if (size > 1024) {
+        if (size > 1024 * 1024 * 1024) {
+            shift = 30;
+            unit = 'G';
+        }
+        else if (size > 1024 * 1024) {
+            shift = 20;
+            unit = 'M';
+        }
+        else {
+            shift = 10;
+            unit = 'K';
+        }
+        tenths = (size * 10 + (1 << (shift - 1))) >> shift;
+        if (tenths < 1000)
+            num_tenths(tmp, tenths, unit);
+        else /* no room for decimals */
+            num_printf(tmp, "%lu%lc", tenths / 10, unit);
+        lsprintf(buf, "%5s", tmp);
+    }
+    else {
+        num_printf(tmp, "%llu", size);
+        lsprintf(buf, "%4s", tmp);
+    }
 }
-
 
 /* A name that does not fit its column is shown as "Begin...end" (the start of the name, "...", and the end including the
    extension) instead of being cut off at the right. Copies the characters to *dst (advancing it) and returns the pixel width
@@ -1603,9 +1601,12 @@ void getprotdatelengths(struct RastPort *rp)
 void setsizedisplen(struct RastPort *rp)
 {
     int a, b; /* were 'char': pixel widths overflow 8 bits with wide fonts */
+    char buf[16];
 
-    a = TextLength(rp, "9999M", 5) + scrdata_font_xsize;
-    b = TextLength(rp, "9999999", 7) + scrdata_font_xsize;
+    num_printf(buf, "%ldM", 9999);
+    a = TextLength(rp, buf, strlen(buf)) + scrdata_font_xsize;
+    num_printf(buf, "%ld", 9999999);
+    b = TextLength(rp, buf, strlen(buf)) + scrdata_font_xsize;
 
     config->displaylength[0][DISPLAY_SIZE] = (config->listerdisplayflags[0] & SIZE_KMG) ? a : b;
     config->displaylength[1][DISPLAY_SIZE] = (config->listerdisplayflags[1] & SIZE_KMG) ? a : b;

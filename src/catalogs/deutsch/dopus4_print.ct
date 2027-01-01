@@ -234,3 +234,7 @@ STR_PRINTWIN
 Drucken
 ;#DEF Print
 ;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

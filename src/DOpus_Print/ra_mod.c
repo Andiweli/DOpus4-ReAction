@@ -2,3 +2,5 @@
 
 #include "print.h"
 #include "../ra/ra.c"
+#define NUM_CHARS string_table[STR_NUMBER_CHARS]
+#include "../ra/numbers.c"

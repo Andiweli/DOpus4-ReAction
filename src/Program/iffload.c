@@ -1496,10 +1496,10 @@ char *str;
         if (bmhd.bmh_Depth == 8)
             strcpy(str, "256K");
         else
-            strcpy(str, "4096");
+            num_printf(str, "%ld", 4096);
     }
     else
-        lsprintf(str, "%ld", 1 << bmhd.bmh_Depth);
+        num_printf(str, "%ld", 1 << bmhd.bmh_Depth);
 }
 
 /* What gfxprint() shows about the picture: name (a text number), text and (classic window) the line's position. */
@@ -1757,7 +1757,7 @@ int x, y, w, h, iff;
                 fnum = 1;
             else
                 fnum = anim.framenum - 1;
-            lsprintf(prinfo(&info, STR_NUM_FRAMES, 43), "%ld %s %ld @ %ld/sec", fnum, globstring[STR_OF],
+            num_printf(prinfo(&info, STR_NUM_FRAMES, 43), "%ld %s %ld @ %ld/sec", fnum, globstring[STR_OF],
                      anim.framecount + (1 - got_dpan), anim.framespersec);
             lsprintf(prinfo(&info, STR_ANIM_TYPE, 51), "ANIM Op %ld", anim.type);
 

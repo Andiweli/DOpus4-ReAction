@@ -76,6 +76,7 @@ enum {
     STR_KICK = 32,
     STR_APPICON = 33,
     STR_ICON = 34,
+    STR_NUMBER_CHARS = 35,
 
     STR_STRING_COUNT
 };

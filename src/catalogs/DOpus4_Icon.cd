@@ -107,3 +107,7 @@ AppIcon
 ;
 STR_ICON (//)
 Icon
+;
+STR_NUMBER_CHARS (//)
+,.
+;

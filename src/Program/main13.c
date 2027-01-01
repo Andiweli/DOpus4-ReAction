@@ -149,7 +149,8 @@ int win, clear;
     long long free, tot;
 #endif
     int b, x, nn = 0, len, len2, len3, x1, cx1, cx2;
-    static char buf[30], buf2[80], buf3[20];
+    static char buf[40], buf2[80], buf3[44];
+    int most; /* characters of the free space */
     double pct;
 
     if (status_iconified || win < 0) return;
@@ -196,15 +197,15 @@ int win, clear;
                     lsprintf(buf, " %s", buf1);
 #else
                 if (dopus_curwin[win]->flags & DWF_READONLY)
-                    sprintf(buf, " (%lld)", free);
+                    num_printf(buf, " (%lld)", free);
                 else
-                    sprintf(buf, " %lld", free);
+                    num_printf(buf, " %lld", free);
 #endif
             }
             else if (config->showfree & SHOWFREE_KILO) {
                 getsizestring(buf, free);
                 if (dopus_curwin[win]->flags & DWF_READONLY) {
-                    char buf1[30];
+                    char buf1[40];
 
                     lsprintf(buf1, "(%s)", buf);
                     strcpy(buf, buf1);
@@ -212,9 +213,9 @@ int win, clear;
             }
             else if (config->showfree & SHOWFREE_BLOCKS) {
                 if (dopus_curwin[win]->flags & DWF_READONLY)
-                    lsprintf(buf, " (%ld)", dopus_curwin[win]->diskblock);
+                    num_printf(buf, " (%ld)", dopus_curwin[win]->diskblock);
                 else
-                    lsprintf(buf, " %ld", dopus_curwin[win]->diskblock);
+                    num_printf(buf, " %ld", dopus_curwin[win]->diskblock);
             }
             else if (config->showfree & SHOWFREE_PERCENT) {
 #ifdef __SASC__
@@ -242,17 +243,18 @@ int win, clear;
                 else
                     lsprintf(buf, " %ld%%", b);
             }
-            StrCombine(buf3, buf, str_space_string, 14);
-            len2 = 12;
             len3 = strlen(buf);
+            most = (len3 > 12) ? len3 : 12;
+            StrCombine(buf3, buf, str_space_string, most + 2);
+            len2 = most;
             FOREVER
             {
                 x = dotextlength(main_rp, buf3, &len2, scrdata_diskname_width[win] - x1 - 4);
                 if (len2 >= len3 || (--len) == 0) break;
-                len2 = 12;
+                len2 = most;
                 x1 = dotextlength(main_rp, buf2, &len, scrdata_diskname_width[win] - 4);
             }
-            strncpy(buf3, str_space_string, 13);
+            strncpy(buf3, str_space_string, most + 1);
             strcpy(&buf3[len2 - len3], buf);
         }
         else

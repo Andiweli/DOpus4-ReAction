@@ -1,10 +1,16 @@
-Directory Opus 4.30 mit ReAction, Etappe 13
+Directory Opus 4.30 mit ReAction, Etappe 14
 ===========================================
 
 Das ist eine inoffizielle, geänderte Fassung. Sie basiert auf DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
 Quelltext: https://github.com/Andiweli/DOpus4-ReAction
 
-Neu in Etappe 13:
+Neu in Etappe 14:
+  - Große Zahlen haben Trennpunkte: 1.234.567. Das gilt für Dateigrößen, freien Platz, Speicher in der Fußzeile,
+    Statuszeile, Diskinfo, Nachfragen beim Überschreiben, Icon-Informationen, Textanzeiger und Verzeichnisdruck.
+    Kurze Größen haben ein Komma: 11,8M. Ohne deutschen Katalog ist es umgekehrt: 1,234,567 und 11.8M.
+  - Die Spalte "Größe" ist dafür etwas breiter. Hast du ihre Breite selbst eingestellt, bleibt sie, wie sie ist. Passt eine
+    Zahl nicht hinein, steht dort die kurze Form. Dann die Spalte mit der Maus etwas breiter ziehen.
+Seit Etappe 13:
   - Einstellungen aufgeräumt. Entfernt sind: "Mehr als eine Viertelseite neu zeichnen" (hatte keine Funktion), die
     Spaltenbreiten bei "Listenformat" (die Breite ziehst du mit der Maus an der Überschrift) und der Eintrag "Module".
   - In den Fenstern von ReAction nicht mehr zu sehen, weil sie dort nichts bewirken: "Verschiebbare Dialogfenster" sowie

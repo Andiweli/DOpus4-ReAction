@@ -70,21 +70,16 @@ static short diskinfo_heads[] = { STR_DISKINFO_DEVICE,  STR_DISKINFO_NAME,      
                                   STR_DISKINFO_DATE,    STR_DISKINFO_FILESYSTEM };
 
 /*
- * "SIZE  (n bytes; n blocks)" for the ReAction window, where the numbers need no columns. (Digits by hand: not every
- * sprintf() knows numbers of 64 bits.)
+ * "SIZE  (n bytes; n blocks)" for the ReAction window, where the numbers need no columns.
  */
 static void spacetext(char *buf, ULONG blocks, ULONG blocksize)
 {
     unsigned long long bytes = (unsigned long long)blocks * blocksize;
-    char size[20], digits[24];
-    int a = 23;
+    char size[20];
 
     getsizestring(size, bytes);
-    digits[23] = 0;
-    do digits[--a] = '0' + bytes % 10;
-    while ((bytes /= 10) && a);
-    lsprintf(buf, "%s  (%s %s; %ld %s)", size, digits + a, globstring[STR_DISKINFO_BYTES], blocks,
-             globstring[STR_DISKINFO_BLOCKS]);
+    num_printf(buf, "%s  (%llu %s; %lu %s)", size, bytes, globstring[STR_DISKINFO_BYTES], blocks,
+               globstring[STR_DISKINFO_BLOCKS]);
 }
 
 static int diskinfo_unit; /* the floppy drive shown by dodiskinfo(), -1 = none */
@@ -120,7 +115,7 @@ char *path;
     unsigned long long a;
 #endif
     int b, c, isd = -1, cx, cy, fail = 0, xoffset, yoffset, titwidth, used;
-    static char disktxt[11][60], ratxt[3][80], buf[256], formstr[80], diskname[256], dname[10], buf1[40];
+    static char disktxt[11][80], ratxt[3][80], buf[256], formstr[80], diskname[256], dname[10], buf1[40], blocks[20];
     float f;
     struct DateStamp ds;
     struct MsgPort *prt;
@@ -177,14 +172,15 @@ getnewdisk:
                         i64_itoa(a, buf1, 40);
 #else
                         a = ((long long)infodata.id_NumBlocks) * infodata.id_BytesPerBlock;
-                        sprintf(buf1, "%llu", a);
+                        num_printf(buf1, "%llu", a);
 #endif
                         b = strlen(buf1);
-                        lsprintf(buf, "%ld", infodata.id_NumBlocks);
-                        lsprintf(formstr, "%%%lds %s; %%%ldld %s; %%s", b, globstring[STR_DISKINFO_BYTES], strlen(buf),
+                        num_printf(buf, "%ld", infodata.id_NumBlocks);
+                        lsprintf(formstr, "%%%lds %s; %%%lds %s; %%s", b, globstring[STR_DISKINFO_BYTES], strlen(buf),
                                  globstring[STR_DISKINFO_BLOCKS]);
                         getsizestring(buf, a);
-                        lsprintf(disktxt[2], formstr, buf1, infodata.id_NumBlocks, buf);
+                        num_printf(blocks, "%ld", infodata.id_NumBlocks);
+                        lsprintf(disktxt[2], formstr, buf1, blocks, buf);
 #ifdef __SASC__
                         a = i64_uumul(infodata.id_NumBlocksUsed, infodata.id_BytesPerBlock);
                         getsizestring(buf, a);
@@ -192,9 +188,10 @@ getnewdisk:
 #else
                         a = ((long long)infodata.id_NumBlocksUsed) * infodata.id_BytesPerBlock;
                         getsizestring(buf, a);
-                        sprintf(buf1, "%llu", a);
+                        num_printf(buf1, "%llu", a);
 #endif
-                        lsprintf(disktxt[3], formstr, buf1, infodata.id_NumBlocksUsed, buf);
+                        num_printf(blocks, "%ld", infodata.id_NumBlocksUsed);
+                        lsprintf(disktxt[3], formstr, buf1, blocks, buf);
 #ifdef __SASC__
                         a = i64_uumul((infodata.id_NumBlocks - infodata.id_NumBlocksUsed), infodata.id_BytesPerBlock);
                         getsizestring(buf, a);
@@ -203,9 +200,10 @@ getnewdisk:
                         a = (infodata.id_NumBlocks - infodata.id_NumBlocksUsed) *
                             ((long long)infodata.id_BytesPerBlock);
                         getsizestring(buf, a);
-                        sprintf(buf1, "%llu", a);
+                        num_printf(buf1, "%llu", a);
 #endif
-                        lsprintf(disktxt[4], formstr, buf1, (infodata.id_NumBlocks - infodata.id_NumBlocksUsed), buf);
+                        num_printf(blocks, "%ld", infodata.id_NumBlocks - infodata.id_NumBlocksUsed);
+                        lsprintf(disktxt[4], formstr, buf1, blocks, buf);
                         spacetext(ratxt[0], infodata.id_NumBlocks, infodata.id_BytesPerBlock);
                         spacetext(ratxt[1], infodata.id_NumBlocksUsed, infodata.id_BytesPerBlock);
                         spacetext(ratxt[2], infodata.id_NumBlocks - infodata.id_NumBlocksUsed, infodata.id_BytesPerBlock);
@@ -217,10 +215,12 @@ getnewdisk:
                         used = f * 10;
                         sprintf(buf, "%.1f", f);
                         sprintf(buf1, "%.1f", 100.0 - f);
+                        num_point(buf);
+                        num_point(buf1);
                         lsprintf(disktxt[5], "%s%% %s; %s%% %s", buf, globstring[STR_DISKINFO_FULL], buf1,
                                  globstring[STR_DISKINFO_SFREE]);
-                        lsprintf(disktxt[6], "%ld %s", infodata.id_BytesPerBlock,
-                                 globstring[STR_DISKINFO_BYTESPERBLOCK]);
+                        num_printf(disktxt[6], "%ld %s", infodata.id_BytesPerBlock,
+                                   globstring[STR_DISKINFO_BYTESPERBLOCK]);
                         lsprintf(disktxt[7], "%ld", infodata.id_NumSoftErrors);
                         switch (infodata.id_DiskState) {
                             case ID_VALIDATING: strcpy(disktxt[8], globstring[STR_VALIDATING]); break;
@@ -479,10 +479,10 @@ unsigned long long a;
     if (a > 1073741824)
         lsprintf(buf, "HUGE");
     else if (a > 1048576)
-        sprintf(buf, "%.1fG", (double)((double)a / 1048576));
+        num_tenths(buf, (a * 10 + 524288) >> 20, 'G');
     else if (a > 1024)
-        sprintf(buf, "%.1fM", (double)((double)a / 1024));
+        num_tenths(buf, (a * 10 + 512) >> 10, 'M');
     else
-        lsprintf(buf, "%ldK", (long)a);
+        num_printf(buf, "%ldK", (long)a);
 }
 #endif

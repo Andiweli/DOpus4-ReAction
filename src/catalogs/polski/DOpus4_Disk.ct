@@ -266,3 +266,8 @@ Iloôê bloków DelDir
 STR_FORMAT_PFS_FNSIZE
 Dîugoôê nazw plików
 ; Filename size
+;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

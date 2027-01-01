@@ -180,3 +180,8 @@ Kopiointi
 STR_WINDOW_INSTALL
 Käynnistys
 ; Install
+;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

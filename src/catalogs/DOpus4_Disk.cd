@@ -233,3 +233,6 @@ DelDir blocks
 STR_FORMAT_PFS_FNSIZE (//)
 Filename size
 ;
+STR_NUMBER_CHARS (//)
+,.
+;

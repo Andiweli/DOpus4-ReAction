@@ -175,17 +175,17 @@ int allabort, all;
             }
             else if (d_fib.fib_DirEntryType > 0) {
                 /* Destination is directory, source is file */
-                lsprintf(buf, globstring[STR_REPLACE_DIR_WITH_FILE], BaseName(destname), s_fib.fib_Size, datebuf1,
+                num_printf(buf, globstring[STR_REPLACE_DIR_WITH_FILE], BaseName(destname), s_fib.fib_Size, datebuf1,
                          datebuf2);
             }
             else if (s_fib.fib_DirEntryType > 0) {
                 /* Source is directory, destination is file */
-                lsprintf(buf, globstring[STR_REPLACE_FILE_WITH_DIR], BaseName(destname), datebuf1, d_fib.fib_Size,
+                num_printf(buf, globstring[STR_REPLACE_FILE_WITH_DIR], BaseName(destname), datebuf1, d_fib.fib_Size,
                          datebuf2);
             }
             else {
                 /* Both entries are files */
-                lsprintf(buf, globstring[STR_OLD_NEW_FILE_REPLACE], BaseName(destname), s_fib.fib_Size, datebuf1,
+                num_printf(buf, globstring[STR_OLD_NEW_FILE_REPLACE], BaseName(destname), s_fib.fib_Size, datebuf1,
                          d_fib.fib_Size, datebuf2);
             }
             // HUX: end

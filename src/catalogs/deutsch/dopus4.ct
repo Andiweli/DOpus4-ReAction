@@ -1530,3 +1530,7 @@ STR_ABOUT_PROGRAM
 Über das Programm
 ;#DEF About the program
 ;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

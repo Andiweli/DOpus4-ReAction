@@ -76,5 +76,6 @@ struct DefaultString default_strings[] = { { STR_REMAP_COLORS, "Rema_p colors" }
                                            { STR_KICK, "Kick" },
                                            { STR_APPICON, "AppIcon" },
                                            { STR_ICON, "Icon" },
+                                           { STR_NUMBER_CHARS, ",." },
 
                                            { STR_STRING_COUNT, NULL } };

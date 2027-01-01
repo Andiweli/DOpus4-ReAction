@@ -142,3 +142,7 @@ STR_ICON
 Piktogramm
 ;#DEF Icon
 ;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

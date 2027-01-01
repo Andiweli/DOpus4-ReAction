@@ -876,34 +876,10 @@ void getsizestring(char *buf, long long a)
     a /= 1024;
     if (a > 1073741824)
         lsprintf(buf, "HUGE");
-    else if (a > 1048576) {
-        getfloatstr((double)((double)a / 1048576), buf);
-        LStrCat(buf, "G");
-    }
-    else if (a > 1024) {
-        getfloatstr((double)((double)a / 1024), buf);
-        LStrCat(buf, "M");
-    }
+    else if (a > 1048576)
+        num_tenths(buf, (a * 10 + 524288) >> 20, 'G');
+    else if (a > 1024)
+        num_tenths(buf, (a * 10 + 512) >> 10, 'M');
     else
-        lsprintf(buf, "%ldK", (long)a);
-}
-
-void getfloatstr(double f, char *buf)
-{
-    int a, b, c, d;
-    char buf1[20];
-
-    a = (int)f;
-    f -= a;
-    b = (int)(f * 100);
-    c = (b / 10) * 10;
-    d = b - c;
-    if (d > 4) c += 10;
-    if (c == 100) {
-        c = 0;
-        ++a;
-    }
-    lsprintf(buf1, "%ld", c);
-    buf1[1] = 0;
-    lsprintf(buf, "%ld.%s", a, buf1);
+        num_printf(buf, "%ldK", (long)a);
 }

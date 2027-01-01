@@ -58,6 +58,7 @@ the existing commercial status of Directory Opus 5.
 #include <dopus/dopusmessage.h>
 
 #include "diskstrings.h"
+#include "../ra/numbers.h"
 
 extern struct DOpusBase *DOpusBase;
 extern struct IntuitionBase *IntuitionBase;
@@ -209,7 +210,6 @@ void get_env(union DD_Prefs *prefs, int id);
 void set_env(union DD_Prefs *prefs, int id);
 unsigned char getkeyshortcut(const char *);
 void getsizestring(char *, long long);
-void getfloatstr(double f, char *buf);
 
 /* radisk.c: the ReAction versions; 0 = no ReAction, use the classic requester */
 int ra_diskcopy(char *portname, int argc, char *argv[]);

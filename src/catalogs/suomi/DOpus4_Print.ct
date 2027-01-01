@@ -177,3 +177,8 @@ Tiedosto
 STR_PRINTWIN
 Tulosta
 ; Print
+;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

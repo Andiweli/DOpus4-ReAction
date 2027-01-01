@@ -99,5 +99,6 @@ struct DefaultString default_strings[] = { { STR_SELECT_FILE, "Select file" },
                                            { STR_COMPLETE, "complete" },
                                            { STR_TOFILE, "File" },
                                            { STR_PRINTWIN, "Print" },
+                                           { STR_NUMBER_CHARS, ",." },
 
                                            { STR_STRING_COUNT, NULL } };

@@ -45,6 +45,7 @@ the existing commercial status of Directory Opus 5.
 #include <proto/dopus.h>
 #include <dopus/dopusmessage.h>
 #include "iconstrings.h"
+#include "../ra/numbers.h"
 
 #define II_TTLINES 5 /* Number of tooltype lines */
 

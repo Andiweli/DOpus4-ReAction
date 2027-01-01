@@ -233,3 +233,8 @@ Pliku
 STR_PRINTWIN
 Drukowanie
 ; Print
+;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

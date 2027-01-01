@@ -50,21 +50,6 @@ the existing commercial status of Directory Opus 5.
 #include <proto/inovamusic.h>
 #include "view.h"
 
-/* Write NUM as decimal digits; returns BUF (24 characters). */
-static char *numtext(char *buf, long long num)
-{
-    char digits[24];
-    int a = 23, neg = (num < 0);
-
-    if (neg) num = -num;
-    digits[23] = 0;
-    do digits[--a] = '0' + num % 10;
-    while ((num /= 10) && a > 1);
-    if (neg) digits[--a] = '-';
-    strcpy(buf, digits + a);
-    return (buf);
-}
-
 /*
  * Run file command FUNCTION on the selected entries of lister ACT (see the file header); INACT is the other
  * lister (destination). SOURCEDIR/DESTDIR are the paths, FLAGS modify the behaviour (e.g. no requesters), REXX
@@ -1865,7 +1850,7 @@ int act, inact, rexx;
                 simplerequest(globstring[STR_COULD_NOT_FIND_FILE], globstring[STR_CONTINUE], NULL);
             }
             else if (count > 0) {
-                lsprintf(buf2, globstring[STR_FOUND_MATCHING_FILES], count);
+                num_printf(buf2, globstring[STR_FOUND_MATCHING_FILES], count);
                 dostatustext(buf2);
                 simplerequest(buf2, globstring[STR_CONTINUE], NULL);
             }
@@ -1921,7 +1906,7 @@ int act, inact, rexx;
                 if (count == 0)
                     simplerequest(globstring[STR_STRING_NOT_FOUND], globstring[STR_CONTINUE], NULL);
                 else {
-                    lsprintf(buf2, globstring[STR_MATCHED_FILES], count);
+                    num_printf(buf2, globstring[STR_MATCHED_FILES], count);
                     simplerequest(buf2, globstring[STR_CONTINUE], NULL);
                 }
                 okayflag = 1;
@@ -1946,7 +1931,7 @@ int act, inact, rexx;
                 if (config->errorflags & ERROR_ENABLE_DOS) main_proc->pr_WindowPtr = (APTR)Window;
                 if (specflags & FUNCFLAGS_BYTEISCHECKFIT) {
                     double needed, percent;
-                    char need[24], avail[24];
+                    char need[32], avail[32];
 
                     needed = (double)data * blocksize;
                     if (value < 1)
@@ -1958,8 +1943,10 @@ int act, inact, rexx;
                     else
                         percent = 100 / (needed / value);
                     /* (sprintf() of this compiler does not know the "%qd" of the old text) */
-                    sprintf(buf, globstring[STR_CHECKFIT_TEXT], numtext(need, data * (long long)blocksize), numtext(avail, value),
-                            percent);
+                    num_printf(need, "%lld", data * (long long)blocksize);
+                    num_printf(avail, "%lld", (long long)value);
+                    sprintf(buf, globstring[STR_CHECKFIT_TEXT], need, avail, percent);
+                    num_point(buf);
                     dostatustext(buf);
                 }
                 else {

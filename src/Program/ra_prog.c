@@ -4,3 +4,5 @@
 #define RA_WITHPREFS
 #include "../ra/ra.c"
 #include "../ra/boldfont.c"
+#define NUM_CHARS globstring[STR_NUMBER_CHARS]
+#include "../ra/numbers.c"

@@ -681,7 +681,7 @@ char *text;
         if (text)
             LStrnCpy(buf, text, (pwindow->Width - prog_xextra - 56) / prp->Font->tf_XSize);
         else
-            lsprintf(buf, globstring[STR_REMAINING], val, total);
+            num_printf(buf, globstring[STR_REMAINING], val, total);
         ptr = buf;
     }
     x = 26 + ((pwindow->Width - prog_xextra - 56 - TextLength(prp, ptr, (len = strlen(ptr)))) / 2) + prog_xoff;
@@ -949,7 +949,7 @@ void __saveds clocktask()
                                 chipc /= 1024;
                                 fast /= 1024;
                             }
-                            /*if (fastnum>1)*/ lsprintf(buf, memstring, chipc, fast, chipc + fast);
+                            /*if (fastnum>1)*/ num_printf(buf, memstring, chipc, fast, chipc + fast);
                             clock_part(formstring, buf, sep);
                         }
                         if (config->scrclktype & SCRCLOCK_CPU) {

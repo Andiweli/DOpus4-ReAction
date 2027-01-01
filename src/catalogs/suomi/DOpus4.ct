@@ -1190,3 +1190,8 @@ STR_VERSION_CONTENTS
 ; %-42s\n\n  Directory Opus%24s  \n  DOpus Library%25s  \n  Compile time%26s  \n  Compile date%26s  \n  Port/screen name%22s  \n\n  Kickstart%29s  \n  Workbench%29s  \n  Processor%29s  \n  Math co-processor%21s  \n  Graphics chipset%22s  \n  Video system%26s
 STR_VERSION_HEADER
 Versiotietoa...
+;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

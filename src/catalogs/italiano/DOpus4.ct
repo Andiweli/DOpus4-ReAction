@@ -1619,3 +1619,7 @@ STR_NAMESORT_MENU
 Ordine nome file
 ; Filename sorting
 ;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

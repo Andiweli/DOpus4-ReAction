@@ -141,3 +141,8 @@ AppIkonka
 STR_ICON
 Ikonka
 ; Icon
+;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

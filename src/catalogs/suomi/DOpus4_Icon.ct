@@ -108,3 +108,8 @@ Ohjelma ikoni
 STR_ICON
 Ikoni
 ; Icon
+;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

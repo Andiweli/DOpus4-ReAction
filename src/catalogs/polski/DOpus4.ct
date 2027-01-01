@@ -1393,3 +1393,8 @@ Katalog docelowy odnoônika
 STR_PROTECT_CANCEL
 Ponie_chaj
 ; _Cancel
+;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

@@ -110,7 +110,7 @@ int view_ra_open(struct ViewData *vdata, struct NewWindow *nw)
 
     InitRastPort(&rp);
     SetFont(&rp, g->dri->dri_Font);
-    lsprintf(buf, globstring[STR_RV_LINES], 100000, 100000, 100000);
+    num_printf(buf, globstring[STR_RV_LINES], 100000, 100000, 100000);
     w = TextLength(&rp, buf, strlen(buf)) + 12;
 
     root = ra_new(g, RA_LAYOUT, VGROUP, LAYOUT_SpaceOuter, FALSE, LAYOUT_SpaceInner, TRUE, LAYOUT_DeferLayout, FALSE,
@@ -232,7 +232,7 @@ void view_ra_status(struct ViewData *vdata, int percent)
 
     if (end > vdata->view_line_count) end = vdata->view_line_count;
     v->which ^= 1;
-    lsprintf(v->linetext[v->which], globstring[STR_RV_LINES], vdata->view_text_offset + (vdata->view_line_count ? 1 : 0), end,
+    num_printf(v->linetext[v->which], globstring[STR_RV_LINES], vdata->view_text_offset + (vdata->view_line_count ? 1 : 0), end,
              vdata->view_line_count);
     ra_set(&v->g, v->lines, GA_Text, (ULONG)v->linetext[v->which], TAG_END);
     if (percent != v->lastpercent) {

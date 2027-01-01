@@ -215,6 +215,13 @@ void offttgads(struct Window *window, struct Gadget *gads);
 void onttgads(struct Window *window, struct Gadget *gads);
 /* end of prototypes */
 
+/* NUM with separators, or without them if it would reach into the picture. */
+static void show_number(char *buf, long num)
+{
+    num_printf(buf, "%ld", num);
+    if (strlen(buf) > 8) lsprintf(buf, "%ld", num);
+}
+
 /* Show and edit the icon of file NAME. Returns 1 if saved. */
 doiconinfo(vis, name)
 struct VisInfo *vis;
@@ -550,13 +557,13 @@ char *name;
 
     switch (dobj->do_Type) {
         case WBDISK:
-            lsprintf(buf, "%ld", infodata.id_NumBlocks);
+            show_number(buf, infodata.id_NumBlocks);
             UScoreText(rp, buf, 102 + textxoff, 40 + textyoff, -1);
-            lsprintf(buf, "%ld", infodata.id_NumBlocksUsed);
+            show_number(buf, infodata.id_NumBlocksUsed);
             UScoreText(rp, buf, 102 + textxoff, 50 + textyoff, -1);
-            lsprintf(buf, "%ld", infodata.id_NumBlocks - infodata.id_NumBlocksUsed);
+            show_number(buf, infodata.id_NumBlocks - infodata.id_NumBlocksUsed);
             UScoreText(rp, buf, 102 + textxoff, 60 + textyoff, -1);
-            lsprintf(buf, "%ld", infodata.id_BytesPerBlock);
+            show_number(buf, infodata.id_BytesPerBlock);
             UScoreText(rp, buf, 102 + textxoff, 70 + textyoff, -1);
 
             switch (infodata.id_DiskState) {
@@ -572,14 +579,14 @@ char *name;
         case WBTOOL:
             Move(rp, 102 + textxoff, 40 + textyoff);
             if (gotid) {
-                lsprintf(buf, "%ld", fileinfo.fib_NumBlocks);
+                show_number(buf, fileinfo.fib_NumBlocks);
                 Text(rp, buf, strlen(buf));
             }
             else
                 Text(rp, "---", 3);
             Move(rp, 102 + textxoff, 50 + textyoff);
             if (gotid) {
-                lsprintf(buf, "%ld", fileinfo.fib_Size);
+                show_number(buf, fileinfo.fib_Size);
                 Text(rp, buf, strlen(buf));
             }
             else

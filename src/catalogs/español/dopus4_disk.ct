@@ -251,3 +251,8 @@ formatear
 STR_DISK_NOT_BLANK_DISKCOPY
 copiar
 ; Diskcopy
+;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

@@ -33,7 +33,7 @@ static void info_number(char *buf, char *text, long value)
 {
     char num[16];
 
-    lsprintf(num, "%ld", value);
+    num_printf(num, "%ld", value);
     info_line(buf, text, num);
 }
 

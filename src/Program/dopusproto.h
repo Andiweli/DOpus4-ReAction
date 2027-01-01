@@ -29,6 +29,7 @@ the existing commercial status of Directory Opus 5.
 */
 
 #include <rexx/storage.h>
+#include "../ra/numbers.h"
 
 /* assembly.c */
 
@@ -434,7 +435,6 @@ void getsizestring(char *, bigint);
 #else
 void getsizestring(char *, unsigned long long);
 #endif
-void getfloatstr(double, char *);
 
 /* main13.c */
 

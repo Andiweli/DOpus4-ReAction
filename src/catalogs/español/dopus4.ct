@@ -1395,3 +1395,7 @@ STR_MAKELINK_DESTINATION
 Destino
 ; Link destination
 ;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

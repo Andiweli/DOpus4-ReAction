@@ -57,7 +57,7 @@ static void rp_show(struct RaGui *g, struct RaBar *bar, int value, int total, ch
             buf[79] = 0;
         }
         else
-            lsprintf(buf, globstring[STR_REMAINING], value, total);
+            num_printf(buf, globstring[STR_REMAINING], value, total);
     }
     ra_set(g, bar->gad, FUELGAUGE_Level, rp_level(bar->curr, bar->max), GA_Text, (ULONG)buf, TAG_END);
 }

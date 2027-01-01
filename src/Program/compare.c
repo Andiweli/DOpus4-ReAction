@@ -244,7 +244,7 @@ void compare_listers(int win, int contents)
         return;
     }
     if (unread) { /* nothing can be said about them: do not let it look as if all was well */
-        lsprintf(str_select_info, globstring[STR_COMPARE_UNREAD], unread);
+        num_printf(str_select_info, globstring[STR_COMPARE_UNREAD], unread);
         dostatustext(str_select_info);
         DisplayBeep(NULL);
         return;
@@ -252,6 +252,6 @@ void compare_listers(int win, int contents)
     if (only[0] + only[1] + newer[0] + newer[1] + differ == 0)
         strcpy(str_select_info, globstring[contents ? STR_COMPARE_IDENTICAL : STR_COMPARE_SAME]);
     else
-        lsprintf(str_select_info, globstring[STR_COMPARE_RESULT], only[win], newer[win], only[other], newer[other], differ);
+        num_printf(str_select_info, globstring[STR_COMPARE_RESULT], only[win], newer[win], only[other], newer[other], differ);
     dostatustext(str_select_info);
 }

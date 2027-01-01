@@ -1256,3 +1256,6 @@ License
 STR_ABOUT_PROGRAM (//)
 About the program
 ;
+STR_NUMBER_CHARS (//)
+,.
+;

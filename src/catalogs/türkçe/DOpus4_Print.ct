@@ -235,3 +235,7 @@ STR_PRINTWIN
 Yazdýr
 ; Print
 ;
+STR_NUMBER_CHARS
+.,
+;#DEF ,.
+;

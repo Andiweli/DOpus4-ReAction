@@ -1411,3 +1411,7 @@ STR_PROTECT_CANCEL
 Lecture du fichier sélectionné...
 ; _Cancel
 ;
+STR_NUMBER_CHARS
+ ,
+;#DEF ,.
+;

@@ -156,7 +156,7 @@ int win, state;
                                 ptr = NULL;
                                 if (qual & IEQUALIFIER_ANYSHIFT && dopus_curwin[win]->filesel > 1) {
                                     multidrag = 1;
-                                    lsprintf(buf, globstring[STR_MULTI_DRAG], dopus_curwin[win]->filesel);
+                                    num_printf(buf, globstring[STR_MULTI_DRAG], dopus_curwin[win]->filesel);
                                     ptr = buf;
                                     type = -1;
                                 }
@@ -999,19 +999,19 @@ int win;
         buildkmgstring(b1, /*(long long)*/ dopus_curwin[win]->bytessel, config->listerdisplayflags[win] & SIZE_KMG);
         buildkmgstring(b2, /*(long long)*/ dopus_curwin[win]->bytestot, config->listerdisplayflags[win] & SIZE_KMG);
         D(bug("doselinfo(): b1 = %s, b2 = %s\n", b1, b2));
-        lsprintf(str_select_info, globstring[STR_DIRS_FILES_BYTES_COUNT], dopus_curwin[win]->dirsel,
+        num_printf(str_select_info, globstring[STR_DIRS_FILES_BYTES_COUNT], dopus_curwin[win]->dirsel,
                  dopus_curwin[win]->dirtot, dopus_curwin[win]->filesel, dopus_curwin[win]->filetot, b1, b2);
     }
     else {
         switch (dopus_curwin[win]->firstentry->subtype) {
             case CUSTOMENTRY_DIRTREE:
-                lsprintf(str_select_info, globstring[STR_ENTRIES_IN_TREE], dopus_curwin[win]->total);
+                num_printf(str_select_info, globstring[STR_ENTRIES_IN_TREE], dopus_curwin[win]->total);
                 break;
             case CUSTOMENTRY_BUFFERLIST:
-                lsprintf(str_select_info, globstring[STR_DIRS_IN_BUFFERS], dopus_curwin[win]->total);
+                num_printf(str_select_info, globstring[STR_DIRS_IN_BUFFERS], dopus_curwin[win]->total);
                 break;
             case CUSTOMENTRY_USER:
-                lsprintf(str_select_info, globstring[STR_USER_ENTRIES], dopus_curwin[win]->total);
+                num_printf(str_select_info, globstring[STR_USER_ENTRIES], dopus_curwin[win]->total);
                 break;
         }
     }

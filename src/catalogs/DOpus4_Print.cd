@@ -176,3 +176,7 @@ File
 ;
 STR_PRINTWIN (//)
 Print
+;
+STR_NUMBER_CHARS (//)
+,.
+;

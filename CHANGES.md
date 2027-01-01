@@ -668,3 +668,17 @@ a setting that is not shown any more contains is kept.
 - **Renamed**: "Options" is "Keyboard", "Icons" in "System" is "Default icons" (only in the ReAction window, the classic
   button is too narrow). The German text for the free space of the drives on the page "Directories" no longer says "memory".
 - Classic windows: "Show pattern" is a page of its own in both layouts; no overlapping texts on the page "Directories".
+
+## ReAction edition, step 14 (version 4.30)
+
+- **Separators between the thousands**: "1,234,567", with the German catalog "1.234.567" and "11,8M" instead of "11.8M".
+  File sizes, free space, the line with the selected files, "Check Fit", footer and iconified window, disk information,
+  the question before a file is replaced, icon information, the line numbers of the ReAction text viewer, progress
+  ("1,204 of 5,310 items"), results of a search or comparison, format and disk copy, and the printed directory.
+- The two characters are one text of each catalog: STR_NUMBER_CHARS, ",." in the program itself. num_printf() in
+  ra/numbers.c works like lsprintf() and puts them into every decimal number.
+- The column "Size" is a little wider. A width that was set with the mouse stays; if an exact number does not fit, the short
+  form ("1.2M") is shown, as before.
+- ARexx, scripts and external programs get plain digits. Without separators are also input fields, the size of pictures and
+  screens, and the line numbers of the classic text viewer (GadTools formats them).
+- The free space in bytes of large drives no longer hides the name of the disk when it has more than eleven digits.

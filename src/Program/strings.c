@@ -468,6 +468,8 @@ static const struct DefaultString default_strings[] = {
     { STR_ABOUT_TITLE, "About DOpus" },
     { STR_ABOUT_LICENCE, "License" },
     { STR_ABOUT_PROGRAM, "About the program" },
+    /* two characters: between the thousands, and the decimal point */
+    { STR_NUMBER_CHARS, ",." },
     { STR_STRING_COUNT, NULL }
 };
 
