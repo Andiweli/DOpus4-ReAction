@@ -531,8 +531,10 @@ int dowhat, fdata;
                             seename(1 - data_active_window);
                         }
                     }
-                    else if (!mylock)
-                        removetemparcfile(name);
+                    else {
+                        dotaskmsg(hotkeymsg_port, PROGRESS_INCREASE, 1, 0, NULL, 0); /* skipped, but counted in the total */
+                        if (!mylock) removetemparcfile(name);
+                    }
                 }
                 if (dowhat & R_DELETE) {
                     /* Up to 4.21 only a == 2 (Skip after a copy error) was left out here: answering "Skip" or "Skip all"

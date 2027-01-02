@@ -682,3 +682,18 @@ a setting that is not shown any more contains is kept.
 - ARexx, scripts and external programs get plain digits. Without separators are also input fields, the size of pictures and
   screens, and the line numbers of the classic text viewer (GadTools formats them).
 - The free space in bytes of large drives no longer hides the name of the disk when it has more than eleven digits.
+
+## ReAction edition, step 15 (version 4.31)
+
+Two changes of DOpus4NG 4.23 (spiidy), merged into this edition. Its up to six listers are not taken over.
+
+- **Move could lose a file** (Program/main5.c copyfile()): the result of Close() was ignored. Close() writes what the file
+  system still holds and can fail (disk full, network, removed medium). The copy counted as good and Move deleted the original.
+  Now the incomplete copy is deleted and the error is reported; the original stays. The same for empty files.
+- **Progress of the whole job in bytes** (main5.c copyjob_start() and copyjob_show(), main22.c, main18.c, tasks.c,
+  raprogress.c): a bar with "440 / 1,172 KB" or "4.3 / 22.8 MB". In the ReAction window, too, with the separators of the catalog.
+  It appears when two or more entries are copied or moved to another volume and all sizes are known: drawers need GetSizes or the
+  option "Check destination's free space before starting". Different from 4.23 it does not need the option "Current file
+  progress indicator".
+- The bar of the present file also moves while a large file is read ahead. Skipped files inside drawers are counted in
+  "3 of 12 items", and that bar is full at the end.

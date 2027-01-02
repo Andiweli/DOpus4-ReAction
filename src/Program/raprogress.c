@@ -18,11 +18,13 @@
 
 #define ID_ABORT    1
 #define GAUGE_MAX   1000
+#define BARS        3 /* all entries, the present file, the whole job in bytes */
 #define PROGRESS_STACK 16384
 
 static struct MsgPort *rp_port;   /* the process's message port, NULL = not running */
 static struct Task *rp_parent;    /* waits for the start of the process */
 static int rp_unusable;           /* no ReAction on this system: do not try again */
+static int rp_extra;              /* files inside drawers (PROGRESS_INCREASE), on top of the number of the entry */
 
 struct RaBar {
     Object *gad;
@@ -70,15 +72,21 @@ static Object *rp_gauge(struct RaGui *g, struct RaBar *bar)
                               (ULONG)bar->text[0], TAG_END));
 }
 
-/* Open the window. FLAG: 1 = second bar for the current file, 0x80 = ignore PROGRESS_INCREASE. */
+/*
+ * Open the window. FLAG: 1 = second bar for the current file, 0x40 = third bar for the whole job in bytes, 0x80 = ignore
+ * PROGRESS_INCREASE.
+ */
 static int rp_open(struct RaGui *g, struct RaBar *bar, char *title, int value, int total, int flag)
 {
     static char titlebuf[128]; /* the window keeps the pointer, the sender's buffer may change */
     char *buttons[1] = { globstring[STR_ABORT] };
     Object *root, *bars;
-    int width;
+    int width, a, n;
+    struct TagItem tags[BARS * 2 + 2];
+    static const char order[BARS] = { 1, 0, 2 }; /* from top to bottom */
 
-    memset(bar, 0, sizeof(struct RaBar) * 2);
+    memset(bar, 0, sizeof(struct RaBar) * BARS);
+    rp_extra = 0;
     if (!Window || !ra_begin(g, Window->WScreen, RAF(RA_FUELGAUGE))) return (0);
 
     LStrnCpy(titlebuf, title ? title : "Directory Opus", 127);
@@ -88,14 +96,23 @@ static int rp_open(struct RaGui *g, struct RaBar *bar, char *title, int value, i
     bar[0].incignore = bar[1].incignore = (flag & 0x80) ? 1 : 0;
 
     rp_gauge(g, &bar[0]);
-    if (flag & ~0x80) rp_gauge(g, &bar[1]);
+    if (flag & ~(0x80 | 0x40)) rp_gauge(g, &bar[1]);
+    if (flag & 0x40) rp_gauge(g, &bar[2]);
     width = g->dri->dri_Font->tf_XSize * 44;
     if (width > g->screen->Width - 60) width = g->screen->Width - 60;
 
-    /* above: the current file, below: all entries */
-    bars = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_VERT, bar[1].gad ? LAYOUT_AddChild : TAG_IGNORE,
-                  (ULONG)bar[1].gad, bar[1].gad ? CHILD_MinHeight : TAG_IGNORE, g->dri->dri_Font->tf_YSize + 6,
-                  LAYOUT_AddChild, (ULONG)bar[0].gad, CHILD_MinHeight, g->dri->dri_Font->tf_YSize + 6, TAG_END);
+    /* above: the current file, below: all entries, and the whole job in bytes */
+    tags[0].ti_Tag = LAYOUT_Orientation;
+    tags[0].ti_Data = LAYOUT_ORIENT_VERT;
+    for (a = 0, n = 1; a < BARS; a++) {
+        if (!bar[(int)order[a]].gad) continue;
+        tags[n].ti_Tag = LAYOUT_AddChild;
+        tags[n++].ti_Data = (ULONG)bar[(int)order[a]].gad;
+        tags[n].ti_Tag = CHILD_MinHeight;
+        tags[n++].ti_Data = g->dri->dri_Font->tf_YSize + 6;
+    }
+    tags[n].ti_Tag = TAG_END;
+    bars = ra_newa(g, RA_LAYOUT, tags);
     root = ra_new(g, RA_LAYOUT, LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_SpaceOuter, TRUE, LAYOUT_DeferLayout,
                   TRUE, LAYOUT_AddChild, (ULONG)bars, CHILD_MinWidth, width, LAYOUT_AddChild,
                   (ULONG)ra_buttonrow(g, ID_ABORT, buttons, 1), CHILD_WeightedHeight, 0, TAG_END);
@@ -116,7 +133,7 @@ static void __saveds rp_process(void)
     int code, isopen = 0, id;
 
     port = CreateMsgPort();
-    g = AllocVec(sizeof(struct RaGui) + sizeof(struct RaBar) * 2, MEMF_ANY | MEMF_CLEAR);
+    g = AllocVec(sizeof(struct RaGui) + sizeof(struct RaBar) * BARS, MEMF_ANY | MEMF_CLEAR);
     bar = (struct RaBar *)(g + 1);
 
     /* Try ReAction now, so that the main program knows whether it can use this process. */
@@ -155,7 +172,7 @@ static void __saveds rp_process(void)
         }
 
         while (!quitmsg && (msg = (struct dopustaskmsg *)GetMsg(port))) {
-            id = msg->flag ? 1 : 0;
+            id = (msg->flag > 0 && msg->flag < BARS) ? msg->flag : 0; /* (not for PROGRESS_OPEN) */
             switch (msg->command) {
                 case PROGRESS_OPEN:
                     if (!isopen && !(isopen = rp_open(g, bar, msg->data, msg->value, msg->total, msg->flag)))
@@ -167,12 +184,20 @@ static void __saveds rp_process(void)
                     if (msg->value > -1) {
                         bar[id].curr = msg->value;
                         bar[id].max = msg->total;
+                        if (id == 0 && rp_extra) {
+                            bar[0].curr += rp_extra;
+                            if (bar[0].curr > bar[0].max) bar[0].curr = bar[0].max;
+                            msg->value = bar[0].curr;
+                        }
                     }
+                    else if (msg->value == -1 && id == 0 && !msg->total) /* completed: always a full bar */
+                        bar[0].curr = bar[0].max;
                     rp_show(g, &bar[id], msg->value, msg->total, msg->data, id);
                     break;
 
                 case PROGRESS_INCREASE:
                     if (!isopen || bar[id].incignore) break;
+                    if (id == 0) rp_extra += msg->value;
                     bar[id].curr += msg->value;
                     if (bar[id].curr > bar[id].max) bar[id].curr = bar[id].max;
                     rp_show(g, &bar[id], bar[id].curr, bar[id].max, NULL, id);

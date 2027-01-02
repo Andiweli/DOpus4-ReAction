@@ -1,10 +1,19 @@
-Directory Opus 4.30 mit ReAction, Etappe 14
+Directory Opus 4.31 mit ReAction, Etappe 15
 ===========================================
 
 Das ist eine inoffizielle, geänderte Fassung. Sie basiert auf DOpus4NG 4.22 (GPL, siehe GPL-README.txt).
 Quelltext: https://github.com/Andiweli/DOpus4-ReAction
 
-Neu in Etappe 14:
+Neu in Etappe 15 (beides aus DOpus4NG 4.23 übernommen):
+  - Fehler behoben, durch den beim Verschieben Daten verloren gehen konnten: Ließ sich die Kopie am Ende nicht fertig
+    schreiben (Diskette voll, Netzwerk weg), wurde das Original trotzdem gelöscht. Jetzt bleibt das Original, die
+    unvollständige Kopie wird gelöscht und der Fehler angezeigt.
+  - Beim Kopieren und Verschieben zeigt ein weiterer Balken den Fortschritt des ganzen Auftrags: "12,3 / 22,8 MB".
+    Er erscheint ab zwei Dateien. Sind Verzeichnisse dabei, muss ihre Größe bekannt sein: vorher "GetSizes" anklicken oder
+    in den Einstellungen "Platz auf dem Ziellaufwerk vorher prüfen" einschalten (gilt für Copy).
+  - Die Zählung "3 von 12 Einträgen" stimmt jetzt auch, wenn Dateien übersprungen werden.
+  - Die Version heißt 4.31. Vorhandene Einstellungen lassen sich weiter benutzen.
+Seit Etappe 14:
   - Große Zahlen haben Trennpunkte: 1.234.567. Das gilt für Dateigrößen, freien Platz, Speicher in der Fußzeile,
     Statuszeile, Diskinfo, Nachfragen beim Überschreiben, Icon-Informationen, Textanzeiger und Verzeichnisdruck.
     Kurze Größen haben ein Komma: 11,8M. Ohne deutschen Katalog ist es umgekehrt: 1,234,567 und 11.8M.

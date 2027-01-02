@@ -1,6 +1,6 @@
 # DOpus4-ReAction
 
-**Directory Opus 4 for AmigaOS 3.x with ReAction dialogs and ReAction settings. Current version: 4.30.**
+**Directory Opus 4 for AmigaOS 3.x with ReAction dialogs and ReAction settings. Current version: 4.31.**
 An unofficial, modified version, based on DOpus4NG 4.22 (GPL). *Deutsche Fassung weiter unten: [Deutsch](#deutsch).*
 
 ![Main window: drive buttons below the file lists, without arrows and lower scroll bars](docs/screenshots/hauptfenster1.png)
@@ -32,9 +32,10 @@ An unofficial, modified version, based on DOpus4NG 4.22 (GPL). *Deutsche Fassung
 - The drive buttons can be placed below the file lists instead of beside the other buttons: side by side below each list, over its whole width.
 - The footer shows memory, CPU load, date and time centered or, as "Modern", at the left and right end.
 - Every button of the ReAction windows has an underlined letter as its keyboard shortcut, in English and German.
+- Copying and moving show the progress of the whole job in KB or MB, and Move keeps the original if the copy could not be finished (both from DOpus4NG 4.23).
 - German catalogs and German help are included.
 
-The version number 4.30 sets this edition apart from DOpus4NG, whose versions are called 4.2x. The first test release was still called 4.22. Existing configurations can still be used.
+The version number 4.3x sets this edition apart from DOpus4NG, whose versions are called 4.2x. The first test release was still called 4.22. Existing configurations can still be used.
 
 Still drawn by the program itself: the file lists and buttons of the main window (ReAction lists would be much slower) and the picture and font displays, which have no controls.
 The file requester is the one of the system (asl.library).
@@ -79,7 +80,7 @@ see also [BUILD-NOTES.md](BUILD-NOTES.md) and [ARCHITECTURE.md](ARCHITECTURE.md)
 ## Deutsch
 
 **Directory Opus 4 für AmigaOS 3.x mit ReAction-Dialogen und ReAction-Einstellungen.**
-Inoffizielle, geänderte Fassung, basiert auf DOpus4NG 4.22 (GPL). Aktuelle Version: 4.30.
+Inoffizielle, geänderte Fassung, basiert auf DOpus4NG 4.22 (GPL). Aktuelle Version: 4.31.
 
 ### Was ist neu gegenüber DOpus4NG 4.22?
 
@@ -98,9 +99,10 @@ Inoffizielle, geänderte Fassung, basiert auf DOpus4NG 4.22 (GPL). Aktuelle Vers
 - Die Laufwerksknöpfe können unter den Dateilisten stehen statt neben den anderen Knöpfen: nebeneinander unter jeder Liste, über deren ganze Breite.
 - Die Fußzeile zeigt Speicher, CPU-Last, Datum und Uhrzeit in der Mitte oder als "Modern" links und rechts am Rand.
 - Jeder Knopf in den ReAction-Fenstern hat einen unterstrichenen Buchstaben als Tastenkürzel, auf Englisch und Deutsch.
+- Kopieren und Verschieben zeigen den Fortschritt des ganzen Auftrags in KB oder MB, und beim Verschieben bleibt das Original erhalten, wenn die Kopie nicht fertig geschrieben werden konnte (beides aus DOpus4NG 4.23).
 - Deutsche Kataloge und deutsche Hilfe liegen bei.
 
-Die Versionsnummer 4.30 grenzt diese Fassung von DOpus4NG ab, dessen Versionen 4.2x heißen. Die erste Testversion hieß noch 4.22. Vorhandene Einstellungen lassen sich weiter benutzen.
+Die Versionsnummer 4.3x grenzt diese Fassung von DOpus4NG ab, dessen Versionen 4.2x heißen. Die erste Testversion hieß noch 4.22. Vorhandene Einstellungen lassen sich weiter benutzen.
 
 Weiterhin selbst gezeichnet sind die Dateilisten und Knöpfe im Hauptfenster (Listen von ReAction wären deutlich langsamer) sowie Bild- und Schriftanzeige, die keine Bedienelemente haben.
 Die Dateiauswahl kommt vom System (asl.library).

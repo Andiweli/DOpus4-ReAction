@@ -316,6 +316,9 @@ int _ispunct(unsigned char);
 /* main5.c */
 
 int copyfile(char *, char *, int *, /*int,*/ char *, int);
+void copyjob_start(unsigned long long);
+void copyjob_show(unsigned long long);
+extern unsigned long long copyjob_total, copyjob_base; /* main5.c */
 struct Directory *checktot(struct DirectoryWindow *);
 struct Directory *checkdirtot(struct DirectoryWindow *);
 struct Directory *checkdevtot(struct DirectoryWindow *);

@@ -107,7 +107,7 @@ void num_printf(char *to, char *fmt, ...)
     va_end(args);
 }
 
-/* TENTHS / 10 with one decimal and the letter UNIT: "1,023.5M" */
+/* TENTHS / 10 with one decimal and the letter UNIT (0 = none): "1,023.5M" */
 void num_tenths(char *to, ULONG tenths, int unit)
 {
     num_printf(to, "%lu%lc%lu%lc", tenths / 10, (NUM_CHARS[0] && NUM_CHARS[1]) ? NUM_CHARS[1] : '.', tenths % 10, unit);

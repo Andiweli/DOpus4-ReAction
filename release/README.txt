@@ -1,4 +1,4 @@
-Directory Opus 4.30  -  the classic DOpus 4 for AmigaOS 3.x with ReAction                (build .@BUILD@, @DATE@)
+Directory Opus 4.31  -  the classic DOpus 4 for AmigaOS 3.x with ReAction                (build .@BUILD@, @DATE@)
 For AmigaOS 3.0+, 68020+.  Free software, GNU GPL (see GPL-README.txt).
 
 THIS IS THE UNOFFICIAL REACTION EDITION, a modified version based on DOpus4NG 4.22: dialogs and settings are ReAction windows
@@ -19,6 +19,12 @@ INSTALL  (try it in a separate drawer first; existing configurations keep workin
     (Combine puts Split's pieces together again; it is NOT the AmigaOS C:Join, which stays untouched)
 Start it from a Shell as usual (it detaches), or from its icon.
 Updating from 4.20, 4.21 or 4.22: replace DirectoryOpus, Libs/dopus.library, Modules/* and the C tools; your configuration stays.
+
+NEW IN 4.31  (details in CHANGES.md, "ReAction edition", step 15; both taken over from DOpus4NG 4.23)
+  - DATA LOSS FIXED: Move deleted the original although the copy could not be finished when it was closed (disk full, network
+    or removed medium). Now the incomplete copy is deleted, the original stays and the error is shown
+  - copying and moving: a bar for the whole job in KB or MB. Drawers need known sizes: GetSizes, or the option "Check
+    destination's free space before starting" of Copy
 
 NEW IN 4.30  (details in CHANGES.md, "ReAction edition", steps 1 to 14)
   - dialogs, messages and all settings are ReAction windows; ReAction scroll bars in the main window

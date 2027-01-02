@@ -71,6 +71,7 @@ int act, inact, rexx;
     int pt = 1, okayflag, show, lastfile, flag, exist, count, data, mask = 0, temp, cmtrec = 0;
     int globflag, noremove, doicons = 0, total, value = 0, progtype, blocksize, retval = 0;
     long long byte, bb;
+    unsigned long long job_next = 0; /* bytes of the entries up to the present one (progress bar of the whole job) */
     ULONG class;
     USHORT code;
     struct Directory *file = NULL, *tempfile, *nextfile, filebuf, dummyfile;
@@ -86,7 +87,7 @@ int act, inact, rexx;
     struct ViewData *viewdata = NULL;
     BPTR filelock;
     static int entry_depth;
-    char progress_copy = 0, prog_indicator = 0;
+    char progress_copy = 0, prog_indicator = 0, job_bar;
     BOOL arcfile;
 
     if (act > -1)
@@ -425,11 +426,36 @@ int act, inact, rexx;
             break;
     }
 
+    job_bar = (progress_copy && config->dynamicflags & UPDATE_PROGRESSINDICATOR);
     if (!(config->dynamicflags & UPDATE_PROGRESSIND_COPY)) progress_copy = 0;
 
     endnotifies();
 
-    if (config->dynamicflags & UPDATE_PROGRESSINDICATOR && (progress_copy || total > 1)) {
+    /*
+     * The bar of the whole job in bytes, when all sizes are known: only files are selected, or the drawers were counted (by
+     * the "will it fit" check of Copy or by GetSizes). Not for a single file, that is the bar of the present file.
+     */
+    copyjob_start(0ULL);
+    if (job_bar) {
+        unsigned long long sum = 0;
+        int entries = 0;
+
+        for (tempfile = file; tempfile; tempfile = globflag ? NULL : tempfile->next) {
+            if (!globflag && !tempfile->selected) continue;
+            if (tempfile->type <= ENTRY_FILE && str_filter_parsed[0] &&
+                LMatchPatternI(str_filter_parsed, tempfile->name) == FALSE)
+                continue;
+            if (tempfile->size < 0) {
+                entries = 0;
+                break;
+            }
+            sum += tempfile->size;
+            entries += (tempfile->type >= ENTRY_DIRECTORY) ? 2 : 1;
+        }
+        if (entries > 1) copyjob_start(sum);
+    }
+
+    if (config->dynamicflags & UPDATE_PROGRESSINDICATOR && (progress_copy || total > 1 || copyjob_total)) {
         char *title = NULL;
         int x;
 
@@ -457,8 +483,10 @@ int act, inact, rexx;
         D(bug("main22.c: total = %ld, dos_global_files = %ld\n", total, dos_global_files));
         /* The progress window is drawn by the hotkey task (tasks.c); here we just send it messages. */
         /*if (total>1)*/ dotaskmsg(hotkeymsg_port, PROGRESS_OPEN, (total > 1) ? value : 1, (total > 1) ? total : 1,
-                                   titlebuf, progress_copy | ((swindow->dirsel && (!dos_global_files)) ? 0x80 : 0x00));
+                                   titlebuf, progress_copy | ((swindow->dirsel && (!dos_global_files)) ? 0x80 : 0x00) |
+                                                 (copyjob_total ? 0x40 : 0x00));
         prog_indicator = 1;
+        copyjob_show(0ULL);
     }
 
     /* The main loop over the selected entries (step 2 in the file header). */
@@ -494,6 +522,9 @@ int act, inact, rexx;
             D(bug("main22.c: value = %ld\n", value));
             /*if (total>1)*/ dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, value, total, NULL, 0);
             if (progress_copy) dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, -2, 0, file->name, 1);
+            copyjob_base = job_next; /* what was skipped counts as done */
+            if (file->size > 0) job_next += file->size;
+            copyjob_show(copyjob_base);
         }
 
         lastfile = flag = breakout = 0;
@@ -1809,10 +1840,14 @@ int act, inact, rexx;
             if ((file = findfile(swindow, oldiconname, NULL))) {
                 if (file == nextfile) nextfile = file->next;
                 lastfile = 1;
+                if (prog_indicator && file->size > 0) { /* an icon that is not selected is extra work */
+                    if (!file->selected && copyjob_total) copyjob_total += file->size;
+                    job_next += file->size;
+                }
                 if (file->selected && prog_indicator) {
                     if (progtype == 0 || progtype == 2) {
                         ++value;
-                        dotaskmsg(hotkeymsg_port, PROGRESS_INCREASE, 1, 0, NULL, 0);
+                        dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, value, total, NULL, 0);
                     }
                 }
                 if (progress_copy) dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, -2, 0, file->name, 1);
@@ -1824,6 +1859,10 @@ int act, inact, rexx;
                     dummyfile.selected = 0;
                     file = &dummyfile;
                     lastfile = 1;
+                    if (prog_indicator && copyjob_total && dummyfile.size > 0) {
+                        copyjob_total += dummyfile.size;
+                        job_next += dummyfile.size;
+                    }
                     goto functionloop;
                 }
             }
@@ -1840,6 +1879,7 @@ int act, inact, rexx;
     if (prog_indicator) {
         dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, -1, status_justabort, NULL, 0);
         if (progress_copy) dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, -1, status_justabort, NULL, 1);
+        if (!status_justabort) copyjob_show(copyjob_total);
     }
 
     switch (function) {
@@ -2005,7 +2045,10 @@ int act, inact, rexx;
     startnotifies();
 
 endfunction:
-    if (prog_indicator) dotaskmsg(hotkeymsg_port, PROGRESS_CLOSE, 0, 0, NULL, 0);
+    if (prog_indicator) {
+        dotaskmsg(hotkeymsg_port, PROGRESS_CLOSE, 0, 0, NULL, 0);
+        copyjob_total = 0;
+    }
     LFreeRemember(&funckey);
     --entry_depth;
     return (retval);

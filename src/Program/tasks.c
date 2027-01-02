@@ -100,8 +100,9 @@ static struct NewWindow progresswindow = { 0,
 static struct Window *pwindow;
 static struct RastPort *prp;
 static struct DOpusRemember *prog_key;
-static struct ProgressBar bar[2];
+static struct ProgressBar bar[3]; /* 0 = entries, 1 = the present file, 2 = the whole job in bytes */
 static int prog_xoff, prog_yoff, prog_xextra, prog_yextra, prog_areax;
+static int prog_extra; /* files inside drawers (PROGRESS_INCREASE), on top of the entry number the main program sends */
 #ifdef INPUTDEV_HOTKEY
 static struct Interrupt hotkey_interrupt = { { NULL, NULL, 2, 52, "hotkeez_port" },
 #ifdef __MORPHOS__
@@ -360,8 +361,17 @@ void __saveds hotkeytaskcode()
                         if (hmsg->value > -1) {
                             bar[BAR_ID].curr = hmsg->value;
                             bar[BAR_ID].max = hmsg->total;
+                            if (BAR_ID == 0 && prog_extra) {
+                                bar[0].curr += prog_extra;
+                                if (bar[0].curr > bar[0].max) bar[0].curr = bar[0].max;
+                                hmsg->value = bar[0].curr;
+                            }
 
                             progressbar(&bar[BAR_ID]);
+                        }
+                        else if (hmsg->value == -1 && BAR_ID == 0 && !hmsg->total) { /* completed: always a full bar */
+                            bar[0].curr = bar[0].max;
+                            progressbar(&bar[0]);
                         }
                         if (bar[BAR_ID].hide) break;
                         if (BAR_ID == 0 || hmsg->data)
@@ -373,6 +383,7 @@ void __saveds hotkeytaskcode()
                     if (pwindow) {
                         if (bar[BAR_ID].incignore) break;
 
+                        if (BAR_ID == 0) prog_extra += hmsg->value;
                         bar[BAR_ID].curr += hmsg->value;
                         if (bar[BAR_ID].curr > bar[BAR_ID].max) bar[BAR_ID].curr = bar[BAR_ID].max;
 
@@ -555,7 +566,8 @@ USHORT code, qual;
 }
 
 /*
- * Open the progress window (one or two bars: the second one is for "file N of M" when TOTAL/FLAG ask for it)
+ * Open the progress window: the bar for "N of M"; with FLAG 1 another one above it for the present file; with FLAG 0x40 a
+ * third one below for the whole job in bytes (left out if the screen is too low for it),
  * with its Abort button, centred on DOpus's screen. Runs in the hotkey task.
  */
 void openprogresswindow(title, value, total, flag)
@@ -564,7 +576,9 @@ int value, total, flag;
 {
     struct TextFont *font;
     char *gadtxt[] = { globstring[STR_ABORT], NULL };
-    int a, incignore = 0;
+    int a, incignore = 0, job = (flag & 0x40) != 0, row;
+
+    flag &= ~0x40;
 
     if (flag & 0x80) {
         incignore = 1;
@@ -594,12 +608,12 @@ int value, total, flag;
         font = scr_font[FONT_REQUEST];
 
     progresswindow.Height = (font->tf_YSize * 5) + 22;
-    if (flag) {
-        progresswindow.Height += (font->tf_YSize * 2) + 8;
-        prog_yextra = (font->tf_YSize * 2) + 8;
-    }
-    else
-        prog_yextra = 0;
+    row = (font->tf_YSize * 2) + 8;
+    prog_yextra = flag ? row : 0;
+    if (job && progresswindow.Height + prog_yextra + row + prog_yoff + Window->WScreen->WBorBottom > Window->WScreen->Height)
+        job = 0;
+    if (job) prog_yextra += row;
+    progresswindow.Height += prog_yextra;
 
     if (config->generalscreenflags & SCR_GENERAL_REQDRAG) {
         progresswindow.Height += prog_yoff + Window->WScreen->WBorBottom - 1;
@@ -634,15 +648,20 @@ int value, total, flag;
     RectFill(prp, 26 + prog_xoff, 6 + prog_yoff, (prog_areax = prog_xoff + pwindow->Width - prog_xextra - 31),
              prog_yoff + (font->tf_YSize * 4) + prog_yextra + 5);
 
-    for (a = 0; a < 2; a++) {
+    prog_extra = 0;
+    for (a = 0; a < 3; a++) {
         bar[a].last_w = 0;
         bar[a].curr = value;
         bar[a].max = total;
         bar[a].incignore = incignore;
-        bar[a].hide = (a == 0) ? 0 : !flag;
+        bar[a].hide = (a == 0) ? 0 : (a == 1) ? !flag : !job;
         bar[a].barX = (((pwindow->Width - 356) / 2) + 28) - font->tf_XSize;
         bar[a].barY = font->tf_YSize + 3 + prog_yoff;
-        if (a == 0) bar[a].barY += prog_yextra + 3;
+        if (a != 1) bar[a].barY += (flag ? row : 0) + 3;
+        if (a == 2) {
+            bar[a].barY += row + 3; /* the same distance as between the first two */
+            bar[a].curr = 0;
+        }
 
         if (!bar[a].hide) {
             Do3DBox(prp, bar[a].barX, bar[a].barY, 300, font->tf_YSize, screen_pens[config->gadgetbotcol].pen,

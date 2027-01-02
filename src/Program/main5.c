@@ -70,6 +70,47 @@ char *name;
 }
 
 /*
+ * The whole copy job in bytes, for the lowest bar of the progress window (flag 2, tasks.c and raprogress.c). dofilefunction()
+ * sets TOTAL (0 = not known or not wanted: no bar) and corrects BASE = the bytes of everything before the present file at each
+ * entry, so skipped files count as done. copyfile() adds what it copied.
+ */
+unsigned long long copyjob_total, copyjob_base;
+static int copyjob_width;
+
+/* Start a job of TOTAL bytes. */
+void copyjob_start(total)
+unsigned long long total;
+{
+    copyjob_total = total;
+    copyjob_base = 0;
+    copyjob_width = -1;
+}
+
+/* Show DONE bytes of the job. A message to the other task only when the bar (300 pixels) grows; it never goes back. */
+void copyjob_show(done)
+unsigned long long done;
+{
+    char buf[60], part[24], all[24];
+    int w;
+
+    if (!copyjob_total) return;
+    if (done > copyjob_total) done = copyjob_total;
+    w = (int)(done * 300 / copyjob_total);
+    if (w <= copyjob_width) return;
+    copyjob_width = w;
+    if (copyjob_total >= 10 * 1024 * 1024) {
+        ULONG d = (ULONG)(done * 10 >> 20), t = (ULONG)(copyjob_total * 10 >> 20);
+
+        num_tenths(part, d, 0);
+        num_tenths(all, t, 0);
+        lsprintf(buf, "%s / %s MB", part, all);
+    }
+    else
+        num_printf(buf, "%lu / %lu KB", (ULONG)((done + 1023) >> 10), (ULONG)((copyjob_total + 1023) >> 10));
+    dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, w, 300, buf, 2);
+}
+
+/*
  * Copy file SRC to DST. ERR receives the DOS error code on failure. PASSWORD/ENCRYPTSTATE: encrypt or decrypt
  * while copying (Encrypt function). Returns 1 = OK, 0 = failed, -1 = aborted by the user (the half-written
  * destination is deleted).
@@ -87,6 +128,7 @@ int encryptstate;
     int inhandle, outhandle;
     struct AsyncFile *infile;
     struct DateStamp ds, *dsp;
+    unsigned long long copied = 0;
 
     buffer = NULL;
     inhandle = 0;
@@ -128,7 +170,12 @@ int encryptstate;
          */
         if (fsize == 0 && !unknown) {
             if (!(out = Open(dst, MODE_NEWFILE))) goto failed;
-            Close(out);
+            if (!Close(out)) { /* see the Close() check below */
+                LONG cerr = IoErr() ? IoErr() : ERROR_SEEK_ERROR;
+                DeleteFile(dst);
+                *err = cerr;
+                return (0);
+            }
             if (config->copyflags & COPY_DATE) setdate(dst, &(cfinfo.fib_Date));
             if (config->copyflags & COPY_PROT)
                 SetProtection(dst, cfinfo.fib_Protection & ((config->copyflags & COPY_COPYARC) ? ~0 : ~FIBF_ARCHIVE));
@@ -173,29 +220,32 @@ int encryptstate;
         size_total = fsize * 2;
         while ((size_total >> pshift) > 0x7FFFFFFFULL) pshift++;
 #define PROGV(v) ((int)(((unsigned long long)(v)) >> pshift))
+/* V = bytes read + bytes written so far: this file's bar and the bar of the whole job */
+#define SHOWPROG(v) \
+    do { \
+        if (prog) dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, PROGV(v), PROGV(size_total), NULL, 1); \
+        copyjob_show(copyjob_base + ((unsigned long long)(v) >> 1)); \
+    } while (0)
         left = fsize;
 
         while (!eof && (unknown || left > 0)) {
             readsize = (unknown || left > (unsigned long long)buffer_size) ? buffer_size : (int)left;
-            if (infile)
-                length = ReadAsync(infile, buffer, readsize);
-            else {
-                /* read the piece in slices so the progress bar can move while the (large) buffer fills */
+            {
+                /* read the piece in slices so the progress bar can move while the (large) buffer fills (4.23: also when
+                   reading ahead; the bar used to stand still for up to 4 MB) */
                 int got = 0;
                 length = 0;
                 while (got < readsize) {
                     int n = readsize - got, r;
                     if (n > COPY_PROG_SLICE) n = COPY_PROG_SLICE;
-                    r = Read(inhandle, buffer + got, n);
+                    r = infile ? ReadAsync(infile, buffer + got, n) : Read(inhandle, buffer + got, n);
                     if (r < 0) {
                         length = -1;
                         break;
                     }
                     got += r;
                     if (r < n) break; /* end of file */
-                    if (prog)
-                        dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, PROGV(size_read + got + size_write),
-                                  PROGV(size_total), NULL, 1);
+                    SHOWPROG(size_read + got + size_write);
                     if (status_haveaborted) {
                         ret = -1;
                         goto failed;
@@ -211,8 +261,7 @@ int encryptstate;
             if (!unknown) left -= (unsigned long long)readsize;
             size_read += length;
 
-            if (prog)
-                dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, PROGV(size_read + size_write), PROGV(size_total), NULL, 1);
+            SHOWPROG(size_read + size_write);
 
             if (status_haveaborted) {
                 ret = -1;
@@ -246,9 +295,7 @@ int encryptstate;
                     w = Write(outhandle, buffer + put, n);
                     if (w != n) goto failed;
                     put += w;
-                    if (prog && put < length)
-                        dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, PROGV(size_read + size_write + put),
-                                  PROGV(size_total), NULL, 1);
+                    if (put < length) SHOWPROG(size_read + size_write + put);
                     if (status_haveaborted) {
                         ret = -1;
                         goto failed;
@@ -257,8 +304,7 @@ int encryptstate;
             }
             size_write += length;
 
-            if (prog)
-                dotaskmsg(hotkeymsg_port, PROGRESS_UPDATE, PROGV(size_read + size_write), PROGV(size_total), NULL, 1);
+            SHOWPROG(size_read + size_write);
 
             if (status_haveaborted) {
                 ret = -1;
@@ -271,13 +317,25 @@ int encryptstate;
             SetIoErr(ERROR_SEEK_ERROR);
             goto failed;
         }
+        copied = size_write;
     }
 
     if (infile)
         CloseAsync(infile);
     else /*if (inhandle)*/
         Close(inhandle);
-    /*if (outhandle)*/ Close(outhandle);
+    infile = NULL;
+    inhandle = 0;
+    /* Close() writes out what the file system still holds and can fail (disk full, network or removed medium).
+       Its result used to be ignored: the copy was reported as done and Move then deleted the original. */
+    if (!Close(outhandle)) {
+        LONG cerr = IoErr() ? IoErr() : ERROR_SEEK_ERROR;
+        outhandle = 0;
+        DeleteFile(dst);
+        SetIoErr(cerr); /* for "failed:" - DeleteFile() changed it */
+        goto failed;
+    }
+    outhandle = 0;
 
     FreeMem(buffer, buffer_size);
 
@@ -302,6 +360,7 @@ int encryptstate;
     else
         dos_copy_comment[0] = 0;
 
+    copyjob_base += copied;
     return (1);
 
 failed:
